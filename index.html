@@ -24,7 +24,7 @@
 <div id="roue" hidden></div>
 <aside id="actions" class="jeu" hidden>
  <button id="tiroir" aria-controls="apan" title="Ouvrir ou fermer les actions (A)"></button>
- <section id="apan" class="pan" aria-label="Actions"><h3>Actions</h3><p id="aetat">Prêt</p><div id="ajauge"><i></i></div><div id="cases"></div></section>
+ <section id="apan" class="pan" aria-label="Actions"><h3>Actions</h3><p id="aetat">Prêt</p><div id="ajauge"><i></i></div><div id="cases"></div><div id="cibles" hidden></div></section>
 </aside>
 <section id="tchat" class="jeu" aria-label="Tchat" hidden><div id="tlignes" aria-live="polite"></div><form id="tform" hidden><input type="text" id="tmsg" maxlength="100" aria-label="Message" autocomplete="off"></form></section>
 <section class="ecran" id="accueil"><div class="carte pan">
@@ -46,7 +46,8 @@
  <label>Pays<select id="nations"><option value="39">Les 39 pays</option><option value="20">20 pays</option><option value="0">Aucun</option></select></label>
  <label>Petites tribus<select id="tribus"><option>0</option><option>50</option><option selected>100</option><option>150</option></select></label>
  <label>Mode<select id="mode"><option value="0">Chacun pour soi</option><option value="1">Amis contre bots</option></select></label></div>
- <p id="testeur" role="status" hidden>Mode testeur activé : or illimité, actions sans attente</p>
+ <p id="testeur" role="status" hidden>Mode testeur activé : or illimité, actions sans attente, screamers gratuits</p>
+ <p class="petit" id="avis">Attention : un joueur peut t'envoyer un screamer (monstre et cri soudains). Baisse le son si tu joues au casque.</p>
  <button class="fort" id="lancer">Lancer la partie</button><button id="retour">Quitter</button><p id="attente" class="petit"></p>
 </div></section>
 <section class="ecran" id="mort" role="dialog" aria-labelledby="mtitre" hidden><div class="mcarte">
@@ -55,5 +56,5 @@
  <div class="mbas"><button id="mquit">Quitter la partie</button><button id="mvoir">Regarder</button><button id="mpart" aria-label="Partager" title="Copier mon score et le lien du jeu"></button></div>
 </div></section>
 <section class="ecran" id="fin" hidden><div class="carte pan"><h2 id="ftitre"></h2><p id="ftexte"></p><button class="fort" id="encore">Nouvelle partie</button><button id="regarder">Regarder la carte</button><button id="sortir">Quitter</button></div></section>
-<script src="carte.js"></script><script src="regles.js"></script><script src="moteur.js"></script><script src="pair.js"></script><script src="reseau.js"></script><script src="interface.js"></script>
+<script src="carte.js"></script><script src="regles.js"></script><script src="moteur.js"></script><script src="pair.js"></script><script src="reseau.js"></script><script src="screamer.js"></script><script src="interface.js"></script>
 </body></html>

@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:13,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:14,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -25,6 +25,7 @@ const R={
  couche:{fer:{rang:1,cases:100,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,cases:300,pertes:4.5,lenteur:3.4,seul:true,bombe:1}, netherite:{rang:3,cases:1200,pertes:7,lenteur:5,seul:true,bombe:1}},
  orTesteur:1e9,              // mode testeur (Alt+585 dans le salon) : réserve remplie à chaque tour
  attenteAction:150,          // 15 s entre deux actions (aucune attente en mode testeur)
+ screamer:1,                 // prix d'un screamer, en diamants (gratuit en mode testeur)
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -73,6 +74,7 @@ const TRIBU1=['Baronnie','Duché','Comté','Clan','Royaume','Ligue','Maison','Pa
 const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Francs','Goths','Vandales','Celtes','Normands','Burgondes','Alamans','Huns','Slaves','Magyars','Bulgares','Berbères','Maures','Thraces','Daces','Illyriens','Scythes','Khazars','Varègues','Angles','Pictes','Gaulois','Ibères','Étrusques','Ottomans','Tatars','Cosaques','Teutons','Frisons','Bavarois','Souabes','Gascons','Catalans','Lapons'];
 // Panneau Actions : null = case vide. Pour en remplir une : {nom:'…',info:'…',icone:'ville',effet:(S,p)=>{…}}
 // Avec « prix », l'action s'achète et ne déclenche pas l'attente de 15 s.
+// Avec « cible », on choisit d'abord un vrai joueur (ordre 15 du moteur).
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
 const RESSOURCES=['fer','diamant','emeraude','netherite'];
 function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1,n=min+S.de((max-min)/pas+1)*pas;
@@ -80,6 +82,8 @@ function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0
 const ACTIONS=[
  {nom:'Miner',icone:'pioche',info:'Miner',effet:miner},
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
- null,null,null,null];
+ {nom:'Screamer',icone:'cri',info:'Un animatronique surgit sur l\'écran d\'un vrai joueur',cible:true},
+ null,null,null];
+const MONSTRES=['Foxy','Freddy','Bonnie','Chica']; // tirés au sort à chaque screamer
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
-if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS,RESSOURCES};
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS,RESSOURCES,MONSTRES};
