@@ -34,6 +34,7 @@ function teinte(i){const o=S.o,p=o[i],k=i*4,b=i*3;let r=base[b],g=base[b+1],u=ba
  if(p){const x=i%W,bo=(x&&o[i-1]!==p)||(x<W-1&&o[i+1]!==p)||(i>=W&&o[i-W]!==p)||(i<NC-W&&o[i+W]!==p),c=rgb[p];
   if(bo){let q=nuit[p];if(p===moi)q=[244,246,248];else if(moi&&S.allies(moi,p))q=[70,214,110];r=q[0];g=q[1];u=q[2]}
   else{const a=Moteur.fleuve[i]?.22:S.P[p].sorte===2?.56:.62;r+=(c[0]-r)*a;g+=(c[1]-g)*a;u+=(c[2]-u)*a}}
+ else if(S.radio[i]===2){const f=(i*7+(i/W|0)*13)%5<2?.8:1;r=(r*.4+66)*f;g=(g*.4+58)*f;u=(u*.4+62)*f} // poussière de la tempête
  else if(S.radio[i]){r=r*.45+70;g=g*.45+110;u=u*.3+20}
  const m=S.roc[i];if(m){const q=GRAIN[m],x=i%W,y=i/W|0,a=(x+2*y)%5===0?.85:p&&(r===nuit[p][0]||r>243&&g>245)?.25:.42;r+=(q[0]-r)*a;g+=(q[1]-g)*a;u+=(q[2]-u)*a}
  px[k]=r;px[k+1]=g;px[k+2]=u}
@@ -41,15 +42,17 @@ const GRAIN=[0,[236,240,246],[52,232,224],[52,36,46]]; // fer, diamant, netherit
 let sigAl='';
 // La tempête : un tourbillon en gros pixels, un par case de la carte, assez transparent pour voir les pays dessous.
 // Que du dessin, rien ici ne change la partie. Sa puissance s'écrit au milieu, de I à VIII
-const ROMAIN=['I','II','III','IV','V','VI','VII','VIII'],puissance=f=>borne(1+Math.floor((f-10)*7/90),1,8),PX=64,tvC=document.createElement('canvas');tvC.width=tvC.height=PX;const tvX=tvC.getContext('2d'),tvI=tvX.createImageData(PX,PX);let tvT=0;
+const ROMAIN=['I','II','III','IV','V','VI','VII','VIII'],puissance=f=>borne(1+Math.floor((f-10)*7/90),1,8),PX=272,tvC=document.createElement('canvas');tvC.width=tvC.height=PX;const tvX=tvC.getContext('2d'),tvI=tvX.createImageData(PX,PX);let tvT=0,rVu=0;
 const TEINTES=[[24,30,46,165],[58,68,92,140],[122,136,164,130],[226,234,248,165]]; // du plus sombre au plus clair : rouge, vert, bleu, opacité
-function pixeliser(r,now){const d=tvI.data,a=now/420,m=PX/2;d.fill(0);
- for(let y=0;y<PX;y++)for(let x=0;x<PX;x++){const X=x-m,Y=y-m,l=Math.sqrt(X*X+Y*Y)/r,h=((x*73+y*179+x*y*31)%97)/97;if(l>1||l>.74&&h<(l-.74)*3.2)continue; // bord effiloché
+function pixeliser(r,now){const d=tvI.data,a=now/420,m=PX/2,m0=Math.max(0,Math.floor(m-r-2)),m1=PX-m0;d.fill(0);
+ for(let y=m0;y<m1;y++)for(let x=m0;x<m1;x++){const X=x-m,Y=y-m,l=Math.sqrt(X*X+Y*Y)/r,q=Math.imul(Math.imul(x,374761393)^Math.imul(y,668265263),1274126177),h=((q^q>>>15)>>>8&1023)/1023;if(l>1||l>.74&&h<(l-.74)*3.2)continue; // bord effiloché
   const v=Math.sin(3*Math.atan2(Y,X)+l*7.5+a*2),t=TEINTES[l<.24?0:v>.62?3:v>.1?2:v>-.5?1:0],i=(y*PX+x)*4;d[i]=t[0];d[i+1]=t[1];d[i+2]=t[2];d[i+3]=t[3]*(l<.24?1:1.08-l*.45)}
  for(let b=0;b<14;b++){const l=r*(.32+.6*((b*.618)%1)),w=-a*(1.5-.8*l/r)+b*2.4,i=(Math.round(m+Math.sin(w)*l)*PX+Math.round(m+Math.cos(w)*l))*4,q=b%3?[201,180,138]:[93,107,82];d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];d[i+3]=235} // débris
  tvX.putImageData(tvI,0,0)}
-function tornade(z,now,f){const t=S.temp;if(!t||!t.r)return;const X=Math.round((t.x+t.vx*f)/100),Y=Math.round((t.y+t.vy*f)/100),x=cam.x+(X+.5)*z,y=cam.y+(Y+.5)*z,r=t.r*z;if(x<-r-40||y<-r-40||x>lw+r+40||y>lh+r+40)return;
- if(now-tvT>80){tvT=now;pixeliser(t.r,now)}
+// Volume : nul de loin ou dézoomé, maximum quand la tempête est au milieu de l'écran et la caméra très proche
+function aspirer(z){const t=S.temp;let v=0;if(t&&t.r&&Net.mode==='jeu'&&!Net.pause&&!document.hidden){const d=Math.hypot(cam.x+t.x/100*z-lw/2,cam.y+t.y/100*z-lh/2)-t.r*z*.5,pres=borne(1-d/(Math.hypot(lw,lh)*.55),0,1),zoom=borne((z-1.5)/16,0,1);v=.5*Math.pow(zoom,1.3)*pres*pres}Aspirateur.regler(v)}
+function tornade(z,now,f){const t=S.temp;if(!t||!t.r)return;const X=Math.round((t.x+t.vx*f)/100),Y=Math.round((t.y+t.vy*f)/100),x=cam.x+(X+.5)*z,y=cam.y+(Y+.5)*z;rVu=rVu?rVu+(t.r-rVu)*.18:t.r;const r=rVu*z;if(x<-r-40||y<-r-40||x>lw+r+40||y>lh+r+40)return;
+ if(now-tvT>80){tvT=now;pixeliser(rVu,now)}
  c.save();c.imageSmoothingEnabled=false;c.drawImage(tvC,cam.x+(X-PX/2)*z,cam.y+(Y-PX/2)*z,PX*z,PX*z);c.restore();return()=>{c.save();const n=ROMAIN[puissance(t.f)-1],p=borne(r*(n.length>3?.42:.55),14,90);c.font=`700 ${p}px Overpass,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=Math.max(3,p*.14);c.strokeStyle='#17202e';c.fillStyle='#fff';c.strokeText(n,x,y+p*.05);c.fillText(n,x,y+p*.05);c.restore()}}
 function peindre(){
  if(S.refait){S.refait=false;plein=true}
@@ -102,7 +105,7 @@ function image(){
   if(pr){c.strokeStyle='#ffd23f';c.lineWidth=3;c.beginPath();c.arc(x,y,r+3,-1.570,-1.570+6.283*(1-(s.pret-S.tour)/BAT[s.type].temps));c.stroke()}
   if(s.niv>1&&r>8){c.font='700 13px Overpass,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#17202e';c.fillStyle='#fff';c.strokeText(s.niv,x+r,y-r+6);c.fillText(s.niv,x+r,y-r+6)}
   if((pose===FORT&&s.type===FORT||pose===SAM&&s.type===SAM)&&s.o===moi||pose>=ATOME&&s.type===SAM&&!S.allies(s.o,moi)){c.strokeStyle='#17202e88';c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.arc(x,y,(s.type===FORT?R.fort.rayon:R.sam.rayon+(s.niv-1)*5)*z,0,7);c.stroke();c.setLineDash([])}}
- const chiffre=tornade(z,now,f);
+ const chiffre=tornade(z,now,f);aspirer(z);
  // noms
  let roi=0;for(let i=1;i<S.P.length;i++)if(S.P[i].vivant&&S.P[i].n>(roi?S.P[roi].n:0))roi=i;c.textAlign='center';c.lineJoin='round';
  for(let i=1;i<S.P.length;i++){const l=noms[i],p=S.P[i];if(!l||!p.vivant)continue;l.x+=(l.X-l.x)*.1;l.y+=(l.Y-l.y)*.1;l.d+=(l.D-l.d)*.1;const t=Math.min(l.d*z/Math.max(3.200,p.nom.length*.5),l.d*z*.42,64);if(t<7.500&&!(i===moi&&S.phase))continue;const T=Math.max(t,i===moi?12:0),x=cam.x+l.x*z,y=cam.y+l.y*z;if(!vu(x,y,200))continue;
@@ -173,7 +176,7 @@ function trouve([k,n]){const t=OBJET[k][0].toLowerCase()+(n>1&&k!=='or'&&(k==='d
 /* --- étage magie --- */
 const sorts=Array.from({length:10},(_,i)=>{const s=SORTS[i];if(!s){$('magies').append(el('i'));return}const e=el('button'),t=el('b'),p=el('small'),h=el('span');e.type='button';h.append(svg(s.icone),t);e.t=t;e.p=el('span');p.append(dessin('magie'),e.p);e.append(h,p);
  e.onclick=()=>{if(!peut())return;const m=S.P[moi],c=s.prix(m);if(s.bat&&m.nb[s.bat])return S.autel(moi)?maudire(vise<0):dire('Autel maudit encore en construction');if(c===undefined)return dire(`${s.nom} : déjà au maximum`);if(m.res[4]<c)return dire(`Il te faut ${c} de magie, tu en as ${m.res[4]}`);if(s.cible)return viser(true,s.cible,q=>{if((q.dimFin||0)>S.tour)return dire(`${q.nom} y est déjà`);Net.ordre(16,i,q.id)});if(s.bat)return poser(pose===s.bat?-1:s.bat);Net.ordre(16,i)};$('magies').append(e);return e});
-function boutique(p){sorts.forEach((e,i)=>{if(!e)return;const s=SORTS[i],c=s.prix(p);set(e.t,s.texte(p));const pose_=s.bat&&p.nb[s.bat],pret=pose_&&S.autel(moi);set(e.p,pose_?(pret?'Viser':'5 s'):c===undefined?'Max':c);e.classList.toggle('pose',!!pose_);e.classList.toggle('pris',!!s.bat&&(pose===s.bat||vise>=0));e.title=s.info(p);e.setAttribute('aria-label',`${s.nom} ${s.texte(p)}, ${c===undefined?'maximum atteint':c+' de magie'}`);e.classList.toggle('cher',pose_?!pret:c===undefined||p.res[4]<c)});malediction(p)}
+function boutique(p){sorts.forEach((e,i)=>{if(!e)return;const s=SORTS[i],c=s.prix(p);set(e.t,s.texte(p));const pose_=s.bat&&p.nb[s.bat],pret=pose_&&S.autel(moi);set(e.p,pose_?(pret?'Viser':'5 s'):c===undefined?s.fini||'Max':c);e.classList.toggle('pose',!!pose_);e.classList.toggle('pris',!!s.bat&&(pose===s.bat||vise>=0));e.title=s.info(p);e.setAttribute('aria-label',`${s.nom} ${s.texte(p)}, ${c===undefined?'maximum atteint':c+' de magie'}`);e.classList.toggle('cher',pose_?!pret:c===undefined||p.res[4]<c)});malediction(p)}
 /* --- effets en cours, en bas à droite --- */
 const malusT=el('b');{const t=el('span');t.append(malusT,el('small','','La tempête est sur ton pays'));$('effetT').append(svg('tempete'),t)}
 {const t=el('span');t.append(el('b','',`−${R.autelOr} % d'or gagné`),el('small','','Effet de ton autel maudit, mine comprise'));const b=el('button','','Détruire');b.type='button';b.title='Détruit ton autel maudit : tu retrouves tout ton or, la magie dépensée est perdue';let sur=0,h;const fin=()=>{sur=0;b.textContent='Détruire';b.classList.remove('sur')};b.onclick=()=>{if(!peut())return;clearTimeout(h);if(sur){fin();Net.ordre(18)}else{sur=1;b.textContent='Sûr ?';b.classList.add('sur');h=setTimeout(fin,3000)}};$('effets').append(svg('autel'),t,b)}
@@ -220,6 +223,7 @@ function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i
  else if(e.t==='retour')ligne([`${N(e.p)} a envoyé ${e.p===e.to?'son propre esprit':N(e.to)} dans la `,el('span','violet','[Deuxième dimension]')]);
  else if(e.t==='echange')ligne([`${N(e.p)} a échangé son territoire avec ${N(e.to)} : `,el('span','violet','[Changement de pays]')]);
  else if(e.t==='ravage'&&h(e.p))ligne(`La tempête a détruit un bâtiment de ${N(e.p)} : ${BAT[e.type].nom}`);
+ else if(e.t==='sort'&&SORTS[e.x].icone==='tempete')ligne([`${N(e.p)} a rendu la tempête `,el('span','violet','[Géante]')]);
  else if(e.t==='casse'){ligne([`${N(e.p)} a détruit son `,el('span','violet','[Autel maudit]')]);if(e.p===m)dire('Autel maudit détruit : tu gagnes de nouveau tout ton or',3500)}
  else if(e.t==='screamer')ligne(e.a===e.b?`${N(e.a)} s'est fait peur tout seul avec ${MONSTRES[e.k]}`:`${N(e.b)} a eu la peur de sa vie : ${MONSTRES[e.k]} envoyé par ${N(e.a)}`);
  else if(e.t==='trahison'&&gros(e.a)&&gros(e.b))ligne(e.juste?`${N(e.a)} a rompu avec le traître ${N(e.b)}`:`${N(e.a)} a poignardé ${N(e.b)} dans le dos`);
@@ -250,6 +254,7 @@ function evenements(evs){if(!S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
   if(e.t==='boum'){fx.push({c:e.c,r:e.r,t:performance.now(),d:900,q:'#ffb347'});continue}if(e.t==='tir'||e.t==='coule'){fx.push({a:e.a,c:e.c,t:performance.now(),d:400,r:e.t==='coule'?2:1,q:'#ffb347'})}
   if(e.t==='maudit'){const l=noms[e.to];if(l){const c=borne(Math.floor(l.y),0,H-1)*W+borne(Math.floor(l.x),0,W-1);fx.push({c,r:7,t:performance.now(),d:900,q:'#a04dff'},{c,t:performance.now(),d:1500,x:'−'+tr(e.tr),k:'#e2b8ff'})}maudits(e,m,P)}
   if(e.t==='echange'){noms[e.p]=noms[e.to]=null;if(m&&(e.p===m||e.to===m)){const b=P[m].bb;vers((b[0]+b[2])/2,(b[1]+b[3])/2,Math.max(cam.z,2.5));if(e.to===m)note(`${N(e.p)} a échangé son territoire avec le tien ! Voici ton nouveau pays.`,'mal',10000);else dire(`Tu as pris la place de ${N(e.to)} !`,4000)}}
+  if(e.t==='epuise'&&e.p===m)dire('Il reste des traces : envoie plus de troupes');
   if(e.t==='ravage'){fx.push({c:e.c,r:4,t:performance.now(),d:900,q:'#cfd8e6'});if(e.p===m)note(`La tempête a détruit ton bâtiment : ${BAT[e.type].nom}.`,'mal',7000)}
   if(e.t==='abattu')fx.push({c:e.c,r:4,t:performance.now(),d:700,q:'#9be7ff'});if(e.t==='capture'&&e.p===m)fx.push({c:e.c,t:performance.now(),d:1200,x:'+'+nb(e.or)});
   if(e.t==='debut'){viser(false);maudire(false);Screamer.charger();dire('C\'est parti ! Clique autour de toi pour t\'étendre.',3500);if(m){const d=P[m].depart;vers(d%W,d/W|0,Math.max(cam.z,lw<600?5:7))}}
@@ -278,7 +283,7 @@ function evenements(evs){if(!S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
 
 /* --- commandes --- */
 const pct=()=>+$('pct').value,peut=()=>moi&&S.P[moi].vivant&&S.phase===1&&S===vueS()&&!Net.rattrape;
-function frapper(i){const to=S.o[i];if(!Moteur.terre[i])return dire('C\'est de l\'eau : vise une terre');if(to===moi)return;if(to&&S.allies(moi,to))return dire(`${S.P[to].nom} est ton allié`);if(S.touche(moi,to)&&(to||pres(i)))return Net.ordre(1,to,pct(),i);naviguer(i)}
+function frapper(i){const to=S.o[i];if(!Moteur.terre[i])return dire('C\'est de l\'eau : vise une terre');if(to===moi)return;if(!to&&S.radio[i]&&S.traces(moi,i).length){Net.ordre(20,pct(),i);return dire('Ton armée nettoie toutes les traces')}if(to&&S.allies(moi,to))return dire(`${S.P[to].nom} est ton allié`);if(S.touche(moi,to)&&(to||pres(i)))return Net.ordre(1,to,pct(),i);naviguer(i)}
 const pres=i=>{const t=[i],v=new Set(t);for(let k=0;k<t.length&&k<9000;k++){const n=t[k],x=n%W;for(const j of[x?n-1:-1,x<W-1?n+1:-1,n-W,n+W])if(j>=0&&j<NC&&!v.has(j)){if(S.o[j]===moi)return true;if(Moteur.terre[j]&&!S.o[j]){v.add(j);t.push(j)}}}return t.length>=9000}; // terre libre reliée à moi ?
 function naviguer(i){const r=S.trajet(moi,i);if(typeof r==='string')return dire({max:`${R.bateaux} débarquements au maximum`,loin:'Pas de côte assez proche de ce point',mer:'Aucun passage par la mer',allie:'C\'est ton allié'}[r]||'Impossible');Net.ordre(2,i,pct());dire('Débarquement en route')}
 function clic(x,y){fermer();const i=caseA(x,y);if(i<0||!moi||Net.rattrape)return;survol=S.o[i];
@@ -320,7 +325,7 @@ addEventListener('keyup',e=>{if(e.key==='Alt'||e.key==='AltGraph')combi=''},true
 
 /* --- écrans --- */
 const err=t=>{$('erreur').textContent=t||'';$('erreur').hidden=!t};let pret=false,sig='';
-function ecrans(){const m=Net.mode;$('accueil').hidden=m!=='accueil'&&m!=='attente';$('salon').hidden=m!=='salon';$('fin').hidden=m!=='fin'||vuFin;if(m!=='fin')vuFin=false;if(m!=='jeu')$('mort').hidden=$('effets').hidden=$('effetT').hidden=true;fermer();
+function ecrans(){const m=Net.mode;$('accueil').hidden=m!=='accueil'&&m!=='attente';$('salon').hidden=m!=='salon';$('fin').hidden=m!=='fin'||vuFin;if(m!=='fin')vuFin=false;if(m!=='jeu')$('mort').hidden=$('effets').hidden=$('effetT').hidden=true;if(m!=='jeu')Aspirateur.regler(0);fermer();
  const occ=m==='attente';for(const b of['creer','rejoindre'])$(b).disabled=!pret||!Net.room||occ;$('solo').disabled=!pret||occ;$('rejoindre').textContent=occ?'Recherche…':'Rejoindre';const e=m==='accueil'&&Net.lire();$('reprendre').hidden=!e;$('reprendre').disabled=!pret||(e&&e.code&&!Net.room);
  if(m==='salon'){const lead=Net.hote||!Net.net,g=Net.net?Net.gens():[];$('scode').hidden=!Net.net;$('stitre').textContent=Net.net?'Salon privé':'Partie en solo';$('lecode').textContent=Net.code;$('copier').hidden=!!window.claude;$('places').hidden=$('avis').hidden=!Net.net;
   $('places').replaceChildren(...Array.from({length:R.maxHumains},(_,i)=>el('li',g[i]?'':'vide',g[i]?g[i].nom+(g[i].k===Net.K?' (toi)':g[i].test?' · testeur':''):'Place libre')));$('niveau').value=Net.cfg.niveau;$('nations').value=Net.cfg.nations;$('tribus').value=Net.cfg.tribus;$('mode').value=Net.cfg.equipe;$('mode').parentElement.hidden=!Net.net;for(const i of['niveau','nations','tribus','mode'])$(i).disabled=!lead;

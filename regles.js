@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:29,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:30,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -38,10 +38,12 @@ const R={
  orDouble:40e6,              // prix en or pour doubler tout son or, une seule fois
  echange:120e6,              // prix en or pour échanger son territoire avec un adversaire
  // Tempête : sa force va de 10 à 100 % en « monte » tours (2 min), puis reste au maximum. Les paires sont [à 0 %, à 100 %]
- tempete:{monte:1200,vitesse:80, // 0,8 case par tour
+ tempete:{nettoyage:4, // une trace coûte 4 fois moins de troupes qu'une case libre
+  monte:1200,vitesse:80, // 0,8 case par tour
   rayon:[7,25],melange:[1,30],  // en cases, puis échanges de cases par tour
   malus:50,                     // % de défense en moins, à pleine force, pour le pays le plus couvert
   casse:80},                    // chances sur 1000, chaque seconde et à pleine force, de casser un bâtiment qui est dessous
+ geante:{prix:20,taille:5,duree:30}, // tempête géante : prix exact en magie, diamètre ×5, 3 s à pleine taille, une fois par joueur
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -120,6 +122,8 @@ const SORTS=[
  // Avec « cible », on choisit un vrai joueur
  {nom:'Deuxième dimension',icone:'portail',cible:'Qui envoyer dans la deuxième dimension ?',prix:()=>R.dimension.prix,texte:()=>'',info:()=>`Pendant ${R.dimension.duree/10} s, un joueur croit que tous les bots l'attaquent. Tout est faux`},
  {nom:'Hâte',icone:'sablier',prix:p=>R.hate[p.hate],texte:p=>(R.attenteAction/10-Math.min(p.hate+1,R.hate.length))+' s',info:p=>`Réduit l'attente entre deux actions. Actuellement ${attente(p)/10} s`,
-  effet:(S,p)=>{p.hate++;p.action=Math.max(S.tour,p.action-10)},fait:p=>`Hâte : plus que ${attente(p)/10} s d'attente entre deux actions`}];
+  effet:(S,p)=>{p.hate++;p.action=Math.max(S.tour,p.action-10)},fait:p=>`Hâte : plus que ${attente(p)/10} s d'attente entre deux actions`},
+ {nom:'Tempête géante',icone:'tempete',prix:p=>p.geante?undefined:R.geante.prix,texte:()=>'×'+R.geante.taille,fini:'Fait',info:p=>p.geante?'Déjà utilisée : une seule fois par partie':`La tempête devient ${R.geante.taille} fois plus large pendant ${R.geante.duree/10} s. Une seule fois par partie`,
+  effet:(S,p)=>{p.geante=1;S.temp.gros=S.tour+R.geante.duree+5},fait:()=>'La tempête devient géante !'}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
 if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,attente,ACTIONS,RESSOURCES,MONSTRES,SORTS};

@@ -25,4 +25,9 @@ async function jouer(k){
   requestAnimationFrame(image)})()})}
 // Le cri finit de résonner après l'image, sauf si un autre screamer arrive
 function arreter(){boucle++;if(encours)try{encours.stop()}catch{}encours=null;const c=document.getElementById('screamer');if(c)c.remove()}
-return{charger,jouer,PL}})();
+return{charger,jouer,PL,audio:()=>ctx}})();
+// ===== BRUIT DE LA TEMPÊTE ===== un aspirateur en boucle : plus on est zoomé et proche, plus il est fort
+const Aspirateur=(()=>{let src=null,gain=null,etat=0;
+async function preparer(ctx){etat=1;try{const r=await fetch('sons/aspirateur.mp3');if(!r.ok)throw Error(r.status);const b=await ctx.decodeAudioData(await r.arrayBuffer());gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination);src=ctx.createBufferSource();src.buffer=b;src.loop=true;src.loopStart=.3;src.loopEnd=5.3;src.connect(gain);src.start(0,.3);etat=2}catch(e){console.warn('aspirateur',e.message);etat=3}}
+return{volume:0,regler(v){this.volume=v;const ctx=Screamer.audio();if(!ctx)return;if(!etat&&v>0)preparer(ctx);if(etat===2)gain.gain.setTargetAtTime(v,ctx.currentTime,.12)}}})();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Aspirateur.regler(0)}); // onglet caché : plus d'images, donc plus de réglage
