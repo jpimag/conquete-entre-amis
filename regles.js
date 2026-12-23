@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:28,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:29,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -37,6 +37,11 @@ const R={
  dimension:{prix:100,duree:60,bateaux:10,mini:.15}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), débarquements, part du pays que les bots laissent
  orDouble:40e6,              // prix en or pour doubler tout son or, une seule fois
  echange:120e6,              // prix en or pour échanger son territoire avec un adversaire
+ // Tempête : sa force va de 10 à 100 % en « monte » tours (2 min), puis reste au maximum. Les paires sont [à 0 %, à 100 %]
+ tempete:{monte:1200,vitesse:80, // 0,8 case par tour
+  rayon:[7,25],melange:[1,30],  // en cases, puis échanges de cases par tour
+  malus:50,                     // % de défense en moins, à pleine force, pour le pays le plus couvert
+  casse:80},                    // chances sur 1000, chaque seconde et à pleine force, de casser un bâtiment qui est dessous
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},

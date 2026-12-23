@@ -1,0 +1,12 @@
+// La tempête dans la vraie page : dessin, malus affiché, casse
+const src=require('fs').readFileSync(__dirname+'/essai-page.js','utf8');
+const corps=`if(quoi){const A=await pg();await A.fill('#nom','InfinityFaster');await A.click('#creer');await A.waitForTimeout(400);const code=await A.textContent('#lecode');const B=await pg();await B.fill('#nom','Bob');await B.fill('#code',code);await B.click('#rejoindre');await A.waitForTimeout(900);await A.click('#lancer');await A.waitForTimeout(700);
+await A.mouse.click(...await at(A,3.6,48.6));await A.waitForTimeout(200);await B.mouse.click(...await at(B,-4,39.5));await A.waitForTimeout(6500);for(let k=0;k<12;k++){for(const g of[A,B])await g.evaluate(()=>__t.Net.ordre(1,0,30));await A.waitForTimeout(700)}
+await A.evaluate(()=>{const t=__t.Net.S.temp;__t.vers(t.x/100,t.y/100,5)});await A.waitForTimeout(250);await A.screenshot({path:'/tmp/t1.png'});console.log('début, force',await A.evaluate(()=>__t.Net.S.temp.f));
+// au même tour chez les deux : force maximale, posée sur la frontière de A
+const T0=await A.evaluate(()=>__t.Net.S.tour)+8;for(const g of[A,B])await g.evaluate(T=>{const S=__t.Net.S,pas=S.pas;S.pas=o=>{pas(o);if(S.tour===T){S.debut-=1200;const p=S.P[1],c=p.bord[p.bord.length>>1];Object.assign(S.temp,{x:c%1000*100,y:(c/1000|0)*100,vx:0,vy:0,but:c});for(let k=0;k<1;k++){}}}},T0);await A.waitForTimeout(1500);
+await A.evaluate(()=>{const t=__t.Net.S.temp;__t.vers(t.x/100,t.y/100,9)});await A.waitForTimeout(1300);console.log('force',await A.evaluate(()=>[__t.Net.S.temp.f,__t.Net.S.temp.v]),'| malus chez A :',await A.isVisible('#effetT')&&(await A.innerText('#effetT')).split(/\\\\s+/).join(' '),'| chez B :',await B.isVisible('#effetT'));await A.screenshot({path:'/tmp/t2.png'});await A.waitForTimeout(3000);await A.screenshot({path:'/tmp/t3.png'});
+const t=await A.evaluate(()=>__t.Net.S.tour)+6,h=g=>g.evaluate(t=>new Promise(r=>{const S=__t.Net.S,pas=S.pas;S.pas=o=>{pas(o);if(S.tour===t)r(S.empreinte())}}),t),[x,y]=await Promise.all([h(A),h(B)]);console.log('empreintes identiques',x===y);
+for(let k=0;k<2&&!await A.isVisible('#accueil');k++){await A.click('#quitter');await A.waitForTimeout(400)}console.log('après Quitter, malus visible :',await A.isVisible('#effetT'))}
+else if(quoi==='solo')`;
+const m=new module.constructor(__filename,module);m.filename=__filename;m.paths=module.paths;process.argv[2]='x';m._compile(src.replace("if(quoi==='solo')",()=>corps),__filename);
