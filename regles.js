@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:21,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:22,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,

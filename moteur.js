@@ -273,6 +273,7 @@ function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
  else if(t===15&&ent(x,1,NP-1)&&P[x].sorte===HUM&&P[x].vivant&&!P[x].absent&&(x!==siege||p.testeur)&&S.tour>=p.action&&(p.testeur||p.res[1]>=R.screamer)){if(!p.testeur){p.res[1]-=R.screamer;p.action=S.tour+R.attenteAction}ev('screamer',{a:siege,b:x,k:de(MONSTRES.length)})}
  else if(t===16&&ent(x,0,SORTS.length-1)){const a=SORTS[x],c=a.prix(p);if(c!==undefined&&p.res[4]>=c){
   if(a.bat){const r=ent(y,0,N-1)?placer(p,a.bat,y):{non:1};if(!r.non){p.res[4]-=c;batir(p,a.bat,r)}}else{p.res[4]-=c;a.effet(S,p);ev('sort',{p:siege,x})}}}
+ else if(t===18){const l=S.bat.filter(s=>s.type===AUTEL&&s.o===siege);for(const s of l)detruire(s);if(l.length)ev('casse',{p:siege,c:l[0].c})}
  else if(t===17&&ent(x,1,NP-1)&&ent(y,1,1e6)&&maudissable(siege,x)){const q=P[x],reste=quota(q),n=Math.min(y,p.res[4],Math.ceil(reste/R.malediction));if(n>0){const k=Math.min(reste,n*R.malediction);p.res[4]-=n;q.tr-=k;q.rel[siege]=Math.max(-100,q.rel[siege]-10);ev('maudit',{p:siege,to:x,n,tr:k})}}
  else if(t===11&&ent(y,0,N-1)&&mer[y]){const n=S.nav.find(n=>n.id===x&&n.o===siege);if(n){const ch=chemin(y,i=>i===n.c);if(ch){n.ch=ch;n.k=0;n.ronde=y}}}}
 const prendre0=i=>{const a=o[i];if(pos[i]>=0)oter(i,a);P[a].n--;S.vide++;o[i]=0;S.sale.push(i);v4(i,bordure)};
