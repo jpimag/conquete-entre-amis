@@ -1,0 +1,63 @@
+// ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
+// Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
+const R={
+ version:4,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ maxHumains:4, victoire:.70,
+ choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
+ troupesDepart:25000,
+ echelle:4,                  // 1 case de notre carte = 4 cases d'une grande carte
+ vitesse:.5,                 // vitesse de progression des attaques
+ // Revenu par tour (×10 = par seconde) : une base, plus tes terres (racine carrée du nombre de cases), plus tes villes
+ or:100, orTerres:1.5, orVille:20,
+ commerce:{base:10000,case:150,allie:10000}, train:{moi:8000,allie:12000},
+ alliance:3000,              // 5 minutes
+ demande:200,                // une demande d'alliance expire après 20 s
+ traitre:150,                // 15 s de pénalité, multipliées par le nombre de trahisons
+ bateaux:3,                  // débarquements simultanés
+ ecart:8,                    // distance minimale entre deux bâtiments
+ fort:{rayon:15,pertes:4,lenteur:3},
+ sam:{rayon:35,recharge:90}, silo:{recharge:90},
+ // plaine, colline, montagne, fleuve : pertes de l'attaquant et lenteur
+ // Combat : pertes par case = terrain × rapport de force (0,6 à 2) × (fixe + densité de troupes du défenseur) × resistance
+ resistance:.75, fixe:.463, densite:.0039, contreTribu:.7,
+ pertes:[80,100,120,100], lenteur:[16.5,20,25,34],
+};
+// Facile, Normal, Difficile, Impossible
+const NIVEAU=[
+ {nom:'Facile',    max:.5, pousse:.9, or:.5, depart:12500,reflexe:45,bombes:0,trahison:0},
+ {nom:'Normal',    max:.75,pousse:.95,or:.75,depart:18750,reflexe:30,bombes:.15,trahison:.02},
+ {nom:'Difficile', max:1,  pousse:1,  or:1,  depart:25000,reflexe:20,bombes:.4,trahison:.05},
+ {nom:'Impossible',max:1.25,pousse:1.05,or:1.25,depart:31250,reflexe:12,bombes:.8,trahison:.08}];
+// Le prix double à chaque exemplaire construit, avec un plafond de 1M. Les bâtiments capturés ne comptent pas.
+const echelleVille=n=>Math.min(1e6,125000*2**Math.min(n,3));
+const BAT=[
+ {id:'ville',nom:'Ville',info:'+25K troupes au maximum et +200 or/s',cout:echelleVille,temps:20},
+ {id:'usine',nom:'Usine',info:'Des trains rapportent de l\'or avec tes bâtiments proches',cout:echelleVille,temps:20},
+ {id:'port',nom:'Port',info:'Commerce par mer et navires de guerre. À poser sur la côte',cout:echelleVille,temps:50},
+ {id:'fort',nom:'Fort',info:'Les attaquants proches perdent 4 fois plus de troupes',cout:n=>Math.min(250000,50000*(n+1)),temps:50},
+ {id:'silo',nom:'Silo',info:'Nécessaire pour lancer des missiles',cout:()=>1e6,temps:100},
+ {id:'sam',nom:'Antimissile',info:'Abat les missiles qui visent la zone',cout:n=>1.5e6*(n+1),temps:100},
+ {id:'navire',nom:'Navire de guerre',info:'Coule les débarquements et capture le commerce. Il faut un port',cout:n=>250000*(n+1)},
+ {id:'atome',nom:'Bombe A',info:'Petit rayon',cout:()=>750000,rayon:[6,15]},
+ {id:'hydro',nom:'Bombe H',info:'Très grand rayon',cout:()=>5e6,rayon:[36,46]},
+ {id:'mirv',nom:'MIRV',info:'Des dizaines d\'ogives sur tout un pays',cout:n=>25e6+n*15e6,rayon:[5,8]}];
+const VILLE=0,USINE=1,PORT=2,FORT=3,SILO=4,SAM=5,NAVIRE=6,ATOME=7,HYDRO=8,MIRV=9;
+// nom, longitude, latitude, couleur, drapeau (v/h = bandes, n = croix nordique, x = spécial)
+const NATIONS=[
+['Islande',-19,64.9,'#6d8fd6','n:#02529c,#fff,#dc1e35'],['Norvège',9,61.2,'#d9e06a','n:#ba0c2f,#fff,#00205b'],['Suède',15,60.8,'#e07a73','n:#006aa7,#fecc00,#fecc00'],
+['Finlande',26,62.5,'#a9c9e8','n:#fff,#003580,#003580'],['Danemark',9.2,56,'#d98cb0','n:#c8102e,#fff,#fff'],['Irlande',-8,53.2,'#7fc79a','v:#169b62,#fff,#ff883e'],
+['Écosse',-4,56.8,'#6fa3c9','x:saltire'],['Angleterre',-1.2,52.3,'#e48a92','x:croix'],['Pays-Bas',5.8,52.4,'#c9b96f','h:#ae1c28,#fff,#21468b'],
+['Belgique',4.4,50.6,'#a08bb8','v:#000,#fdda24,#ef3340'],['France',2.4,47,'#d1a063','v:#002654,#fff,#ce1126'],['Espagne',-3.7,40.2,'#e3b34f','h:#aa151b,#f1bf00,#f1bf00,#aa151b'],
+['Portugal',-8.2,39.8,'#8fbf7a','v:#046a38,#046a38,#da291c,#da291c,#da291c'],['Allemagne',10.2,51.4,'#9fd0dd','h:#000,#dd0000,#ffce00'],['Suisse',8.2,46.9,'#f0b8b0','x:suisse'],
+['Italie',12.3,43,'#86c08a','v:#009246,#fff,#ce2b37'],['Autriche',14.3,47.6,'#b79fc4','h:#ed2939,#fff,#ed2939'],['Tchéquie',15.3,49.8,'#edcb63','h:#fff,#d7141a'],
+['Pologne',19.3,52.2,'#a6d3a8','h:#fff,#dc143c'],['Hongrie',19.4,47.1,'#e9a0c4','h:#cd2a3e,#fff,#436f4d'],['Croatie',16.6,45.5,'#ee93b4','h:#ff0000,#fff,#171796'],
+['Serbie',21,44,'#c48f8f','h:#c6363c,#0c4076,#fff'],['Roumanie',25,45.9,'#ded27c','v:#002b7f,#fcd116,#ce1126'],['Bulgarie',25.2,42.7,'#93c3a5','h:#fff,#00966e,#d62612'],
+['Grèce',22,39.6,'#8fb7e0','h:#0d5eaf,#fff,#0d5eaf,#fff,#0d5eaf'],['Ukraine',31.3,49.2,'#8bb3d9','h:#0057b7,#ffd700'],['Biélorussie',27.8,53.4,'#8dbb70','h:#ce1720,#ce1720,#007c30'],
+['Lituanie',23.8,55.3,'#cfc26a','h:#fdb913,#006a44,#c1272d'],['Lettonie',25.5,57,'#b57f86','h:#9e3039,#9e3039,#fff,#9e3039,#9e3039'],['Estonie',25.8,58.8,'#7fb2cf','h:#0072ce,#000,#fff'],
+['Russie',39,56.2,'#c7a7cf','h:#fff,#0039a6,#d52b1e'],['Turquie',33,39.2,'#e27f6d','x:turquie'],['Géorgie',43.3,42.1,'#a7a0dd','x:croix'],
+['Maroc',-6.3,32.6,'#d08a6b','h:#c1272d'],['Algérie',3.2,35.2,'#9ccf9a','v:#006233,#fff'],['Tunisie',9.4,35.4,'#e39a86','h:#e70013'],
+['Libye',14.5,31.4,'#b8b07a','h:#e70013,#000,#000,#239e46'],['Égypte',30.6,30.4,'#d9c27d','h:#ce1126,#fff,#000'],['Syrie',38,34.9,'#a8bf8c','h:#007a3d,#fff,#000']];
+const TRIBU1=['Baronnie','Duché','Comté','Clan','Royaume','Ligue','Maison','Pacte','Province','Horde','Marche','Ordre'];
+const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Francs','Goths','Vandales','Celtes','Normands','Burgondes','Alamans','Huns','Slaves','Magyars','Bulgares','Berbères','Maures','Thraces','Daces','Illyriens','Scythes','Khazars','Varègues','Angles','Pictes','Gaulois','Ibères','Étrusques','Ottomans','Tatars','Cosaques','Teutons','Frisons','Bavarois','Souabes','Gascons','Catalans','Lapons'];
+const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV};
