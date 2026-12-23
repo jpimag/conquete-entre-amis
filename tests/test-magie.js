@@ -14,11 +14,11 @@ function partie(testeur){const S=M.creer({graine:5,niveau:0,tribus:20,joueurs:[{
  go([17,q.id,5]);verif('pas de malédiction sans autel',p.res[m]===100);go([16,1,loin]);go([16,1,mer]);go([16,1,-3]);verif('se pose seulement chez soi',!ici().length&&p.res[m]===100);
  p.res[m]=14;go([16,1,mi]);verif('refusé à 14 de magie',!ici().length);p.res[m]=100;go([16,1,mi]);verif('posé pour 15 de magie',ici().length===1&&p.res[m]===85&&p.nb[A]===1);
  go([17,q.id,5]);verif('inutilisable pendant le chantier',p.res[m]===85);go([16,1,c[0]]);verif('un seul par joueur',ici().length===1&&p.res[m]===85);for(let k=0;k<55;k++)go();
- for(let k=0;k<3;k++)S.bat.push({id:9e5+k,type:0,c:q.bord[0],o:q.id,niv:1,pret:0,cd:0,paye:{}});q.nb[0]+=3;const plancher=()=>Math.ceil(S.max(q)*.2);
+ for(let k=0;k<3;k++)S.bat.push({id:9e5+k,type:0,c:q.bord[0],o:q.id,niv:1,pret:0,cd:0,paye:{}});q.nb[0]+=3;const plancher=()=>Math.ceil(S.max(q)*G.R.mauditMin/100);
  q.tr=S.max(q);const v=q.tr,e=go([17,q.id,5]).find(e=>e.t==='maudit');verif('5 de magie = 5K troupes',e&&e.tr===50000&&e.n===5&&p.res[m]===80&&q.tr<v-45000,v/1e4+'K → '+q.tr/1e4+'K');verif('le pays nous en veut',q.rel[1]<0);
  q.tr=plancher()+25000;const f=go([17,q.id,80]).find(e=>e.t==='maudit');verif('pas de magie gaspillée près du minimum',f.n===3&&f.tr===25000&&p.res[m]===77,f.n+' de magie pour '+f.tr/1e4+'K');
  const av=p.res[m];q.tr=S.max(q);go([17,1,5]);go([17,0,5]);go([17,q.id,0]);go([17,q.id,-5]);go([17,99999,5]);verif('cibles et montants invalides refusés',p.res[m]===av);
- p.res[m]=500;{q.tr=S.max(q);const M0=S.max(q),pl=plancher(),g=go([17,q.id,1e6]).find(e=>e.t==='maudit');verif('« Tout » descend juste à 20 % du maximum, d\'un coup',g.tr===M0-pl,(M0-g.tr)/1e4+'K restants sur '+M0/1e4+'K pour '+g.n+' de magie');
+ p.res[m]=500;{q.tr=S.max(q);const M0=S.max(q),pl=plancher(),g=go([17,q.id,1e6]).find(e=>e.t==='maudit');verif('« Tout » descend juste à 10 % du maximum, d\'un coup',g.tr===M0-pl,(M0-g.tr)/1e4+'K restants sur '+M0/1e4+'K pour '+g.n+' de magie');
   const r=p.res[m];q.tr=plancher();go([17,q.id,5]);verif('au minimum : refusé, rien de dépensé',p.res[m]===r);q.tr=plancher()>>1;go([17,q.id,5]);verif('en dessous du minimum : refusé aussi',p.res[m]===r&&q.tr>0);
   p.res[m]=7;q.tr=S.max(q);const h=go([17,q.id,1e6]).find(e=>e.t==='maudit');verif('limité par la magie qu\'on a',h.n===7&&h.tr===70000&&!p.res[m])}
  p.res[m]=50;p.ally.set(q.id,S.tour+999);q.ally.set(1,S.tour+999);go([17,q.id,5]);verif('jamais sur un allié',p.res[m]===50);p.ally.clear();q.ally.clear();
@@ -32,7 +32,7 @@ function partie(testeur){const S=M.creer({graine:5,niveau:0,tribus:20,joueurs:[{
 // Deux joueurs sur la même cible au même tour : le minimum tient
 {const S=M.creer({graine:5,niveau:0,tribus:20,joueurs:[{nom:'A',cle:'a'},{nom:'B',cle:'b'}]});let k=0;const go=(...l)=>{S.ev=[];S.pas(l.map(q=>[S.tour+1,q[0],++k,q[1],q[2]||0,q[3]||0,0]));return S.ev.filter(e=>e.t==='maudit')};
  go([1,0,332*1000+378],[2,0,300*1000+520]);while(S.phase!==1)go();const q=S.P.find(q=>q&&q.vivant&&q.sorte===1);for(const i of[1,2]){S.P[i].res[m]=300;go([i,16,1,S.P[i].bord[0]])}for(let j=0;j<55;j++)go();
- q.tr=S.max(q);const v=q.tr,pl=Math.ceil(v*.2),e=go([1,17,q.id,1],[2,17,q.id,200],[1,17,q.id,200]);verif('à deux, jamais sous 20 %',e.length===2&&e.reduce((s,e)=>s+e.tr,0)===v-pl,e.map(e=>'joueur '+e.p+' : '+e.tr/1e4+'K').join(', '))}
+ q.tr=S.max(q);const v=q.tr,pl=Math.ceil(v*G.R.mauditMin/100),e=go([1,17,q.id,1],[2,17,q.id,200],[1,17,q.id,200]);verif('à deux, jamais sous 10 %',e.length===2&&e.reduce((s,e)=>s+e.tr,0)===v-pl,e.map(e=>'joueur '+e.p+' : '+e.tr/1e4+'K').join(', '))}
 // Malus d'or : deux parties identiques, l'une avec un autel, comparées source par source
 {const A=G.AUTEL,un=()=>{const S=partie();S.P[1].or=0;return S},avec=(f)=>{const r=[];for(const n of[0,1]){const S=un(),p=S.P[1];p.nb[A]=n;r.push(f(S,p))}return r},moitie=(nom,[a,b])=>verif('−50 % : '+nom,a>0&&Math.abs(b-a/2)<=1,a+' → '+b);
  moitie('terres et villes',avec((S,p)=>{p.nb[0]=2;S.go();return p.or}));moitie('chiffre affiché',avec((S,p)=>{S.go();return p.rev}));

@@ -250,7 +250,7 @@ function plat(a,b){const D=Math.ceil(dist(a,b)/3),ax=a%W,ay=a/W|0,bx=b%W,by=b/W|
 // autel maudit terminé, et cible qui n'est ni soi-même ni un allié
 const autel=p=>S.bat.find(s=>s.type===AUTEL&&s.o===p&&s.pret<=S.tour);
 const maudissable=(p,x)=>!!autel(p)&&x!==p&&!!P[x]&&P[x].vivant&&!allies(p,x);
-// troupes qu'on peut encore tuer dans ce pays : jamais sous 20 % de son maximum
+// troupes qu'on peut encore tuer dans ce pays : jamais sous R.mauditMin % de son maximum
 const quota=q=>Math.max(0,q.tr-Math.ceil(max(q)*R.mauditMin/100));
 /* --- ordres des joueurs --- */
 const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
