@@ -87,7 +87,7 @@ function avancer(a){
   if(!a.tas.n){if(neuf||a.src&&a.vieux){p.tr+=a.tr;a.fin=1;return}neuf=true;a.vieux=1;front(a);if(!a.tas.n){p.tr+=a.tr;a.fin=1;return}}
   const i=a.tas.pop();if(o[i]!==a.to)continue;const x=i%W;if(!((x&&o[i-1]===a.f)||(x<W-1&&o[i+1]===a.f)||(i>=W&&o[i-W]===a.f)||(i<N-W&&o[i+W]===a.f)))continue;
   let mal=R.pertes[genre[i]],len=R.lenteur[genre[i]],pa,use;if(S.radio[i]){mal*=3;len*=2}
-  if(d){const ro=ROC[S.roc[i]],fo=forts(d,i);mal*=(fo?R.fort.pertes:1)+(ro?ro.pertes-1:0);len*=(fo?R.fort.lenteur:1)+(ro?ro.lenteur-1:0);const tt=estTraitre(d);
+  if(d){const ro=ROC[S.roc[i]],fo=!(ro&&ro.seul)&&forts(d,i);mal*=(fo?R.fort.pertes:1)+(ro?ro.pertes-1:0);len*=(fo?R.fort.lenteur:1)+(ro?ro.lenteur-1:0);const tt=estTraitre(d);
    const r=d.tr/a.tr;pa=borne(r,.6,2)*mal*(R.fixe+R.densite*d.tr/(d.n*R.echelle))*R.resistance*R.echelle*(tt?.5:1)*(d.sorte===TRI&&!tri?R.contreTribu:1);use=borne(r,.82,7.5)*borne(r/20,1,50)/8.55*len*(tt?.8:1);d.tr=Math.max(0,d.tr-Math.floor(d.tr/d.n))}
   else{pa=mal/(tri?10:5)*R.echelle;use=borne(2000*Math.max(10,len)/a.tr,5,100)}
   a.tr-=Math.round(pa);budget-=use;prendre(i,a.f);autour(a,i);
@@ -171,7 +171,7 @@ function autourDe(p,c,rang,k){const r=[];if(o[c]!==p)return r;marque++;let q=0,z
  return r}
 const couvrable=(p,quoi,c)=>autourDe(p,c,R.couche[RESSOURCES[quoi]].rang,1).length>0;
 function couvrir(p,quoi,c){const l=R.couche[RESSOURCES[quoi]];if(!l||!p.res[quoi]||!couvrable(p.id,quoi,c))return;p.res[quoi]--;
- const e=S.coulees.find(e=>e.p===p.id&&e.rang===l.rang&&e.c===c);if(e)e.reste+=R.couche.cases;else S.coulees.push({p:p.id,rang:l.rang,c,reste:R.couche.cases})}
+ const e=S.coulees.find(e=>e.p===p.id&&e.rang===l.rang&&e.c===c);if(e)e.reste+=l.cases;else S.coulees.push({p:p.id,rang:l.rang,c,reste:l.cases})}
 function couler(){for(const e of S.coulees){const k=Math.min(e.reste,Math.max(10,Math.ceil(e.reste/6))),l=autourDe(e.p,e.c,e.rang,k);for(const i of l){if(!S.roc[i])S.nRoc++;S.roc[i]=e.rang;S.sale.push(i)}e.reste=l.length<k?0:e.reste-k}S.coulees=S.coulees.filter(e=>e.reste>0)}
 
 /* --- cerveau des bots : observer, noter, agir --- */
