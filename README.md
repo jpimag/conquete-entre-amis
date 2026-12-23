@@ -10,10 +10,11 @@ Jeu de conquête en temps réel sur une carte de l'Europe, seul contre des bots 
 | `interface.js`, `style.css`, `index.html` | Affichage et commandes |
 | `reseau.js` | Salon, ordres, reprise si l'hôte part |
 | `pair.js` | Liaison directe entre navigateurs (PeerJS) |
+| `tchat.woff2` | Police pixel du tchat |
 | `carte.js` | Carte, produite par `tests/fabriquer-carte.py` |
 
 ## Tester
 `node tests/test-equilibre.js 1 5 9000` fait jouer les bots entre eux.
 
 ## Crédits
-Règles inspirées d'OpenFront, code écrit pour ce projet. Carte : Natural Earth (domaine public) et Terrain Tiles. Liaison : PeerJS (licence MIT).
+Règles inspirées d'OpenFront, code écrit pour ce projet. Carte : Natural Earth (domaine public) et Terrain Tiles. Liaison : PeerJS (licence MIT). Police du tchat : dérivée de Monocraft (licence OFL).

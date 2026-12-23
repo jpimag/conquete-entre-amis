@@ -20,8 +20,9 @@ let g=graine|0,ids=1;const o=S.o,P=S.P,L=NIVEAU[niveau];
 const alea=()=>{g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},de=n=>Math.floor(alea()*n);
 const pos=new Int32Array(N).fill(-1),batA=new Map(),ev=(t,d)=>S.ev.push({t,...d});
 
+let cause='',tueur=0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
 /* --- joueurs --- */
-const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,nb:[0,0,0,0,0,0],faits:[0,0,0,0,0,0],rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
+const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,nb:[0,0,0,0,0,0],faits:[0,0,0,0,0,0],rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
 joueurs.forEach((j,k)=>ajouter(HUM,j.nom,{cle:j.cle,ci:k}));
 const couvre=(p,c,r2,f)=>{const r=Math.ceil(Math.sqrt(r2)),x=c%W,y=c/W|0;for(let b=Math.max(0,y-r);b<=Math.min(H-1,y+r);b++)for(let a=Math.max(0,x-r);a<=Math.min(W-1,x+r);a++){const d=(a-x)**2+(b-y)**2;if(d<=r2)f(b*W+a,d)}};
 const poser=(p,c)=>{couvre(p,c,6,i=>{if(terre[i]&&!o[i])prendre(i,p.id)});p.depart=c};
@@ -45,7 +46,7 @@ function prendre(i,p){const a=o[i];if(a===p)return;
  const s=batA.get(i);if(s){if(s.o){P[s.o].nb[s.type]-=s.niv;P[s.o].faits[s.type]-=s.paye[s.o]||0}if(!p||s.type===FORT)detruire(s,true);else{s.o=p;P[p].nb[s.type]+=s.niv;P[p].faits[s.type]+=s.paye[p]||0}}
  if(a&&!P[a].n)mort(a,p)}
 function detruire(s,compte){if(!compte){P[s.o].nb[s.type]-=s.niv;P[s.o].faits[s.type]-=s.paye[s.o]||0}batA.delete(s.c);S.bat.splice(S.bat.indexOf(s),1)}
-function mort(a,p){const q=P[a];q.vivant=false;const butin=p?Math.floor(q.or*(q.sorte===HUM?.5:1)):0;if(p){P[p].or+=butin;ev('mort',{a,p,or:butin})}else ev('mort',{a,p:0,or:0});q.or=0;q.tr=0;
+function mort(a,p){const q=P[a];q.vivant=false;const butin=p?Math.floor(q.or*(q.sorte===HUM?.5:1)):0;if(p){P[p].or+=butin;ev('mort',{a,p,or:butin,c:cause})}else ev('mort',{a,p:tueur,or:0,c:cause});q.or=0;q.tr=0;
  for(const x of q.ally.keys())P[x].ally.delete(a);q.ally.clear();S.att=S.att.filter(x=>x.f!==a);S.bato=S.bato.filter(x=>x.f!==a);S.nav=S.nav.filter(x=>x.o!==a)}
 const max=p=>Math.round(capT[p.n]*(p.sorte===TRI?1/3:p.sorte===NAT?L.max:1))+villes(p)*250000;
 const villes=p=>{let n=0;if(p.nb[VILLE])for(const s of S.bat)if(s.o===p.id&&s.type===VILLE&&s.pret<=S.tour)n+=s.niv;return n};
@@ -132,8 +133,10 @@ function construire(p,t,c){
 
 /* --- missiles --- */
 function souffle(c,r1,r2,par_,compte){
+ cause='bombe';tueur=par_;
  couvre(null,c,r2*r2,(i,d)=>{if(!terre[i]||(d>r1*r1&&alea()<.5))return;const a=o[i];if(a)compte.set(a,(compte.get(a)||0)+1);if(!S.radio[i]){S.radio[i]=1;S.nRadio++;S.sale.push(i)}if(a){prendre(i,0)}});
  for(const s of S.bat.filter(s=>d2(s.c,c)<=r2*r2)){prendre(s.c,0);if(batA.has(s.c))detruire(s)}
+ cause='';tueur=0;
  S.nav=S.nav.filter(n=>d2(n.c,c)>r2*r2);S.bato=S.bato.filter(b=>d2(b.ch[Math.min(b.ch.length-1,b.k|0)],c)>r2*r2);S.com=S.com.filter(b=>d2(b.ch[Math.min(b.ch.length-1,b.k|0)],c)>r2*r2)}
 function explose(m){
  const avant=P.map(p=>p?p.n:0),compte=new Map(),[r1,r2]=BAT[m.type].rayon;
@@ -202,7 +205,7 @@ function encercles(p){const gr=[];tampon++;
   for(let k=0;k<l.length;k++){const i=l[k],x=i%W;if(!x||x===W-1||i<W||i>=N-W)ok=false;v4(i,n=>{if(o[n]===p.id){if(vue[n]!==tampon){vue[n]=tampon;l.push(n)}}else if(terre[n]){if(!o[n])ok=false;else if(ennemi<0)ennemi=o[n];else if(ennemi!==o[n])ok=false}else if(mer[n])ok=false})}
   gr.push({l,e:ok?ennemi:-1})}
  let g1=gr[0];for(const x of gr)if(x.l.length>g1.l.length)g1=x;
- for(const x of gr)if(x.e>0&&!allies(p.id,x.e)&&(x!==g1||P[x.e].n>3*p.n&&P[x.e].tr>p.tr))for(const i of x.l)prendre(i,x.e)}
+ for(const x of gr)if(x.e>0&&!allies(p.id,x.e)&&(x!==g1||P[x.e].n>3*p.n&&P[x.e].tr>p.tr)){cause='siege';for(const i of x.l)prendre(i,x.e);cause=''}}
 
 /* --- commerce, trains, navires --- */
 const routes=new Map();
@@ -242,7 +245,8 @@ function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
  else if(t===5&&ent(x,1,NP-1)&&p.dem.has(x)){if(y&&P[x].vivant)allier(x,siege);else{p.dem.delete(x);ev('refus',{a:x,b:siege})}}
  else if(t===6&&ent(x,1,NP-1))trahir(siege,x);
  else if(t===7){const a=S.att.find(a=>a.id===x&&a.f===siege&&!a.repli);if(a)a.repli=S.tour+20;const b=S.bato.find(b=>b.id===x&&b.f===siege);if(b)b.retour=1}
- else if((t===8||t===9)&&ent(x,1,NP-1)&&x!==siege&&allies(siege,x)&&ent(y,1,100)){const c=t===8?'tr':'or',n=Math.floor(p[c]*y/100);p[c]-=n;P[x][c]+=n;P[x].rel[siege]=Math.min(100,P[x].rel[siege]+20);ev('don',{a:siege,b:x,n,t})}
+ else if((t===8||t===9)&&ent(x,1,NP-1)&&x!==siege&&allies(siege,x)&&ent(y,1,100)){const c=t===8?'tr':'or',n=Math.floor(p[c]*y/100);p[c]-=n;P[x][c]+=n;P[x].rel[siege]=Math.min(100,P[x].rel[siege]+20);ev('don',{a:siege,b:x,n,k:t})}
+ else if(t===10&&ent(x,0,ACTIONS.length-1)&&S.tour>=p.action){p.action=S.tour+R.attenteAction;const a=ACTIONS[x];if(a&&a.effet)a.effet(S,p);ev('action',{p:siege,x})}
  else if(t===11&&ent(y,0,N-1)&&mer[y]){const n=S.nav.find(n=>n.id===x&&n.o===siege);if(n){const ch=chemin(y,i=>i===n.c);if(ch){n.ch=ch;n.k=0;n.ronde=y}}}}
 const prendre0=i=>{const a=o[i];if(pos[i]>=0)oter(i,a);P[a].n--;S.vide++;o[i]=0;S.sale.push(i);v4(i,bordure)};
 

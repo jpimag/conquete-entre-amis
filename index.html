@@ -9,7 +9,7 @@
 <div id="haut" class="jeu" hidden>
  <section id="classement" class="pan" aria-label="Classement"><table><thead><tr><th>#</th><th>Joueur</th><th>Terres</th><th>Or</th><th>Max</th></tr></thead><tbody></tbody></table></section>
  <section id="info" class="pan" hidden></section>
- <section id="chrono" class="pan"><b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button><button id="pause" title="Pause">Pause</button><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button><button id="quitter" title="Quitter la partie">Quitter</button></section>
+ <section id="chrono" class="pan"><b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button><button id="pause" title="Pause">Pause</button><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button><button id="btchat" title="Écrire dans le tchat (T)">Tchat</button><button id="quitter" title="Quitter la partie">Quitter</button></section>
 </div>
 <div id="annonce" class="pan" role="status" hidden></div>
 <div id="journal" aria-live="polite"></div>
@@ -22,6 +22,11 @@
  </section>
 </div>
 <div id="roue" hidden></div>
+<aside id="actions" class="jeu" hidden>
+ <button id="tiroir" aria-controls="apan" title="Ouvrir ou fermer les actions (A)"></button>
+ <section id="apan" class="pan" aria-label="Actions"><h3>Actions</h3><p id="aetat">Prêt</p><div id="ajauge"><i></i></div><div id="cases"></div></section>
+</aside>
+<section id="tchat" class="jeu" aria-label="Tchat" hidden><div id="tlignes" aria-live="polite"></div><form id="tform" hidden><input type="text" id="tmsg" maxlength="100" aria-label="Message" autocomplete="off"></form></section>
 <section class="ecran" id="accueil"><div class="carte pan">
  <h1>OPEN ~what?</h1>
  <p>Choisis ton point de départ en Europe, étends-toi, construis, allie-toi. Tiens 70 % des terres pour gagner.</p>
