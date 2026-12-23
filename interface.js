@@ -135,7 +135,7 @@ const orDe=p=>p.testeur&&!p.absent?'∞':nb(p.or);
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const boutons=BAT.slice(0,10).map((b,t)=>{const e=el('button');e.type='button';e.title=`${b.nom} : ${b.info}`;e.setAttribute('aria-label',b.nom);const k=el('kbd','',(t+1)%10),n=el('em','','0'),p=el('span','','');e.append(k,n,svg(b.id),p);e.n=n;e.p=p;e.onclick=()=>poser(pose===t?-1:t);$('bats').append(e);return e});
 function poser(t){pose=t;boutons.forEach((b,i)=>b.classList.toggle('pris',i===t));if(enduit>=0)choisir(-1);if(t>=0){maudire(false);sel=0;dire(`${BAT[t].nom} : ${BAT[t].info}.`,2600)}}
-const boost=p=>'×'+(1+p.jeux*R.jeu.gain/100).toFixed(1).replace('.',',');$('jouer').onclick=()=>{const p=moi&&S.P[moi];if(p&&!MiniJeux.ouvert)MiniJeux.ouvrir($('mjeu'),p.jeux%2,()=>Net.ordre(21))};
+const boost=p=>'×'+(1+p.jeux*R.jeu.gain/100).toFixed(1).replace('.',',');$('jouer').onclick=()=>{const p=moi&&S.P[moi];if(p&&!MiniJeux.ouvert)MiniJeux.ouvrir($('mjeu'),MiniJeux.tirer(),()=>Net.ordre(21))};
 let tDire=0;function dire(t,d=1800){$('annonce').textContent=t;$('annonce').hidden=false;tDire=performance.now()+d}
 function tableau(){
  const now=performance.now(),jeu=Net.mode==='jeu'||Net.mode==='fin',p=moi?S.P[moi]:null;for(const e of document.querySelectorAll('.jeu'))e.hidden=!jeu;

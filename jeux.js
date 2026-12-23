@@ -48,4 +48,5 @@ function ouvrir(z,n,gagne){fermer();zone=z;const j=JEUX[n],t=h('h3','',j.nom),p=
  const ok=()=>{clearTimeout(mot);p.textContent='Terminé !';p.className='oui';gagne();fin=setTimeout(fermer,800)};
  z.replaceChildren(t,p,j.faire(ok,rate));z.hidden=false;document.body.classList.add('joue')}
 function fermer(){if(!zone)return;clearTimeout(mot);clearTimeout(fin);zone.hidden=true;zone.replaceChildren();zone=null;document.body.classList.remove('joue')}
-return{ouvrir,fermer,get ouvert(){return!!zone}}})();
+return{ouvrir,fermer,tirer:()=>Math.random()*JEUX.length|0, // une chance sur deux
+ get ouvert(){return!!zone}}})();

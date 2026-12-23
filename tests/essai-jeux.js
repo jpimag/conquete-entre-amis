@@ -3,7 +3,10 @@ const src=require('fs').readFileSync(__dirname+'/essai-page.js','utf8');
 const corps=`if(quoi){const A=await pg();await A.fill('#nom','InfinityFaster');await A.click('#creer');await A.waitForTimeout(400);const code=await A.textContent('#lecode');const B=await pg();await B.fill('#nom','Bob');await B.fill('#code',code);await B.click('#rejoindre');await A.waitForTimeout(900);await A.click('#lancer');await A.waitForTimeout(700);
 await A.mouse.click(...await at(A,3.6,48.6));await A.waitForTimeout(200);await B.mouse.click(...await at(B,-4,39.5));await A.waitForTimeout(6500);
 const nb=n=>A.click('.mnb button >> text=/^'+n+'$/',{delay:0}),etat=()=>A.evaluate(()=>[document.querySelectorAll('.mnb .ok').length,document.querySelector('#mjeu p')?.textContent]);
-console.log('bouton :',await A.innerText('#jouer').then(t=>t.split('\\\\n').join(' ')));await A.click('#jouer');await A.waitForTimeout(200);console.log('cases',await A.$$eval('.mnb button',l=>[l.length,new Set(l.map(b=>b.textContent)).size]));
+console.log('bouton :',await A.innerText('#jouer').then(t=>t.split('\\\\n').join(' ')));// le vrai tirage, vu à travers le bouton : 400 ouvertures
+console.log('tirage nombres / câbles',await A.evaluate(()=>{const n=[0,0];for(let k=0;k<400;k++){document.getElementById('jouer').disabled=false;document.getElementById('jouer').click();n[document.querySelector('.mnb')?0:1]++;MiniJeux.fermer()}return n}));
+await A.evaluate(()=>{let k=0;MiniJeux.tirer=()=>k++%2});await A.waitForTimeout(200);
+await A.click('#jouer');await A.waitForTimeout(200);console.log('cases',await A.$$eval('.mnb button',l=>[l.length,new Set(l.map(b=>b.textContent)).size]));
 for(let n=1;n<=5;n++)await nb(n);console.log('après 1 à 5',await etat());await A.screenshot({path:'/tmp/j1.png'});await nb(9);await A.waitForTimeout(100);await A.screenshot({path:'/tmp/j2.png'});await A.waitForTimeout(500);console.log('après une erreur',await etat());
 await A.mouse.click(640,300);await A.waitForTimeout(200);console.log('clic sur la carte : toujours ouvert',await A.isVisible('.mnb'),'| bouton inactif',await A.isDisabled('#jouer'));
 for(let n=1;n<=40;n++)await nb(n);await A.waitForTimeout(350);console.log('fini',await etat(),await A.textContent('#boost'));await A.waitForTimeout(900);console.log('fermé tout seul',!await A.isVisible('#mjeu'),'| annonce :',await A.textContent('#annonce'));
