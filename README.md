@@ -1,4 +1,4 @@
-# Conquête entre amis
+# OPEN ~what?
 
 Jeu de conquête en temps réel sur une carte de l'Europe, seul contre des bots ou à 4 avec un code de salon. Aucun compte, aucun serveur à installer.
 
