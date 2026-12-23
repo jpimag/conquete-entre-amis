@@ -23,7 +23,7 @@ const pos=new Int32Array(N).fill(-1),batA=new Map(),ev=(t,d)=>S.ev.push({t,...d}
 const ROC=[null,R.couche.fer,R.couche.diamant,R.couche.netherite];
 let cause='',tueur=0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
 /* --- joueurs --- */
-const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,multi:1,res:RESSOURCES.map(()=>0),nb:BAT.map(()=>0),faits:BAT.map(()=>0),rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
+const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,multi:1,res:RESSOURCES.map(()=>0),maudReste:0,maudFin:0,nb:BAT.map(()=>0),faits:BAT.map(()=>0),rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
 joueurs.forEach((j,k)=>ajouter(HUM,j.nom,{cle:j.cle,ci:k,testeur:!!j.testeur}));
 const couvre=(p,c,r2,f)=>{const r=Math.ceil(Math.sqrt(r2)),x=c%W,y=c/W|0;for(let b=Math.max(0,y-r);b<=Math.min(H-1,y+r);b++)for(let a=Math.max(0,x-r);a<=Math.min(W-1,x+r);a++){const d=(a-x)**2+(b-y)**2;if(d<=r2)f(b*W+a,d)}};
 const poser=(p,c)=>{couvre(p,c,6,i=>{if(terre[i]&&!o[i])prendre(i,p.id)});p.depart=c};
@@ -51,7 +51,8 @@ function mort(a,p){const q=P[a];q.vivant=false;const butin=p&&!q.testeur?Math.fl
  for(const x of q.ally.keys())P[x].ally.delete(a);q.ally.clear();S.att=S.att.filter(x=>x.f!==a);S.bato=S.bato.filter(x=>x.f!==a);S.nav=S.nav.filter(x=>x.o!==a)}
 const max=p=>Math.round(capT[p.n]*(p.sorte===TRI?1/3:p.sorte===NAT?L.max:1))+villes(p)*250000;
 const villes=p=>{let n=0;if(p.nb[VILLE])for(const s of S.bat)if(s.o===p.id&&s.type===VILLE&&s.pret<=S.tour)n+=s.niv;return n};
-const pousse=(p,m)=>Math.round((10+Math.round(Math.pow(p.tr,.73)*.25))*(1-p.tr/m)*(p.sorte===TRI?.5:p.sorte===NAT?L.pousse:1));
+const bonus=p=>p.sorte===HUM&&!p.nb[AUTEL]?R.sansAutel:0; // % de troupes en plus sans autel maudit
+const pousse=(p,m)=>{const g=Math.round((10+Math.round(Math.pow(p.tr,.73)*.25))*(1-p.tr/m)*(p.sorte===TRI?.5:p.sorte===NAT?L.pousse:1));return g>0?Math.round(g*(100+bonus(p))/100):g};
 const gagner=(a,n)=>{const p=P[a];if(p.vivant){p.or+=n;p.var+=n}};
 const revenu=p=>p.sorte===TRI?R.or/2:Math.round((R.or+R.orTerres*Math.sqrt(p.n)+R.orVille*p.nb[VILLE])*(p.sorte===NAT?L.or:1));
 const allies=(a,b)=>a===b||P[a].ally.has(b)||(equipe&&a&&b&&P[a].sorte===HUM&&P[b].sorte===HUM);
@@ -250,6 +251,8 @@ function plat(a,b){const D=Math.ceil(dist(a,b)/3),ax=a%W,ay=a/W|0,bx=b%W,by=b/W|
 // autel maudit terminé, et cible qui n'est ni soi-même ni un allié
 const autel=p=>S.bat.find(s=>s.type===AUTEL&&s.o===p&&s.pret<=S.tour);
 const maudissable=(p,x)=>!!autel(p)&&x!==p&&!!P[x]&&P[x].vivant&&!allies(p,x);
+// troupes qu'on peut encore tuer dans ce pays : 20 % de son maximum, calculés à la première malédiction de la période
+const quota=q=>Math.min(q.tr,S.tour<q.maudFin?q.maudReste:Math.floor(max(q)*R.maudit.part/100));
 /* --- ordres des joueurs --- */
 const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
@@ -271,7 +274,7 @@ function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
  else if(t===15&&ent(x,1,NP-1)&&P[x].sorte===HUM&&P[x].vivant&&!P[x].absent&&(x!==siege||p.testeur)&&S.tour>=p.action&&(p.testeur||p.res[1]>=R.screamer)){if(!p.testeur){p.res[1]-=R.screamer;p.action=S.tour+R.attenteAction}ev('screamer',{a:siege,b:x,k:de(MONSTRES.length)})}
  else if(t===16&&ent(x,0,SORTS.length-1)){const a=SORTS[x],c=a.prix(p);if(c!==undefined&&p.res[4]>=c){
   if(a.bat){const r=ent(y,0,N-1)?placer(p,a.bat,y):{non:1};if(!r.non){p.res[4]-=c;batir(p,a.bat,r)}}else{p.res[4]-=c;a.effet(S,p);ev('sort',{p:siege,x})}}}
- else if(t===17&&ent(x,1,NP-1)&&ent(y,1,1e6)&&maudissable(siege,x)){const q=P[x],n=Math.min(y,p.res[4],Math.ceil(q.tr/R.malediction));if(n>0){const k=Math.min(q.tr,n*R.malediction);p.res[4]-=n;q.tr-=k;q.rel[siege]=Math.max(-100,q.rel[siege]-10);ev('maudit',{p:siege,to:x,n,tr:k})}}
+ else if(t===17&&ent(x,1,NP-1)&&ent(y,1,1e6)&&maudissable(siege,x)){const q=P[x],reste=quota(q),n=Math.min(y,p.res[4],Math.ceil(reste/R.malediction));if(n>0){const k=Math.min(reste,n*R.malediction);if(S.tour>=q.maudFin){q.maudFin=S.tour+R.maudit.duree;q.maudReste=Math.floor(max(q)*R.maudit.part/100)}q.maudReste-=k;p.res[4]-=n;q.tr-=k;q.rel[siege]=Math.max(-100,q.rel[siege]-10);ev('maudit',{p:siege,to:x,n,tr:k})}}
  else if(t===11&&ent(y,0,N-1)&&mer[y]){const n=S.nav.find(n=>n.id===x&&n.o===siege);if(n){const ch=chemin(y,i=>i===n.c);if(ch){n.ch=ch;n.k=0;n.ronde=y}}}}
 const prendre0=i=>{const a=o[i];if(pos[i]>=0)oter(i,a);P[a].n--;S.vide++;o[i]=0;S.sale.push(i);v4(i,bordure)};
 
@@ -296,7 +299,7 @@ S.pas=ordres=>{
   if(equipe&&eq.length&&(ne>=tot*R.victoire||eq.length===v.length)){S.phase=2;S.gagnant=eq.reduce((a,c)=>P[c].n>P[a].n?c:a);ev('fin',{})}
   else if(v.length===1||P[b].n>=tot*R.victoire){S.phase=2;S.gagnant=b;ev('fin',{})}}};
 S.de=de;
-S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
-return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
+S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,...p.res])h=Math.imul(h^k,16777619);h=Math.imul(h^p.maudReste,16777619)}return(h>>>0)%1e9};
+return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,quota,bonus,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
 if(typeof module!=='undefined')module.exports=Moteur;
