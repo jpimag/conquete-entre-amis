@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:23,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:24,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -33,6 +33,7 @@ const R={
  malediction:10000,          // troupes tuées par 1 de magie (10 000 = 1K affichés)
  mauditMin:10,               // une malédiction ne descend jamais un pays sous 10 % de son maximum de troupes
  autelOr:50,                 // % d'or gagné en moins, de toutes les sources, pour qui possède un autel maudit
+ dimension:{prix:100,duree:60,bateaux:10,mini:.15}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), débarquements, part du pays que les bots laissent
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -104,6 +105,8 @@ const SORTS=[
  {nom:'Gain de magie',icone:'magie',prix:p=>prixMagie(R.gainMagie[p.multi-1]),texte:p=>'×'+Math.min(p.multi+1,R.gainMagie.length+1),
   info:p=>`Multiplie la magie gagnée avec l'action Magie. Actuellement ×${p.multi}`,effet:(S,p)=>{p.multi++},fait:p=>`Magie ×${p.multi} : l'action en rapporte ${R.magie[0]*p.multi} à ${R.magie[1]*p.multi}`},
  // Avec « bat », on pose un bâtiment sur la carte (un seul par joueur), puis la case sert à l'utiliser
- {nom:'Autel maudit',icone:'autel',bat:AUTEL,prix:p=>p.nb[AUTEL]?undefined:prixMagie(R.autel),texte:()=>'',info:p=>p.nb[AUTEL]?`Choisis un pays : 1 de magie tue ${R.malediction/1e4}K de ses troupes, sans descendre sous ${R.mauditMin} % de son maximum`:BAT[AUTEL].info}];
+ {nom:'Autel maudit',icone:'autel',bat:AUTEL,prix:p=>p.nb[AUTEL]?undefined:prixMagie(R.autel),texte:()=>'',info:p=>p.nb[AUTEL]?`Choisis un pays : 1 de magie tue ${R.malediction/1e4}K de ses troupes, sans descendre sous ${R.mauditMin} % de son maximum`:BAT[AUTEL].info},
+ // Avec « cible », on choisit un vrai joueur
+ {nom:'Deuxième dimension',icone:'portail',cible:'Qui envoyer dans la deuxième dimension ?',prix:()=>R.dimension.prix,texte:()=>'',info:()=>`Pendant ${R.dimension.duree/10} s, un joueur croit que tous les bots l'attaquent. Tout est faux`}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
 if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,ACTIONS,RESSOURCES,MONSTRES,SORTS};

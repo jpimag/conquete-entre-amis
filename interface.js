@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElemen
 const borne=(v,a,b)=>v<a?a:v>b?b:v,W=MAPGEO.W,H=MAPGEO.H,NC=W*H;
 const nb=n=>{n=Math.floor(n);const c=(v,s)=>(v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v)).toString().replace('.',',')+s;return n>=1e6?c(n/1e6,'M'):n>=1e3?c(n/1e3,'K'):String(n)},tr=n=>nb(n/10);
 /* --- icônes (dessinées pour ce jeu) : f = plein, s = trait --- */
-const IC={autel:'M12 1c2.500 3 3.500 4.500 3.500 6.500a3.500 3.500 0 0 1-7 0C8.500 5.500 9.500 4 12 1zM4 12.500h16v3H4zM6 17h12v2.500H6zM3 20.500h18V23H3z',magie:'M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z',cri:'M12 2C6.500 2 3 6 3 11c0 3 1 5 3 6.500V22h3v-2h1.500v2h3v-2H15v2h3v-4.500c2-1.500 3-3.500 3-6.500 0-5-3.500-9-9-9zM8 8.500a2.200 2.200 0 1 1-.010 0zM16 8.500a2.200 2.200 0 1 1-.010 0zM8.500 14.500h7L12 18z',pioche:'s:M4 21L15 8M6 4c6-1 12 3 14 11M6 4c4 0 7 2 9 4',sablier:'s:M6 3h12M6 21h12M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9',barres:'M3 11h4v10H3zM10 4h4v17h-4zM17 14h4v7h-4z',partage:'s:M8.600 10.600l6.800-4M8.600 13.400l6.800 4M18 8a3 3 0 1 0-.010 0M6 15a3 3 0 1 0-.010 0M18 22a3 3 0 1 0-.010 0',ok:'s:M4 12l6 6L20 6',ville:'M3 21V9h6v12zM10 21V3h8v18zM19 21v-9h3v9z',usine:'M2 21V11l6 4v-4l6 4V3h6v18z',port:'s:M12 8v13M4 13c0 5 4 8 8 8s8-3 8-8M8 11h8M12 8a2.5 2.5 0 1 1 .01 0',fort:'M12 2l8 3v6c0 5-3.5 9-8 11-4.500-2-8-6-8-11V5z',silo:'M12 1c3 3 4 6 4 9v6H8v-6c0-3 1-6 4-9zM7 12l-3 5v3l3-2zM17 12l3 5v3l-3-2zM10 18h4l-2 5z',sam:'M3 21h12v-3H3zM5 15L16 4l4 4L9 18zM18 2h4v4z',navire:'M1 14h22l-3 6H5zM6 13V9h4V4h4v5h4v4z',atome:'M12 12L7 3.300A10 10 0 0 1 17 3.300zM12 12h10a10 10 0 0 1-5 8.700zM12 12l-5 8.700A10 10 0 0 1 2 12z',hydro:'M12 2c5 0 9 3 9 6 0 2-2 4-5 4h-2l1 7 4 2H5l4-2 1-7H8c-3 0-5-2-5-4 0-3 4-6 9-6z',mirv:'M5 2l2 3v7l-2 3-2-3V5zM12 8l2 3v8l-2 3-2-3v-8zM19 2l2 3v7l-2 3-2-3V5z',
+const IC={portail:'M12 1.500a10.500 10.500 0 1 1-.010 0zm0 2.600a7.900 7.900 0 1 0 .010 0zM12 6.500a5.500 5.500 0 1 1-5.500 5.500h2.400A3.100 3.100 0 1 0 12 8.900z',autel:'M12 1c2.500 3 3.500 4.500 3.500 6.500a3.500 3.500 0 0 1-7 0C8.500 5.500 9.500 4 12 1zM4 12.500h16v3H4zM6 17h12v2.500H6zM3 20.500h18V23H3z',magie:'M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z',cri:'M12 2C6.500 2 3 6 3 11c0 3 1 5 3 6.500V22h3v-2h1.500v2h3v-2H15v2h3v-4.500c2-1.500 3-3.500 3-6.500 0-5-3.500-9-9-9zM8 8.500a2.200 2.200 0 1 1-.010 0zM16 8.500a2.200 2.200 0 1 1-.010 0zM8.500 14.500h7L12 18z',pioche:'s:M4 21L15 8M6 4c6-1 12 3 14 11M6 4c4 0 7 2 9 4',sablier:'s:M6 3h12M6 21h12M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9',barres:'M3 11h4v10H3zM10 4h4v17h-4zM17 14h4v7h-4z',partage:'s:M8.600 10.600l6.800-4M8.600 13.400l6.800 4M18 8a3 3 0 1 0-.010 0M6 15a3 3 0 1 0-.010 0M18 22a3 3 0 1 0-.010 0',ok:'s:M4 12l6 6L20 6',ville:'M3 21V9h6v12zM10 21V3h8v18zM19 21v-9h3v9z',usine:'M2 21V11l6 4v-4l6 4V3h6v18z',port:'s:M12 8v13M4 13c0 5 4 8 8 8s8-3 8-8M8 11h8M12 8a2.5 2.5 0 1 1 .01 0',fort:'M12 2l8 3v6c0 5-3.5 9-8 11-4.500-2-8-6-8-11V5z',silo:'M12 1c3 3 4 6 4 9v6H8v-6c0-3 1-6 4-9zM7 12l-3 5v3l3-2zM17 12l3 5v3l-3-2zM10 18h4l-2 5z',sam:'M3 21h12v-3H3zM5 15L16 4l4 4L9 18zM18 2h4v4z',navire:'M1 14h22l-3 6H5zM6 13V9h4V4h4v5h4v4z',atome:'M12 12L7 3.300A10 10 0 0 1 17 3.300zM12 12h10a10 10 0 0 1-5 8.700zM12 12l-5 8.700A10 10 0 0 1 2 12z',hydro:'M12 2c5 0 9 3 9 6 0 2-2 4-5 4h-2l1 7 4 2H5l4-2 1-7H8c-3 0-5-2-5-4 0-3 4-6 9-6z',mirv:'M5 2l2 3v7l-2 3-2-3V5zM12 8l2 3v8l-2 3-2-3v-8zM19 2l2 3v7l-2 3-2-3V5z',
 epee:'M20 2l2 2L10 16l3 3-2 2-3-3-4 4-2-2 4-4-3-3 2-2 3 3z',bateau:'M2 15h20l-4 6H6zM11 3v10H4zM13 6v7h6z',main:'s:M2 12l5-5 5 2 5-2 5 5-7 7-3-1-3 1zM12 9l-3 4 3 1 3-2 3 3',brise:'M12 21C5 16 2 12 2 8a5 5 0 0 1 8-4l-2 4 4 3-2 4 3 2zM14 20c5-4 8-8 8-12a5 5 0 0 0-9-3l-1 3 4 3-3 4z',gens:'M8 11a4 4 0 1 1 .01 0zM1 21c0-5 3-8 7-8s7 3 7 8zM17 11a3 3 0 1 1 .01 0zM16.500 13c4 0 6.500 3 6.500 8h-6c0-3-1-6-3-7z',or:'M12 2a10 10 0 1 0 .01 0zM12 7l5 5-5 5-5-5z',croix:'s:M5 5l14 14M19 5L5 19',traitre:'M12 2l8 3v6c0 5-3.500 9-8 11l1-7-4-3 4-4z',roi:'M2 7l5 4 5-8 5 8 5-4-2 12H4z',plus:'s:M12 4v16M4 12h16',gauche:'s:M15 4l-8 8 8 8',droite:'s:M9 4l8 8-8 8'};
 const NS='http://www.w3.org/2000/svg',svg=(n,c='currentColor')=>{const s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path'),t=IC[n].startsWith('s:');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',t?IC[n].slice(2):IC[n]);p.setAttribute(t?'stroke':'fill',c);if(t){p.setAttribute('fill','none');p.setAttribute('stroke-width','2.4')}s.append(p);return s};
 const CH={};for(const k in IC)CH[k]=new Path2D(IC[k].replace('s:',''));
@@ -21,7 +21,7 @@ const coul=p=>p.sorte===0?COULEURS[p.ci%COULEURS.length]:p.sorte===1?NATIONS[p.n
 
 /* --- terrain --- */
 let demo=null,S=null,moi=0,base=null,img,px,tc,tx,rgb=[],nuit=[],noms=[],plein=true;
-const vueS=()=>Net.mode==='jeu'||Net.mode==='fin'?Net.S:demo;
+const vueS=()=>Net.mode==='jeu'||Net.mode==='fin'?Net.faux||Net.S:demo;
 function fond(){base=new Uint8ClampedArray(NC*3);const T=Moteur,d=new Uint8Array(NC).fill(99),q=[];for(let i=0;i<NC;i++)if(T.terre[i]){d[i]=0;q.push(i)}
  for(let k=0;k<q.length;k++){const i=q[k],x=i%W,v=d[i]+1;if(v>6)continue;for(const n of[x?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(n>=0&&n<NC&&d[n]>v){d[n]=v;q.push(n)}}
  for(let i=0;i<NC;i++){let c;if(!T.terre[i]){const f=T.mer[i]?borne((7-d[i])/7,0,1):.6;c=[63+f*45,123+f*38,171+f*32]}else if(T.fleuve[i])c=[116,164,206];
@@ -44,7 +44,8 @@ function peindre(){
  const al=moi?[...S.P[moi].ally.keys()].join():'';if(al!==sigAl){sigAl=al;plein=true;return peindre()}
  const s=S.sale;if(!s.length)return;let y0=H,y1=0;for(const i of s){const x=i%W,y=i/W|0;if(y<y0)y0=y;if(y>y1)y1=y;teinte(i);if(x)teinte(i-1);if(x<W-1)teinte(i+1);if(y)teinte(i-W);if(y<H-1)teinte(i+W)}
  y0=Math.max(0,y0-1);y1=Math.min(H-1,y1+1);tx.putImageData(img,0,0,0,y0,W,y1-y0+1);s.length=0}
-function adopter(s){S=s;moi=s===demo?0:Net.siege;rgb=S.P.map(p=>p?lire(coul(p)):0);nuit=rgb.map((c,i)=>c&&(S.P[i].sorte===2?[172,166,156]:c.map(v=>v*.62)));noms=[];plein=true;sigAl='';sel=0;poser(-1)}
+function adopter(s){if(S&&(s.source===S||S.source===s)&&Net.siege===moi){S=s;plein=true;sigAl='';tHud=0;fermer();return} // vers la deuxième dimension ou retour : rien ne doit clignoter
+ S=s;moi=s===demo?0:Net.siege;rgb=S.P.map(p=>p?lire(coul(p)):0);nuit=rgb.map((c,i)=>c&&(S.P[i].sorte===2?[172,166,156]:c.map(v=>v*.62)));noms=[];plein=true;sigAl='';sel=0;poser(-1)}
 const DP=new Uint8Array(NC);
 function nommer(){const o=S.o,m=S.P.map(()=>[0,0]);for(let i=0;i<NC;i++){const p=o[i];if(!p){DP[i]=0;continue}const x=i%W;let v=1;if(x&&i>=W){const a=o[i-1]===p?DP[i-1]:0,b=o[i-W]===p?DP[i-W]:0,c=o[i-W-1]===p?DP[i-W-1]:0;v=1+Math.min(a,b,c);if(v>250)v=250}DP[i]=v;if(v>m[p][0])m[p]=[v,i]}
  m.forEach(([d,i],p)=>{if(!d||p===0){noms[p]=null;return}const X=i%W+1-d/2,Y=(i/W|0)+1-d/2,a=noms[p];noms[p]={x:a?a.x:X,y:a?a.y:Y,d:a?a.d:d,X,Y,D:d}})}
@@ -72,7 +73,7 @@ function reperer(){luttes=[];const vus=new Set();if(!moi)return;
 const fx=[];let enduit=-1,pose=-1,sel=0,souris=[-99,-99],survol=0,tNom=0,tHud=0,tLutte=0;
 const surCh=(b,v,f)=>{const n=b.ch.length-1,k=borne(b.k+v*f,0,n),i=k|0,a=b.ch[i],z=b.ch[Math.min(n,i+1)],t=k-i;return[ex(a)+(ex(z)-ex(a))*t,ey(a)+(ey(z)-ey(a))*t]};
 function image(){
- requestAnimationFrame(image);const v=vueS();if(!v||!base)return;if(v!==S||Net.neuf){Net.neuf=false;adopter(v)}
+ requestAnimationFrame(image);if(Net.faux&&(Net.rattrape||Net.mode!=='jeu'||Net.S.tour>Net.finFaux+30))revenir();const v=vueS();if(!v||!base)return;if(v!==S||Net.neuf){Net.neuf=false;adopter(v)}
  peindre();const now=performance.now();if(now>tNom){tNom=now+700;nommer()}
  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#3f7bab';c.fillRect(0,0,lw,lh);c.imageSmoothingEnabled=cam.z*dpr<1;c.drawImage(tc,cam.x,cam.y,W*cam.z,H*cam.z);
  const f=Net.pause?0:borne((now-(Net.quand||now))/(100/Net.vitesse),0,1),z=cam.z,vu=(x,y,m=40)=>x>-m&&y>-m&&x<lw+m&&y<lh+m;
@@ -139,7 +140,7 @@ function tableau(){
  for(const b of S.bato)if(b.f===moi){const d=el('div'),x=el('button','','×');x.title='Faire demi-tour';x.onclick=()=>Net.ordre(7,b.id);d.append(svg('bateau'),el('b','',tr(b.tr)),b.retour?'Retour…':b.to?S.P[b.to].nom:'Terres libres');if(!b.retour)d.append(x);at.push(d)}
  for(const a of S.att)if(a.to===moi&&!a.fin){const d=el('div','in');d.append(svg('epee'),el('b','',tr(a.tr)),S.P[a.f].nom);at.push(d)}
  const A=$('attaques');if(!A.matches(':active')){A.replaceChildren(...at);for(const s of A.querySelectorAll('svg')){s.style.width=s.style.height='16px'}}}
-function note(t,cl='',d=6000,act){const e=el('div',cl,t);if(act){const r=el('div','rang');for(const[n,f,k]of act){const b=el('button',k||'',n);b.onclick=()=>{f();e.remove()};r.append(b)}e.append(r)}$('journal').append(e);while($('journal').children.length>3)$('journal').firstChild.remove();setTimeout(()=>e.remove(),d);return e}
+function note(t,cl='',d=6000,act){const e=el('div',cl,t);if(enSonge)e.classList.add('reve');if(act){const r=el('div','rang');for(const[n,f,k]of act){const b=el('button',k||'',n);b.onclick=()=>{f();e.remove()};r.append(b)}e.append(r)}$('journal').append(e);while($('journal').children.length>3)$('journal').firstChild.remove();setTimeout(()=>e.remove(),d);return e}
 /* --- ressources de la mine --- */
 const LINGOT=['....########','...#llllllm#','..#lmmmmmmd#','.#lmmmmmmdd#','##########d#','#mmmmmmmm#d#','#mmmmmmmm##.','#dddddddd#..','##########..'],
  GEMME=['...######...','..#llmmmd#..','.#llmmmmdd#.','#llmmmmmmdd#','.#mlmmmmdd#.','..#mlmmdd#..','...#mmdd#...','....#dd#....','.....##.....'],
@@ -156,7 +157,7 @@ const chances=n=>`Niveau ${n+1} : `+R.filons[n].map(([k,a,b,c])=>`${OBJET[k][0].
 function trouve([k,n]){const t=OBJET[k][0].toLowerCase()+(n>1&&k!=='or'&&(k==='diamant'||k==='emeraude')?'s':'');dire(`+${nb(n)} ${t}`,2600);$('annonce').prepend(dessin(k));const e=k==='or'?$('or'):resN[RESSOURCES.indexOf(k)].parentNode;e.classList.remove('plus');void e.offsetWidth;e.classList.add('plus')}
 /* --- étage magie --- */
 const sorts=Array.from({length:10},(_,i)=>{const s=SORTS[i];if(!s){$('magies').append(el('i'));return}const e=el('button'),t=el('b'),p=el('small'),h=el('span');e.type='button';h.append(svg(s.icone),t);e.t=t;e.p=el('span');p.append(dessin('magie'),e.p);e.append(h,p);
- e.onclick=()=>{if(!peut())return;const m=S.P[moi],c=s.prix(m);if(s.bat&&m.nb[s.bat])return S.autel(moi)?maudire(vise<0):dire('Autel maudit encore en construction');if(c===undefined)return dire(`${s.nom} : déjà au maximum`);if(m.res[4]<c)return dire(`Il te faut ${c} de magie, tu en as ${m.res[4]}`);if(s.bat)return poser(pose===s.bat?-1:s.bat);Net.ordre(16,i)};$('magies').append(e);return e});
+ e.onclick=()=>{if(!peut())return;const m=S.P[moi],c=s.prix(m);if(s.bat&&m.nb[s.bat])return S.autel(moi)?maudire(vise<0):dire('Autel maudit encore en construction');if(c===undefined)return dire(`${s.nom} : déjà au maximum`);if(m.res[4]<c)return dire(`Il te faut ${c} de magie, tu en as ${m.res[4]}`);if(s.cible)return viser(true,s.cible,q=>{if((q.dimFin||0)>S.tour)return dire(`${q.nom} y est déjà`);Net.ordre(16,i,q.id)});if(s.bat)return poser(pose===s.bat?-1:s.bat);Net.ordre(16,i)};$('magies').append(e);return e});
 function boutique(p){sorts.forEach((e,i)=>{if(!e)return;const s=SORTS[i],c=s.prix(p);set(e.t,s.texte(p));const pose_=s.bat&&p.nb[s.bat],pret=pose_&&S.autel(moi);set(e.p,pose_?(pret?'Viser':'5 s'):c===undefined?'Max':c);e.classList.toggle('pose',!!pose_);e.classList.toggle('pris',!!s.bat&&(pose===s.bat||vise>=0));e.title=s.info(p);e.setAttribute('aria-label',`${s.nom} ${s.texte(p)}, ${c===undefined?'maximum atteint':c+' de magie'}`);e.classList.toggle('cher',pose_?!pret:c===undefined||p.res[4]<c)});malediction(p)}
 /* --- effets en cours, en bas à droite --- */
 {const t=el('span');t.append(el('b','',`−${R.autelOr} % d'or gagné`),el('small','','Effet de ton autel maudit, mine comprise'));const b=el('button','','Détruire');b.type='button';b.title='Détruit ton autel maudit : tu retrouves tout ton or, la magie dépensée est perdue';let sur=0,h;const fin=()=>{sur=0;b.textContent='Détruire';b.classList.remove('sur')};b.onclick=()=>{if(!peut())return;clearTimeout(h);if(sur){fin();Net.ordre(18)}else{sur=1;b.textContent='Sûr ?';b.classList.add('sur');h=setTimeout(fin,3000)}};$('effets').append(svg('autel'),t,b)}
@@ -172,9 +173,9 @@ const petit=()=>innerWidth<900;let ouvert=(Net.garde('cq-actions')||(petit()?'0'
 const cases=ACTIONS.map((a,i)=>{const b=el('button',a?'':'vide');b.type='button';if(a){b.title=a.info||'';if(IC[a.icone])b.append(svg(a.icone));b.append(el('span','',a.nom));b.append(el('small',a.prix?'prix':'niv'))}else b.append(el('span','','Vide'));b.onclick=()=>{if(!peut())return;if(S.tour<S.P[moi].action)return dire('Attends la fin du temps de recharge');if(a&&a.prix)return Net.ordre(10,i);if(a&&a.cible)return viser(true);Net.ordre(10,i);if(!a)dire('Case vide : pas encore d\'effet')};$('cases').append(b);return b});
 // Screamer : on choisit un vrai joueur, encore en vie et connecté
 const effrayables=()=>S.P.filter(q=>q&&q.sorte===0&&q.vivant&&!q.absent&&(q.id!==moi||q.testeur));
-function viser(v){const l=v&&moi&&S?effrayables():[];if(v&&!l.length){dire('Aucun autre vrai joueur à effrayer');v=false}$('cibles').hidden=!v;$('cases').hidden=!!v;if(!v)return;
+function viser(v,titre='À qui faire peur ?',agir=q=>Net.ordre(15,q.id)){const l=v&&moi&&S?effrayables():[];if(v&&!l.length){dire('Aucun autre vrai joueur à viser');v=false}if(v&&!ouvert)tiroir(true);$('cibles').hidden=!v;$('cases').hidden=!!v;if(!v)return;
  const non=el('button','','Annuler');non.type='button';non.onclick=()=>viser(false);
- $('cibles').replaceChildren(el('b','','À qui faire peur ?'),...l.map(q=>{const b=el('button'),i=el('i');b.type='button';i.style.background=coul(q);b.append(i,q.id===moi?'Moi (essai)':q.nom);b.onclick=()=>{if(peut())Net.ordre(15,q.id);viser(false)};return b}),non);$('cibles').children[1].focus({preventScroll:true})}
+ $('cibles').replaceChildren(el('b','',titre),...l.map(q=>{const b=el('button'),i=el('i');b.type='button';i.style.background=coul(q);b.append(i,q.id===moi?'Moi (essai)':q.nom);b.onclick=()=>{viser(false);if(peut())agir(q)};return b}),non);$('cibles').children[1].focus({preventScroll:true})}
 function tiroir(v){ouvert=v;$('actions').classList.toggle('ferme',!v);$('tiroir').replaceChildren(svg(v?'droite':'gauche'));$('tiroir').setAttribute('aria-expanded',v);$('tiroir').setAttribute('aria-label',v?'Fermer les actions':'Ouvrir les actions');$('apan').inert=!v}
 $('tiroir').onclick=()=>{tiroir(!ouvert);Net.garde('cq-actions',ouvert?'1':'0')};tiroir(ouvert);
 function recharge(p){p.res.forEach((n,i)=>set(resN[i],n));if(enduit>=0&&!p.res[enduit])choisir(-1);const r=Math.max(0,p.action-S.tour);set($('aetat'),r?`Encore ${Math.ceil(r/10)} s`:'Prêt');$('actions').classList.toggle('attend',r>0);$('ajauge').firstElementChild.style.width=(1-r/R.attenteAction)*100+'%';cases.forEach((b,i)=>{const a=ACTIONS[i];if(a&&a.cible){const g=p.testeur||p.res[1]>=R.screamer;b.disabled=r>0||!g;set(b.lastChild,p.testeur||!R.screamer?'Gratuit':`${R.screamer} diamant${R.screamer>1?'s':''}`);b.title=g?a.info:`Il te faut ${R.screamer} diamant : mine pour en trouver`;return}if(!a||!a.prix){b.disabled=r>0;if(a&&a.detail)set(b.lastChild,a.detail(p));else if(a){set(b.lastChild,`Niveau ${p.mine+1}`);b.title=chances(p.mine)}return}const c=a.prix(p);b.disabled=r>0||c===undefined||p.or<c;set(b.lastChild,c===undefined?'Niveau max':nb(c));b.title=c===undefined?'La mine est au niveau maximum':chances(p.mine+1)})}
@@ -186,7 +187,7 @@ $('mvoir').onclick=()=>$('mort').hidden=true;$('mquit').onclick=()=>{$('mort').h
 const boite=$('tchat');
 // Le nom d'un vrai joueur est entouré de \u0001 pour s'afficher en violet
 const violet=n=>`\u0001${n.replaceAll('\u0001','')}\u0001`;
-function ligne(parts,cl=''){const e=el('div',cl);for(const x of[].concat(parts))if(typeof x==='string')x.split('\u0001').forEach((s,i)=>{if(s)e.append(i%2?el('span','violet',s):s)});else e.append(x);$('tlignes').append(e);while($('tlignes').children.length>80)$('tlignes').firstChild.remove();setTimeout(()=>e.classList.add('vieux'),10000);$('tlignes').scrollTop=1e6}
+function ligne(parts,cl=''){const e=el('div',cl);if(enSonge)e.classList.add('reve');for(const x of[].concat(parts))if(typeof x==='string')x.split('\u0001').forEach((s,i)=>{if(s)e.append(i%2?el('span','violet',s):s)});else e.append(x);$('tlignes').append(e);while($('tlignes').children.length>80)$('tlignes').firstChild.remove();setTimeout(()=>e.classList.add('vieux'),10000);$('tlignes').scrollTop=1e6}
 function ecrire(v){boite.classList.toggle('ouvert',v);$('tform').hidden=!v;if(v)$('tmsg').focus();else{$('tmsg').value='';$('tmsg').blur()}$('tlignes').scrollTop=1e6}
 $('btchat').onclick=()=>ecrire($('tform').hidden);$('tform').onsubmit=e=>{e.preventDefault();Net.parler($('tmsg').value);ecrire(false)};$('tmsg').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')ecrire(false)};
 Net.tchat=(n,t)=>ligne(`<${violet(n)}> ${t.replaceAll('\u0001','')}`);
@@ -195,6 +196,7 @@ function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i
  else if(e.t==='mort'&&gros(e.a)){const a=N(e.a),k=e.p?N(e.p):'';ligne((!k?`${a} est mort(e)`:e.c==='siege'?`${a} a suffoqué, encerclé(e) par ${k}`:e.c==='bombe'?(e.p===e.a?`${a} s'est fait exploser`:`${a} a été réduit(e) en cendres par ${k}`):`${a} est mort(e), éradiqué(e) par ${k}`)+(e.p===m&&e.or?` (+${nb(e.or)} or)`:''))}
  else if(e.t==='action'&&e.r&&e.r[0]==='netherite')ligne([`${N(e.p)} a trouvé de la `,el('span','violet','[Netherite]'),' !']);
  else if(e.t==='bati'&&e.type===AUTEL)ligne([`${N(e.p)} a construit un `,el('span','violet','[Autel maudit]')]);
+ else if(e.t==='retour')ligne([`${N(e.p)} a envoyé ${e.p===e.to?'son propre esprit':N(e.to)} dans la `,el('span','violet','[Deuxième dimension]')]);
  else if(e.t==='casse'){ligne([`${N(e.p)} a détruit son `,el('span','violet','[Autel maudit]')]);if(e.p===m)dire('Autel maudit détruit : tu gagnes de nouveau tout ton or',3500)}
  else if(e.t==='screamer')ligne(e.a===e.b?`${N(e.a)} s'est fait peur tout seul avec ${MONSTRES[e.k]}`:`${N(e.b)} a eu la peur de sa vie : ${MONSTRES[e.k]} envoyé par ${N(e.a)}`);
  else if(e.t==='trahison'&&gros(e.a)&&gros(e.b))ligne(e.juste?`${N(e.a)} a rompu avec le traître ${N(e.b)}`:`${N(e.a)} a poignardé ${N(e.b)} dans le dos`);
@@ -210,7 +212,17 @@ function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i
 // Les malédictions qui se suivent sont regroupées en une seule ligne
 const cumul=new Map();function maudits(e,m,P){const k=e.p+'>'+e.to,o=cumul.get(k)||{tr:0};o.tr+=e.tr;clearTimeout(o.t);o.t=setTimeout(()=>{cumul.delete(k);if(P[e.to].sorte!==2){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom;ligne(`${N(e.p)} a maudit ${N(e.to)} : ${tr(o.tr)} troupes en moins`)}if(e.to===m)note(`${P[e.p].nom} te maudit : tu perds ${tr(o.tr)} troupes !`,'mal',7000)},1200);cumul.set(k,o)}
 let bateauVu=0;
-Net.evts=evs=>{if(!S||S!==Net.S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
+/* --- deuxième dimension : la victime voit une copie de la partie où tout le monde l'attaque.
+   Ses ordres vont dans la copie, la vraie partie continue sans elle et ses nouvelles attendent le retour --- */
+let enSonge=false,retard=[],blanchit=false;
+function partir(){if(Net.faux)return;const F=Net.S.copie();F.cauchemar(Net.siege);Net.fauxOrdres=[];Net.finFaux=Net.S.tour+R.dimension.duree;Net.faux=F;retard=[];blanchit=false;adopter(F);const l=F.ev;F.ev=[];Net.songer(l)}
+function blanchir(){if(blanchit)return;blanchit=true;$('blanc').classList.add('on');const F=Net.faux;setTimeout(()=>{if(Net.faux===F)revenir();setTimeout(()=>$('blanc').classList.remove('on'),450)},450)}
+function revenir(){Net.faux=null;blanchit=false;for(const e of document.querySelectorAll('.reve'))e.remove();fx.length=0;$('annonce').hidden=true;tDire=0;const l=retard;retard=[];if(Net.S&&Net.mode==='jeu'){adopter(Net.S);evenements(l)}}
+Net.songer=evs=>{if(!Net.faux)return;const m=Net.siege;enSonge=true;try{evenements(evs.filter(e=>!(e.t==='mort'&&e.a===m||e.t==='retour'||e.t==='fin'||e.t==='maudit'||e.t==='screamer'&&e.a!==m)))}finally{enSonge=false}if(Net.S.tour>=Net.finFaux||evs.some(e=>e.t==='mort'&&e.a===m))blanchir()};
+Net.evts=evs=>{if(!Net.faux)return S===Net.S&&evenements(evs);
+ const m=Net.siege;if(evs.some(e=>e.t==='mort'&&e.a===m)){retard.push(...evs);return revenir()}
+ for(const e of evs)if(e.t==='screamer'&&e.b===m)Screamer.jouer(e.k);retard.push(...evs.map(e=>e.t==='screamer'?{...e,vu:1}:e))};
+function evenements(evs){if(!S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
  for(const e of evs){raconter(e,m,P);
   if(e.t==='boum'){fx.push({c:e.c,r:e.r,t:performance.now(),d:900,q:'#ffb347'});continue}if(e.t==='tir'||e.t==='coule'){fx.push({a:e.a,c:e.c,t:performance.now(),d:400,r:e.t==='coule'?2:1,q:'#ffb347'})}
   if(e.t==='maudit'){const l=noms[e.to];if(l){const c=borne(Math.floor(l.y),0,H-1)*W+borne(Math.floor(l.x),0,W-1);fx.push({c,r:7,t:performance.now(),d:900,q:'#a04dff'},{c,t:performance.now(),d:1500,x:'−'+tr(e.tr),k:'#e2b8ff'})}maudits(e,m,P)}
@@ -226,17 +238,20 @@ Net.evts=evs=>{if(!S||S!==Net.S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
   else if(e.t==='attaque'&&e.to===m&&e.tr>P[m].tr*.25&&P[e.f].sorte!==2)note(`${N(e.f)} t'attaque avec ${tr(e.tr)} troupes !`,'mal');
   else if(e.t==='action'&&e.p===m&&e.r)trouve(e.r);
   else if(e.t==='sort'&&e.p===m)dire(SORTS[e.x].fait(P[m]),2800);
-  else if(e.t==='screamer'&&e.b===m)Screamer.jouer(e.k);
+  else if(e.t==='screamer'&&e.b===m){if(!e.vu)Screamer.jouer(e.k)}
+  else if(e.t==='dimension'){if(e.to===m&&!enSonge)partir();else if(e.p===m)dire(`${N(e.to)} est dans la deuxième dimension pendant ${R.dimension.duree/10} s`,4000)}
+  else if(e.t==='retour'&&e.to===m)note(`Tout était faux ! ${e.p===m?'Tu t\'es envoyé':N(e.p)+' t\'a envoyé'} dans la deuxième dimension.`,'',9000);
   else if(e.t==='screamer'&&e.a===m)dire(`${MONSTRES[e.k]} saute au visage de ${N(e.b)} !`,2600);
   else if(e.t==='mort'&&e.a===m)mourir();
   else if(e.t==='abattu'&&(e.p===m||e.to===m))note(e.to===m?`Ton antimissile a abattu le missile de ${N(e.p)}.`:'Ton missile a été abattu.',e.to===m?'bon':'mal');
   else if(e.t==='coule'&&e.to===m)note(`${N(e.p)} a coulé ton débarquement.`,'mal');
   else if(e.t==='commerce'&&(e.p===m||e.to===m)){const s=S.bat.find(s=>s.o===m&&s.type===PORT);if(s)fx.push({c:s.c,t:performance.now(),d:1200,x:'+'+nb(e.p===m?e.or:e.or2)})}
   else if(e.t==='train'&&e.p===m)fx.push({c:e.c,t:performance.now(),d:1200,x:'+'+nb(e.or)});
- }};
+ }}
+
 
 /* --- commandes --- */
-const pct=()=>+$('pct').value,peut=()=>moi&&S.P[moi].vivant&&S.phase===1&&S===Net.S&&!Net.rattrape;
+const pct=()=>+$('pct').value,peut=()=>moi&&S.P[moi].vivant&&S.phase===1&&S===vueS()&&!Net.rattrape;
 function frapper(i){const to=S.o[i];if(!Moteur.terre[i])return dire('C\'est de l\'eau : vise une terre');if(to===moi)return;if(to&&S.allies(moi,to))return dire(`${S.P[to].nom} est ton allié`);if(S.touche(moi,to)&&(to||pres(i)))return Net.ordre(1,to,pct(),i);naviguer(i)}
 const pres=i=>{const t=[i],v=new Set(t);for(let k=0;k<t.length&&k<9000;k++){const n=t[k],x=n%W;for(const j of[x?n-1:-1,x<W-1?n+1:-1,n-W,n+W])if(j>=0&&j<NC&&!v.has(j)){if(S.o[j]===moi)return true;if(Moteur.terre[j]&&!S.o[j]){v.add(j);t.push(j)}}}return t.length>=9000}; // terre libre reliée à moi ?
 function naviguer(i){const r=S.trajet(moi,i);if(typeof r==='string')return dire({max:`${R.bateaux} débarquements au maximum`,loin:'Pas de côte assez proche de ce point',mer:'Aucun passage par la mer',allie:'C\'est ton allié'}[r]||'Impossible');Net.ordre(2,i,pct());dire('Débarquement en route')}
