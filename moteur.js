@@ -22,7 +22,7 @@ const pos=new Int32Array(N).fill(-1),batA=new Map(),ev=(t,d)=>S.ev.push({t,...d}
 
 let cause='',tueur=0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
 /* --- joueurs --- */
-const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,nb:[0,0,0,0,0,0],faits:[0,0,0,0,0,0],rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
+const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,res:[0,0,0,0],nb:[0,0,0,0,0,0],faits:[0,0,0,0,0,0],rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
 joueurs.forEach((j,k)=>ajouter(HUM,j.nom,{cle:j.cle,ci:k}));
 const couvre=(p,c,r2,f)=>{const r=Math.ceil(Math.sqrt(r2)),x=c%W,y=c/W|0;for(let b=Math.max(0,y-r);b<=Math.min(H-1,y+r);b++)for(let a=Math.max(0,x-r);a<=Math.min(W-1,x+r);a++){const d=(a-x)**2+(b-y)**2;if(d<=r2)f(b*W+a,d)}};
 const poser=(p,c)=>{couvre(p,c,6,i=>{if(terre[i]&&!o[i])prendre(i,p.id)});p.depart=c};
@@ -247,11 +247,11 @@ function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
  else if(t===7){const a=S.att.find(a=>a.id===x&&a.f===siege&&!a.repli);if(a)a.repli=S.tour+20;const b=S.bato.find(b=>b.id===x&&b.f===siege);if(b)b.retour=1}
  else if((t===8||t===9)&&ent(x,1,NP-1)&&x!==siege&&allies(siege,x)&&ent(y,1,100)){const c=t===8?'tr':'or',n=Math.floor(p[c]*y/100);p[c]-=n;P[x][c]+=n;P[x].rel[siege]=Math.min(100,P[x].rel[siege]+20);ev('don',{a:siege,b:x,n,k:t})}
  else if(t===10&&ent(x,0,ACTIONS.length-1)&&ACTIONS[x]&&ACTIONS[x].prix){const a=ACTIONS[x],c=a.prix(p);if(c!==undefined&&p.or>=c){p.or-=c;a.effet(S,p);ev('action',{p:siege,x})}}
- else if(t===10&&ent(x,0,ACTIONS.length-1)&&S.tour>=p.action){p.action=S.tour+R.attenteAction;const a=ACTIONS[x];if(a&&a.effet)a.effet(S,p);ev('action',{p:siege,x})}
+ else if(t===10&&ent(x,0,ACTIONS.length-1)&&S.tour>=p.action){p.action=S.tour+R.attenteAction;const a=ACTIONS[x],r=a&&a.effet?a.effet(S,p):null;ev('action',{p:siege,x,r})}
  else if(t===11&&ent(y,0,N-1)&&mer[y]){const n=S.nav.find(n=>n.id===x&&n.o===siege);if(n){const ch=chemin(y,i=>i===n.c);if(ch){n.ch=ch;n.k=0;n.ronde=y}}}}
 const prendre0=i=>{const a=o[i];if(pos[i]>=0)oter(i,a);P[a].n--;S.vide++;o[i]=0;S.sale.push(i);v4(i,bordure)};
 
-for(const[p,c]of[...S._n,...S._t])poser(p,c);delete S._n;delete S._t;
+for(const[p,c]of[...S._n||[],...S._t])poser(p,c);delete S._n;delete S._t;
 /* --- un tour de jeu --- */
 S.pas=ordres=>{
  S.tour++;for(const e of ordres)ordre(e[1],e[3],e[4],e[5],e[6]);
@@ -271,7 +271,8 @@ S.pas=ordres=>{
   const eq=equipe&&v.filter(i=>P[i].sorte===HUM),ne=equipe?eq.reduce((s,i)=>s+P[i].n,0):0;
   if(equipe&&eq.length&&(ne>=tot*R.victoire||eq.length===v.length)){S.phase=2;S.gagnant=eq.reduce((a,c)=>P[c].n>P[a].n?c:a);ev('fin',{})}
   else if(v.length===1||P[b].n>=tot*R.victoire){S.phase=2;S.gagnant=b;ev('fin',{})}}};
-S.empreinte=()=>{let h=g^S.tour;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619)}return(h>>>0)%1e9};
+S.de=de;
+S.empreinte=()=>{let h=g^S.tour;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
 return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],total:()=>nbTerre-S.nRadio})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
 if(typeof module!=='undefined')module.exports=Moteur;

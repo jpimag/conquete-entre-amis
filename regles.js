@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:6,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:7,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -13,7 +13,13 @@ const R={
  alliance:3000,              // 5 minutes
  demande:200,                // une demande d'alliance expire après 20 s
  traitre:150,                // 15 s de pénalité, multipliées par le nombre de trahisons
- mine:[125000,750000,3000000], // prix des améliorations de la mine
+ mine:[125000,750000,3000000], // prix pour passer la mine au niveau 2, 3, puis 4
+ // Ce qu'on trouve en minant, un seul tirage par clic : [quoi, minimum, maximum, chances en %]. Chaque niveau fait 100 %.
+ filons:[
+  [['or',20000,50000,15],['fer',1,3,80],['diamant',1,3,5]],
+  [['or',50000,110000,25],['fer',1,3,60],['diamant',1,3,10],['emeraude',1,1,5]],
+  [['or',200000,500000,30],['fer',1,3,45],['diamant',1,3,15],['emeraude',1,1,10]],
+  [['or',1000000,1000000,30],['fer',3,3,30],['diamant',3,3,20],['emeraude',1,1,10],['netherite',1,1,10]]],
  attenteAction:150,          // 15 s entre deux actions
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
@@ -63,10 +69,13 @@ const TRIBU1=['Baronnie','Duché','Comté','Clan','Royaume','Ligue','Maison','Pa
 const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Francs','Goths','Vandales','Celtes','Normands','Burgondes','Alamans','Huns','Slaves','Magyars','Bulgares','Berbères','Maures','Thraces','Daces','Illyriens','Scythes','Khazars','Varègues','Angles','Pictes','Gaulois','Ibères','Étrusques','Ottomans','Tatars','Cosaques','Teutons','Frisons','Bavarois','Souabes','Gascons','Catalans','Lapons'];
 // Panneau Actions : null = case vide. Pour en remplir une : {nom:'…',info:'…',icone:'ville',effet:(S,p)=>{…}}
 // Avec « prix », l'action s'achète et ne déclenche pas l'attente de 15 s.
-// L'effet est calculé par tous les joueurs : pas de Math.random dedans.
+// L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
+const RESSOURCES=['fer','diamant','emeraude','netherite'];
+function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1,n=min+S.de((max-min)/pas+1)*pas;
+ if(quoi==='or')p.or+=n;else p.res[RESSOURCES.indexOf(quoi)]+=n;return[quoi,n]}
 const ACTIONS=[
- {nom:'Miner',icone:'pioche',info:'Miner',bientot:true},   // effet à définir
+ {nom:'Miner',icone:'pioche',info:'Miner',effet:miner},
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
  null,null,null,null];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
-if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS};
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS,RESSOURCES};

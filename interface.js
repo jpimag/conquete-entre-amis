@@ -117,7 +117,7 @@ function tableau(){
  if(!jeu){$('annonce').hidden=now>tDire;return}
  if(Net.rattrape)dire('Rattrapage de la partie… '+Math.floor(S.tour/Math.max(1,Net.cible)*100)+' %',500);
  else if(S.phase===0&&p){const r=Math.ceil((S.finChoix-S.tour)/10);dire(p.depart===undefined?'Choisis ton emplacement de départ'+(Net.net?` (${r} s)`:''):`Départ choisi. Tu peux encore changer (${r} s)`,500)}
- $('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=!p||!p.vivant||S.phase!==1;
+ $('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;
  const s=S.phase?Math.max(0,(S.tour-S.debut)/10|0):0;set($('temps'),String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));$('vit').hidden=$('pause').hidden=!!Net.net;set($('vit'),'×'+Net.vitesse);set($('pause'),Net.pause?'Reprendre':'Pause');$('moi').hidden=!p;
  // classement
  const tot=S.total(),r=S.P.filter(q=>q&&q.vivant).sort((a,b)=>b.n-a.n),m=p?r.indexOf(p):-1,idx=[0,1,2,3,4];if(m>4)for(const k of[m-1,m,m+1])if(k>4&&k<r.length)idx.push(k);
@@ -135,12 +135,21 @@ function tableau(){
  for(const a of S.att)if(a.to===moi&&!a.fin){const d=el('div','in');d.append(svg('epee'),el('b','',tr(a.tr)),S.P[a.f].nom);at.push(d)}
  const A=$('attaques');if(!A.matches(':active')){A.replaceChildren(...at);for(const s of A.querySelectorAll('svg')){s.style.width=s.style.height='16px'}}}
 function note(t,cl='',d=6000,act){const e=el('div',cl,t);if(act){const r=el('div','rang');for(const[n,f,k]of act){const b=el('button',k||'',n);b.onclick=()=>{f();e.remove()};r.append(b)}e.append(r)}$('journal').append(e);while($('journal').children.length>3)$('journal').firstChild.remove();setTimeout(()=>e.remove(),d);return e}
+/* --- ressources de la mine --- */
+const LINGOT=['....########','...#llllllm#','..#lmmmmmmd#','.#lmmmmmmdd#','##########d#','#mmmmmmmm#d#','#mmmmmmmm##.','#dddddddd#..','##########..'],
+ GEMME=['...######...','..#llmmmd#..','.#llmmmmdd#.','#llmmmmmmdd#','.#mlmmmmdd#.','..#mlmmdd#..','...#mmdd#...','....#dd#....','.....##.....'],
+ TAILLE=['....####....','...#llmm#...','..#llmmmm#..','..#lmmmmd#..','..#lmmmmd#..','..#lmmmmd#..','..#mmmmdd#..','...#mddd#...','....####....'],
+ OBJET={or:['Or',LINGOT,'#fffb9a','#ffd23f','#c98a12','#6b4708'],fer:['Fer',LINGOT,'#ffffff','#d6d9de','#8f959e','#454b55'],diamant:['Diamant',GEMME,'#d8fffb','#4aedd9','#1fa39a','#0b4f4c'],emeraude:['Émeraude',TAILLE,'#b4ffcc','#2ee56b','#12933f','#07461d'],netherite:['Netherite',LINGOT,'#b7a6ad','#6f6167','#4a3f44','#1b1518']};
+function dessin(k){const[,m,l,c,d,b]=OBJET[k],v=document.createElement('canvas');v.width=12;v.height=m.length;const x=v.getContext('2d');m.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='.'){x.fillStyle=q==='l'?l:q==='m'?c:q==='d'?d:b;x.fillRect(i,j,1,1)}}));return v}
+const resN=RESSOURCES.map(k=>{const e=el('span'),b=el('b','','0');e.title=OBJET[k][0];e.append(dessin(k),b);$('res').append(e);return b});
+const chances=n=>`Niveau ${n+1} : `+R.filons[n].map(([k,a,b,c])=>`${OBJET[k][0].toLowerCase()} ${a===b?nb(a):`${nb(a)} à ${nb(b)}`} (${c} %)`).join(', ');
+function trouve([k,n]){const t=OBJET[k][0].toLowerCase()+(n>1&&k!=='or'&&(k==='diamant'||k==='emeraude')?'s':'');dire(`+${nb(n)} ${t}`,2600);$('annonce').prepend(dessin(k));const e=k==='or'?$('or'):resN[RESSOURCES.indexOf(k)].parentNode;e.classList.remove('plus');void e.offsetWidth;e.classList.add('plus')}
 /* --- panneau Actions --- */
 const petit=()=>innerWidth<900;let ouvert=(Net.garde('cq-actions')||(petit()?'0':'1'))==='1';
-const cases=ACTIONS.map((a,i)=>{const b=el('button',a?'':'vide');b.type='button';if(a){b.title=a.info||'';if(IC[a.icone])b.append(svg(a.icone));b.append(el('span','',a.nom));if(a.prix)b.append(el('small','prix'))}else b.append(el('span','','Vide'));b.onclick=()=>{if(!peut())return;if(a&&a.prix)return Net.ordre(10,i);if(S.tour<S.P[moi].action)return dire('Attends la fin du temps de recharge');Net.ordre(10,i);if(!a)dire('Case vide : pas encore d\'effet');else if(a.bientot)dire(a.nom+' : l\'effet arrive bientôt')};$('cases').append(b);return b});
+const cases=ACTIONS.map((a,i)=>{const b=el('button',a?'':'vide');b.type='button';if(a){b.title=a.info||'';if(IC[a.icone])b.append(svg(a.icone));b.append(el('span','',a.nom));b.append(el('small',a.prix?'prix':'niv'))}else b.append(el('span','','Vide'));b.onclick=()=>{if(!peut())return;if(a&&a.prix)return Net.ordre(10,i);if(S.tour<S.P[moi].action)return dire('Attends la fin du temps de recharge');Net.ordre(10,i);if(!a)dire('Case vide : pas encore d\'effet')};$('cases').append(b);return b});
 function tiroir(v){ouvert=v;$('actions').classList.toggle('ferme',!v);$('tiroir').replaceChildren(svg(v?'droite':'gauche'));$('tiroir').setAttribute('aria-expanded',v);$('tiroir').setAttribute('aria-label',v?'Fermer les actions':'Ouvrir les actions');$('apan').inert=!v}
 $('tiroir').onclick=()=>{tiroir(!ouvert);Net.garde('cq-actions',ouvert?'1':'0')};tiroir(ouvert);
-function recharge(p){const r=Math.max(0,p.action-S.tour);set($('aetat'),r?`Encore ${Math.ceil(r/10)} s`:'Prêt');$('actions').classList.toggle('attend',r>0);$('ajauge').firstElementChild.style.width=(1-r/R.attenteAction)*100+'%';cases.forEach((b,i)=>{const a=ACTIONS[i];if(!a||!a.prix){b.disabled=r>0;return}const c=a.prix(p);b.disabled=c===undefined||p.or<c;set(b.lastChild,c===undefined?'Niveau max':nb(c));b.title=`${a.info} (niveau ${a.niveau(p)})`})}
+function recharge(p){p.res.forEach((n,i)=>set(resN[i],n));const r=Math.max(0,p.action-S.tour);set($('aetat'),r?`Encore ${Math.ceil(r/10)} s`:'Prêt');$('actions').classList.toggle('attend',r>0);$('ajauge').firstElementChild.style.width=(1-r/R.attenteAction)*100+'%';cases.forEach((b,i)=>{const a=ACTIONS[i];if(!a||!a.prix){b.disabled=r>0;if(a){set(b.lastChild,`Niveau ${p.mine+1}`);b.title=chances(p.mine)}return}const c=a.prix(p);b.disabled=c===undefined||p.or<c;set(b.lastChild,c===undefined?'Niveau max':nb(c));b.title=c===undefined?'La mine est au niveau maximum':chances(p.mine+1)})}
 /* --- écran de mort --- */
 let bilan='';
 function mourir(){const s=Math.max(0,(S.tour-S.debut)/10|0),t=`${s/60|0}min ${s%60}s`,r=`#${S.P.filter(q=>q&&q.vivant&&q.id!==moi).length+1}/${S.P.length-1}`;$('mtemps').replaceChildren(svg('sablier'),t);$('mrang').replaceChildren(svg('barres'),r);$('mpart').replaceChildren(svg('partage'));bilan=`J'ai survécu ${t} (${r}) dans OPEN ~what? `+(window.claude?'https://jpimag.github.io/conquete-entre-amis/':location.href.split('#')[0]);fermer();$('mort').hidden=false;$('mvoir').focus()}
@@ -178,6 +187,7 @@ Net.evts=evs=>{if(!S||S!==Net.S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
   else if((e.t==='bientot'&&(e.a===m||e.b===m))||(e.t==='renouv'&&e.b===m)){const a=e.a===m?e.b:e.a;note(e.t==='renouv'?`${N(a)} veut prolonger votre alliance.`:`Ton alliance avec ${N(a)} finit dans 30 s.`,'',14000,[['Prolonger',()=>Net.ordre(4,a),'fort']])}
   else if(e.t==='bateau'&&e.to===m)note(`${N(e.f)} débarque chez toi avec ${tr(e.tr)} troupes !`,'mal');
   else if(e.t==='attaque'&&e.to===m&&e.tr>P[m].tr*.25&&P[e.f].sorte!==2)note(`${N(e.f)} t'attaque avec ${tr(e.tr)} troupes !`,'mal');
+  else if(e.t==='action'&&e.p===m&&e.r&&e.x===0)trouve(e.r);
   else if(e.t==='mort'&&e.a===m)mourir();
   else if(e.t==='abattu'&&(e.p===m||e.to===m))note(e.to===m?`Ton antimissile a abattu le missile de ${N(e.p)}.`:'Ton missile a été abattu.',e.to===m?'bon':'mal');
   else if(e.t==='coule'&&e.to===m)note(`${N(e.p)} a coulé ton débarquement.`,'mal');
