@@ -39,12 +39,18 @@ function teinte(i){const o=S.o,p=o[i],k=i*4,b=i*3;let r=base[b],g=base[b+1],u=ba
  px[k]=r;px[k+1]=g;px[k+2]=u}
 const GRAIN=[0,[236,240,246],[52,232,224],[52,36,46]]; // fer, diamant, netherite : la nuance et les points sur la carte
 let sigAl='';
-// La tempête : un tourbillon qui grossit avec sa force. Que du dessin, rien ici ne change la partie
-function tornade(z,now,f){const t=S.temp;if(!t||!t.r)return;const x=cam.x+((t.x+t.vx*f)/100+.5)*z,y=cam.y+((t.y+t.vy*f)/100+.5)*z,r=Math.max(9,t.r*z),k=t.f/100;if(x<-r||y<-r||x>lw+r||y>lh+r)return;
- const a=-now/(620-320*k);c.save();const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(18,24,38,${.55+.25*k})`);g.addColorStop(.55,`rgba(52,62,84,${.35+.2*k})`);g.addColorStop(1,'rgba(70,82,108,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.lineCap='round';
- for(let b=0;b<5;b++){c.beginPath();for(let q=0;q<=22;q++){const u=q/22,w=a+b*1.2566+u*4.2,l=r*(.08+.88*u);c.lineTo(x+Math.cos(w)*l,y+Math.sin(w)*l)}c.strokeStyle=`rgba(${b%2?'225,233,247':'150,165,192'},${.3+.35*k})`;c.lineWidth=Math.max(1.5,r*.055);c.stroke()}
- for(let b=0;b<16;b++){const l=r*(.25+.7*((b*.618)%1)),w=a*(1.5-.8*l/r)+b*2.4,s=Math.max(2,z*.7);c.fillStyle=b%3?'#c9b48a':'#5d6b52';c.fillRect(x+Math.cos(w)*l-s/2,y+Math.sin(w)*l-s/2,s,s)}
- if(r>26){c.font='700 14px Overpass,sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#17202e';c.fillStyle='#fff';const n=`Tempête ${t.f} %`;c.strokeText(n,x,y+r+14);c.fillText(n,x,y+r+14)}c.restore()}
+// La tempête : un tourbillon en gros pixels, un par case de la carte, assez transparent pour voir les pays dessous.
+// Que du dessin, rien ici ne change la partie. Sa puissance s'écrit au milieu, de I à VIII
+const ROMAIN=['I','II','III','IV','V','VI','VII','VIII'],puissance=f=>borne(1+Math.floor((f-10)*7/90),1,8),PX=64,tvC=document.createElement('canvas');tvC.width=tvC.height=PX;const tvX=tvC.getContext('2d'),tvI=tvX.createImageData(PX,PX);let tvT=0;
+const TEINTES=[[24,30,46,165],[58,68,92,140],[122,136,164,130],[226,234,248,165]]; // du plus sombre au plus clair : rouge, vert, bleu, opacité
+function pixeliser(r,now){const d=tvI.data,a=now/420,m=PX/2;d.fill(0);
+ for(let y=0;y<PX;y++)for(let x=0;x<PX;x++){const X=x-m,Y=y-m,l=Math.sqrt(X*X+Y*Y)/r,h=((x*73+y*179+x*y*31)%97)/97;if(l>1||l>.74&&h<(l-.74)*3.2)continue; // bord effiloché
+  const v=Math.sin(3*Math.atan2(Y,X)+l*7.5+a*2),t=TEINTES[l<.24?0:v>.62?3:v>.1?2:v>-.5?1:0],i=(y*PX+x)*4;d[i]=t[0];d[i+1]=t[1];d[i+2]=t[2];d[i+3]=t[3]*(l<.24?1:1.08-l*.45)}
+ for(let b=0;b<14;b++){const l=r*(.32+.6*((b*.618)%1)),w=-a*(1.5-.8*l/r)+b*2.4,i=(Math.round(m+Math.sin(w)*l)*PX+Math.round(m+Math.cos(w)*l))*4,q=b%3?[201,180,138]:[93,107,82];d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];d[i+3]=235} // débris
+ tvX.putImageData(tvI,0,0)}
+function tornade(z,now,f){const t=S.temp;if(!t||!t.r)return;const X=Math.round((t.x+t.vx*f)/100),Y=Math.round((t.y+t.vy*f)/100),x=cam.x+(X+.5)*z,y=cam.y+(Y+.5)*z,r=t.r*z;if(x<-r-40||y<-r-40||x>lw+r+40||y>lh+r+40)return;
+ if(now-tvT>80){tvT=now;pixeliser(t.r,now)}
+ c.save();c.imageSmoothingEnabled=false;c.drawImage(tvC,cam.x+(X-PX/2)*z,cam.y+(Y-PX/2)*z,PX*z,PX*z);c.restore();return()=>{c.save();const n=ROMAIN[puissance(t.f)-1],p=borne(r*(n.length>3?.42:.55),14,90);c.font=`700 ${p}px Overpass,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=Math.max(3,p*.14);c.strokeStyle='#17202e';c.fillStyle='#fff';c.strokeText(n,x,y+p*.05);c.fillText(n,x,y+p*.05);c.restore()}}
 function peindre(){
  if(S.refait){S.refait=false;plein=true}
  if(plein){for(let i=0;i<NC;i++)teinte(i);S.sale.length=0;tx.putImageData(img,0,0);plein=false;return}
@@ -96,7 +102,7 @@ function image(){
   if(pr){c.strokeStyle='#ffd23f';c.lineWidth=3;c.beginPath();c.arc(x,y,r+3,-1.570,-1.570+6.283*(1-(s.pret-S.tour)/BAT[s.type].temps));c.stroke()}
   if(s.niv>1&&r>8){c.font='700 13px Overpass,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#17202e';c.fillStyle='#fff';c.strokeText(s.niv,x+r,y-r+6);c.fillText(s.niv,x+r,y-r+6)}
   if((pose===FORT&&s.type===FORT||pose===SAM&&s.type===SAM)&&s.o===moi||pose>=ATOME&&s.type===SAM&&!S.allies(s.o,moi)){c.strokeStyle='#17202e88';c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.arc(x,y,(s.type===FORT?R.fort.rayon:R.sam.rayon+(s.niv-1)*5)*z,0,7);c.stroke();c.setLineDash([])}}
- tornade(z,now,f);
+ const chiffre=tornade(z,now,f);
  // noms
  let roi=0;for(let i=1;i<S.P.length;i++)if(S.P[i].vivant&&S.P[i].n>(roi?S.P[roi].n:0))roi=i;c.textAlign='center';c.lineJoin='round';
  for(let i=1;i<S.P.length;i++){const l=noms[i],p=S.P[i];if(!l||!p.vivant)continue;l.x+=(l.X-l.x)*.1;l.y+=(l.Y-l.y)*.1;l.d+=(l.D-l.d)*.1;const t=Math.min(l.d*z/Math.max(3.200,p.nom.length*.5),l.d*z*.42,64);if(t<7.500&&!(i===moi&&S.phase))continue;const T=Math.max(t,i===moi?12:0),x=cam.x+l.x*z,y=cam.y+l.y*z;if(!vu(x,y,200))continue;
@@ -104,6 +110,7 @@ function image(){
   if(p.sorte===1){const h=T*.72;c.drawImage(DR[p.ni],x-w/2-h*1.500-T*.25,y-h*.95,h*1.500,h)}
   c.font=`600 ${T*.62}px Overpass,sans-serif`;c.strokeText(tr(p.tr),x,y+T*.68);c.fillText(tr(p.tr),x,y+T*.68);
   let X=x;const hy=y-T*1.250,ic=[];if(i===roi&&S.phase)ic.push(['roi','#ffd23f']);if(moi&&i!==moi&&S.allies(moi,i))ic.push(['main','#0d7a35']);if(S.estTraitre(p))ic.push(['traitre','#d8233c']);if(moi&&S.P[moi].dem.has(i))ic.push(['main','#1e62d8']);X-=(ic.length-1)*T*.5;const s=Math.max(12,T*.85);for(const[n,q]of ic){pic(c,n,X,hy,s,q);X+=s*1.100}}
+ if(chiffre)chiffre(); // par-dessus les noms
  // troupes sur les frontières : bleu = j'attaque, rouge = on m'attaque
  if(now>tLutte){tLutte=now+250;reperer()}
  for(const{a,q}of luttes){if(a.fin)continue;q.x+=(q.X-q.x)*.15;q.y+=(q.Y-q.y)*.15;const x=cam.x+q.x*z,y=cam.y+q.y*z;if(!vu(x,y))continue;c.font=`900 ${borne(z*2.600,14,20)}px Overpass,sans-serif`;c.textAlign='center';c.lineWidth=5;c.strokeStyle='#0b1220';c.fillStyle=a.to===moi?'#ff5a5a':'#5bb7ff';const t=tr(a.tr);c.strokeText(t,x,y+5);c.fillText(t,x,y+5)}
