@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:26,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:27,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -19,12 +19,13 @@ const R={
   [['or',20000,50000,15],['fer',1,3,75],['diamant',1,3,10]],
   [['or',50000,110000,25],['fer',1,3,55],['diamant',1,3,15],['emeraude',1,1,5]],
   [['or',200000,500000,30],['fer',1,3,35],['diamant',1,3,20],['emeraude',1,1,10],['netherite',1,1,5]],
-  [['or',1000000,1000000,30],['fer',3,3,15],['diamant',3,3,30],['emeraude',1,1,10],['netherite',1,1,15]]],
+  [['or',1000000,1000000,30],['fer',3,3,10],['diamant',3,3,30],['emeraude',1,1,15],['netherite',1,1,15]]],
  // Terrain renforcé. cases : ce que couvre 1 minerai. pertes et lenteur : pour l'attaquant (un poste de défense, c'est 4 et 3).
  // seul : le poste de défense n'y ajoute rien. bombe : 1 = résiste à la bombe A, 2 = à toutes. Le meilleur minerai remplace l'autre, une case prise perd son minerai.
  couche:{fer:{rang:1,cases:200,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,cases:600,pertes:4.5,lenteur:3.4,seul:true,bombe:1}, netherite:{rang:3,cases:2400,pertes:7,lenteur:5,seul:true,bombe:1}},
  orTesteur:1e9,              // mode testeur (Alt+585 dans le salon) : réserve remplie à chaque tour
  attenteAction:150,          // 15 s entre deux actions, communes à toutes les cases (aucune attente en mode testeur)
+ hate:[5,15,30,60,90],       // prix exacts en magie pour attendre 14, 13, 12, 11 puis 10 s entre deux actions (1 s de moins à chaque achat)
  screamer:0,                 // prix d'un screamer, en diamants (0 = gratuit)
  magie:[1,5],                // magie gagnée à chaque action Magie (minimum, maximum)
  magieCher:1.5,              // multiplie tous les prix en magie (arrondis au-dessus)
@@ -90,6 +91,7 @@ const RESSOURCES=['fer','diamant','emeraude','netherite','magie'];
 const orNet=(p,n)=>p.nb[AUTEL]?Math.round(n*(100-R.autelOr)/100):n;
 function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1;let n=min+S.de((max-min)/pas+1)*pas;
  if(quoi==='or')p.or+=n=orNet(p,n);else p.res[RESSOURCES.indexOf(quoi)]+=n;return[quoi,n]}
+const attente=p=>R.attenteAction-10*p.hate; // en tours (10 par seconde)
 const ACTIONS=[
  {nom:'Miner',icone:'pioche',info:'Miner',effet:miner},
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
@@ -107,6 +109,8 @@ const SORTS=[
  // Avec « bat », on pose un bâtiment sur la carte (un seul par joueur), puis la case sert à l'utiliser
  {nom:'Autel maudit',icone:'autel',bat:AUTEL,prix:p=>p.nb[AUTEL]?undefined:prixMagie(R.autel),texte:()=>'',info:p=>p.nb[AUTEL]?`Choisis un pays : 1 de magie tue ${R.malediction/1e4}K de ses troupes, sans descendre sous ${R.mauditMin} % de son maximum`:BAT[AUTEL].info},
  // Avec « cible », on choisit un vrai joueur
- {nom:'Deuxième dimension',icone:'portail',cible:'Qui envoyer dans la deuxième dimension ?',prix:()=>R.dimension.prix,texte:()=>'',info:()=>`Pendant ${R.dimension.duree/10} s, un joueur croit que tous les bots l'attaquent. Tout est faux`}];
+ {nom:'Deuxième dimension',icone:'portail',cible:'Qui envoyer dans la deuxième dimension ?',prix:()=>R.dimension.prix,texte:()=>'',info:()=>`Pendant ${R.dimension.duree/10} s, un joueur croit que tous les bots l'attaquent. Tout est faux`},
+ {nom:'Hâte',icone:'sablier',prix:p=>R.hate[p.hate],texte:p=>(R.attenteAction/10-Math.min(p.hate+1,R.hate.length))+' s',info:p=>`Réduit l'attente entre deux actions. Actuellement ${attente(p)/10} s`,
+  effet:(S,p)=>{p.hate++;p.action=Math.max(S.tour,p.action-10)},fait:p=>`Hâte : plus que ${attente(p)/10} s d'attente entre deux actions`}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
-if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,ACTIONS,RESSOURCES,MONSTRES,SORTS};
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,attente,ACTIONS,RESSOURCES,MONSTRES,SORTS};

@@ -24,6 +24,11 @@ function partie(testeur){const S=M.creer({graine:5,niveau:0,tribus:20,joueurs:[{
  p.res[m]=50;p.ally.set(q.id,S.tour+999);q.ally.set(1,S.tour+999);go([17,q.id,5]);verif('jamais sur un allié',p.res[m]===50);p.ally.clear();q.ally.clear();
  q.tr=0;for(let k=0;k<30;k++)go();verif('à 0 troupe le pays continue sans bug',Number.isFinite(q.tr)&&Number.isFinite(S.empreinte()));
  const s=ici()[0];S.mis.push({id:1e6,o:q.id,type:7,de:s.c,c:s.c,t0:S.tour,fin:S.tour+1,to:1});S.bat=S.bat.filter(b=>b.type!==5);go();go();verif('une bombe détruit l\'autel, on peut le refaire',!ici().length&&p.nb[A]===0&&G.SORTS[1].prix(p)===15)}
+// Hâte : 14, 13, 12, 11 puis 10 s, commune à toutes les actions
+{const S=partie(),p=S.P[1],k=G.SORTS.findIndex(s=>s.nom==='Hâte'),prix=[],durees=[];p.res[m]=4;S.go([16,k]);verif('hâte refusée à 4 de magie',p.res[m]===4&&!p.hate);
+ for(let n=0;n<6;n++){p.res[m]=500;while(S.tour<p.action)S.go();S.go([16,k]);prix.push(500-p.res[m]);S.go([10,0]);const t=S.tour;while(S.tour<p.action)S.go();durees.push((S.tour-t)/10)}
+ verif('prix et durées',prix.join()==='5,15,30,60,90,0'&&durees.join()==='14,13,12,11,10,10',prix.join('-')+' → '+durees.join('-')+' s')}
+{const S=partie(),p=S.P[1],k=G.SORTS.findIndex(s=>s.nom==='Hâte');p.res[m]=5;S.go([10,0]);const a=p.action;S.go([16,k]);verif('l\'attente en cours raccourcit aussi',p.action===a-10)}
 // Détruire son propre autel
 {const S=partie(),p=S.P[1],A=G.AUTEL,ici=o=>S.bat.filter(s=>s.type===A&&(!o||s.o===o)),go=(...l)=>{S.ev=[];S.pas(l.map(q=>[S.tour+1,1,++S.k,q[0],q[1]||0,q[2]||0,0]));return S.ev};for(let k=0;k<40;k++)go([1,0,20]);p.res[m]=100;
  verif('sans autel, l\'ordre ne fait rien',!go([18]).some(e=>e.t==='casse'));const c=[...S.o.keys()].filter(i=>S.o[i]===1);go([16,1,c[c.length>>1]]);for(let k=0;k<55;k++)go();const r=p.rev,mg=p.res[m],q=S.P.find(q=>q&&q.vivant&&q.sorte===1);S.bat.push({id:9e5,type:A,c:q.bord[0],o:q.id,niv:1,pret:0,cd:0,paye:{}});q.nb[A]=1;S.bat.push({id:9e5+1,type:0,c:p.bord[0],o:1,niv:1,pret:0,cd:0,paye:{}});p.nb[0]++;
