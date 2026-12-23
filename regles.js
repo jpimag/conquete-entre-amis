@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:15,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:16,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -26,6 +26,7 @@ const R={
  orTesteur:1e9,              // mode testeur (Alt+585 dans le salon) : réserve remplie à chaque tour
  attenteAction:150,          // 15 s entre deux actions, communes à toutes les cases (aucune attente en mode testeur)
  screamer:0,                 // prix d'un screamer, en diamants (0 = gratuit)
+ magie:[1,3],                // magie gagnée à chaque action Magie (minimum, maximum)
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -76,14 +77,15 @@ const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Fra
 // Avec « prix », l'action s'achète. Toutes les actions partagent la même attente (attenteAction).
 // Avec « cible », on choisit d'abord un vrai joueur (ordre 15 du moteur).
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
-const RESSOURCES=['fer','diamant','emeraude','netherite'];
+const RESSOURCES=['fer','diamant','emeraude','netherite','magie'];
 function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1,n=min+S.de((max-min)/pas+1)*pas;
  if(quoi==='or')p.or+=n;else p.res[RESSOURCES.indexOf(quoi)]+=n;return[quoi,n]}
 const ACTIONS=[
  {nom:'Miner',icone:'pioche',info:'Miner',effet:miner},
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
  {nom:'Screamer',icone:'cri',info:'Un animatronique surgit sur l\'écran d\'un vrai joueur',cible:true},
- null,null,null];
+ {nom:'Magie',icone:'magie',info:`Produit ${R.magie[0]} à ${R.magie[1]} de magie`,detail:`+${R.magie[0]} à ${R.magie[1]}`,effet:(S,p)=>{const n=R.magie[0]+S.de(R.magie[1]-R.magie[0]+1);p.res[4]+=n;return['magie',n]}},
+ null,null];
 // Tirés au sort à chaque screamer. Il faut screamer/<nom en minuscules>.webp et .mp3 (cris prêts pour freddy, bonnie et chica)
 const MONSTRES=['Foxy'];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];

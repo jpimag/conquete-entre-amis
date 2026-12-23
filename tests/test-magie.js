@@ -1,0 +1,8 @@
+// Action Magie : 1 à 3 par clic, attente commune, même résultat chez tout le monde
+const z=require('zlib');globalThis.MAPGEO=require('../carte.js');const G=require('../regles.js'),M=require('../moteur.js');M.charger(z.inflateRawSync(Buffer.from(MAPGEO.data,'base64')),MAPGEO.W,MAPGEO.H);
+const verif=(n,ok,d='')=>{console.log(ok?'ok   ':'RATÉ ',n,d);if(!ok)process.exitCode=1},x=G.ACTIONS.findIndex(a=>a&&a.nom==='Magie'),m=G.RESSOURCES.indexOf('magie');
+function partie(testeur){const S=M.creer({graine:5,niveau:0,tribus:20,joueurs:[{nom:'Moi',cle:'a',testeur}]});S.k=0;S.go=(...l)=>{S.ev=[];S.pas(l.map(q=>[S.tour+1,1,++S.k,q[0],q[1]||0,0,0]));return S.ev.filter(e=>e.t==='action')};S.go([0,332*1000+378]);while(S.phase!==1)S.go();return S}
+{const S=partie(),p=S.P[1];const[e]=S.go([10,x]);verif('un clic donne 1 à 3 de magie',e.r[0]==='magie'&&e.r[1]>=1&&e.r[1]<=3&&p.res[m]===e.r[1]&&p.res.length===G.RESSOURCES.length,p.res.join());const a=p.res.join();
+ S.go([10,x]);S.go([10,0]);p.or=9e6;S.go([10,1]);verif('attente de 15 s commune',p.res.join()===a&&p.mine===0&&p.action-S.tour>140);while(S.tour<p.action)S.go();verif('puis de nouveau possible',S.go([10,x]).length===1)}
+{const S=partie(true),c=[0,0,0,0,0];for(let k=0;k<30;k++)for(const e of S.go(...Array(100).fill([10,x])))c[e.r[1]]++;verif('1, 2 et 3 aussi fréquents',!c[0]&&!c[4]&&c.slice(1,4).every(n=>Math.abs(n-1000)<120),c.slice(1,4).join(' / '))}
+const deux=()=>{const S=partie(),h=[];for(let k=0;k<500;k++){S.go(...(k%160===3?[[10,x]]:[]));if(k%100===0)h.push(S.empreinte())}return h.join()};verif('identique chez tout le monde',deux()===deux());
