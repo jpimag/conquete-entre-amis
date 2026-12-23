@@ -143,12 +143,14 @@ $('tiroir').onclick=()=>{tiroir(!ouvert);Net.garde('cq-actions',ouvert?'1':'0')}
 function recharge(p){const r=Math.max(0,p.action-S.tour);set($('aetat'),r?`Encore ${Math.ceil(r/10)} s`:'Prêt');$('actions').classList.toggle('attend',r>0);$('ajauge').firstElementChild.style.width=(1-r/R.attenteAction)*100+'%';for(const b of cases)b.disabled=r>0}
 /* --- tchat --- */
 const boite=$('tchat');
-function ligne(parts,cl=''){const e=el('div',cl);for(const x of[].concat(parts))e.append(x);$('tlignes').append(e);while($('tlignes').children.length>80)$('tlignes').firstChild.remove();setTimeout(()=>e.classList.add('vieux'),10000);$('tlignes').scrollTop=1e6}
+// Le nom d'un vrai joueur est entouré de \u0001 pour s'afficher en violet
+const violet=n=>`\u0001${n.replaceAll('\u0001','')}\u0001`;
+function ligne(parts,cl=''){const e=el('div',cl);for(const x of[].concat(parts))if(typeof x==='string')x.split('\u0001').forEach((s,i)=>{if(s)e.append(i%2?el('span','violet',s):s)});else e.append(x);$('tlignes').append(e);while($('tlignes').children.length>80)$('tlignes').firstChild.remove();setTimeout(()=>e.classList.add('vieux'),10000);$('tlignes').scrollTop=1e6}
 function ecrire(v){boite.classList.toggle('ouvert',v);$('tform').hidden=!v;if(v)$('tmsg').focus();else{$('tmsg').value='';$('tmsg').blur()}$('tlignes').scrollTop=1e6}
 $('btchat').onclick=()=>ecrire($('tform').hidden);$('tform').onsubmit=e=>{e.preventDefault();Net.parler($('tmsg').value);ecrire(false)};$('tmsg').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')ecrire(false)};
-Net.tchat=(n,t)=>ligne(`<${n}> ${t}`);
-function raconter(e,m,P){const N=i=>P[i].nom,h=i=>i&&P[i].sorte===0,gros=i=>P[i].sorte!==2;
- if(e.t==='debut'){for(const p of P)if(p&&p.sorte===0)ligne(`${p.nom} a rejoint la partie`,'jaune')}
+Net.tchat=(n,t)=>ligne(`<${violet(n)}> ${t.replaceAll('\u0001','')}`);
+function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i=>i&&P[i].sorte===0,gros=i=>P[i].sorte!==2;
+ if(e.t==='debut'){for(const p of P)if(p&&p.sorte===0)ligne(`${violet(p.nom)} a rejoint la partie`,'jaune')}
  else if(e.t==='mort'&&(gros(e.a)||h(e.p))){const a=N(e.a),k=e.p?N(e.p):'';ligne((!k?`${a} est mort(e)`:e.c==='siege'?`${a} a suffoqué, encerclé(e) par ${k}`:e.c==='bombe'?(e.p===e.a?`${a} s'est fait exploser`:`${a} a été réduit(e) en cendres par ${k}`):`${a} est mort(e), éradiqué(e) par ${k}`)+(e.p===m&&e.or?` (+${nb(e.or)} or)`:''))}
  else if(e.t==='trahison'&&gros(e.a)&&gros(e.b))ligne(e.juste?`${N(e.a)} a rompu avec le traître ${N(e.b)}`:`${N(e.a)} a poignardé ${N(e.b)} dans le dos`);
  else if(e.t==='allies'&&(h(e.a)||h(e.b)))ligne(`${N(e.a)} et ${N(e.b)} sont maintenant alliés`);
@@ -158,7 +160,7 @@ function raconter(e,m,P){const N=i=>P[i].nom,h=i=>i&&P[i].sorte===0,gros=i=>P[i]
  else if(e.t==='refus'&&e.a===m)ligne(`${N(e.b)} refuse ton alliance`,'gris');
  else if(e.t==='don'&&(e.a===m||e.b===m)){const q=e.k===8?tr(e.n)+' troupes':nb(e.n)+' or';ligne(e.b===m?`${N(e.a)} t'a donné ${q}`:`Tu as donné ${q} à ${N(e.b)}`,'gris')}
  else if(e.t==='absent')ligne(e.x?`${N(e.p)} a quitté la partie`:`${N(e.p)} a rejoint la partie`,'jaune');
- else if(e.t==='fin'&&S.gagnant)ligne([`${N(S.gagnant)} a obtenu le progrès `,el('span','vert',"[Maître de l'Europe]")])}
+ else if(e.t==='fin'&&S.gagnant)ligne([`${N(S.gagnant)} a obtenu le progrès `,el('span','violet',"[Maître de l'Europe]")])}
 let bateauVu=0;
 Net.evts=evs=>{if(!S||S!==Net.S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
  for(const e of evs){raconter(e,m,P);

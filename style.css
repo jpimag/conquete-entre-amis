@@ -40,7 +40,7 @@ h1,h2{margin:0;font-weight:900;font-size:36px;line-height:1.05}h2{font-size:28px
 #tchat{position:fixed;left:8px;bottom:8px;width:min(400px,calc(100% - 16px));font:18px/22px TchatPixel,monospace;color:#fff;text-shadow:2px 2px 0 #3f3f3f;pointer-events:none;z-index:2}
 #tlignes{display:flex;flex-direction:column;max-height:220px;overflow:hidden}#tlignes>:first-child{margin-top:auto}#tlignes div{flex:none;background:#00000080;padding:0 6px;overflow-wrap:anywhere;transition:opacity .6s}#tlignes .vieux{opacity:0}
 .ouvert{pointer-events:auto!important}.ouvert #tlignes{max-height:330px;overflow-y:auto}.ouvert #tlignes .vieux{opacity:1}
-#tlignes .jaune{color:#ff5;text-shadow:2px 2px 0 #3f3f15}#tlignes .vert{color:#5f5;text-shadow:2px 2px 0 #153f15}#tlignes .gris{color:#c6c6c6}
+#tlignes .jaune{color:#ff5;text-shadow:2px 2px 0 #3f3f15}#tlignes .violet{color:#a0a;text-shadow:2px 2px 0 #2a002a}#tlignes .gris{color:#c6c6c6}
 #tform{margin-top:6px}#tchat input{height:32px;border:0;border-radius:0;background:#00000080;color:#fff;font:18px/22px TchatPixel,monospace;padding:0 6px;text-shadow:inherit;outline:1px solid #fff}
 @media(max-width:1460px){#tchat{bottom:176px}}
 @media(prefers-reduced-motion:reduce){#actions,#apan,#tlignes div{transition:none}}
