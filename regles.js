@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:5,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:6,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -13,6 +13,7 @@ const R={
  alliance:3000,              // 5 minutes
  demande:200,                // une demande d'alliance expire après 20 s
  traitre:150,                // 15 s de pénalité, multipliées par le nombre de trahisons
+ mine:[125000,750000,3000000], // prix des améliorations de la mine
  attenteAction:150,          // 15 s entre deux actions
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
@@ -61,7 +62,11 @@ const NATIONS=[
 const TRIBU1=['Baronnie','Duché','Comté','Clan','Royaume','Ligue','Maison','Pacte','Province','Horde','Marche','Ordre'];
 const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Francs','Goths','Vandales','Celtes','Normands','Burgondes','Alamans','Huns','Slaves','Magyars','Bulgares','Berbères','Maures','Thraces','Daces','Illyriens','Scythes','Khazars','Varègues','Angles','Pictes','Gaulois','Ibères','Étrusques','Ottomans','Tatars','Cosaques','Teutons','Frisons','Bavarois','Souabes','Gascons','Catalans','Lapons'];
 // Panneau Actions : null = case vide. Pour en remplir une : {nom:'…',info:'…',icone:'ville',effet:(S,p)=>{…}}
+// Avec « prix », l'action s'achète et ne déclenche pas l'attente de 15 s.
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans.
-const ACTIONS=[null,null,null,null,null,null];
+const ACTIONS=[
+ {nom:'Miner',icone:'pioche',info:'Miner',bientot:true},   // effet à définir
+ {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
+ null,null,null,null];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
 if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS};
