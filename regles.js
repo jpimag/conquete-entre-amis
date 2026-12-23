@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:18,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:19,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -26,9 +26,11 @@ const R={
  orTesteur:1e9,              // mode testeur (Alt+585 dans le salon) : réserve remplie à chaque tour
  attenteAction:150,          // 15 s entre deux actions, communes à toutes les cases (aucune attente en mode testeur)
  screamer:0,                 // prix d'un screamer, en diamants (0 = gratuit)
- magie:[1,3],                // magie gagnée à chaque action Magie (minimum, maximum)
+ magie:[1,5],                // magie gagnée à chaque action Magie (minimum, maximum)
  magieCher:1.5,              // multiplie tous les prix en magie (arrondis au-dessus)
  gainMagie:[5,10,20,30,40,50], // prix avant magieCher pour passer l'action Magie à ×2, ×3, ×4, ×5, ×6, ×7
+ autel:10,                   // prix de l'autel maudit avant magieCher
+ malediction:10000,          // troupes tuées par 1 de magie (10 000 = 1K affichés)
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -56,8 +58,9 @@ const BAT=[
  {id:'navire',nom:'Navire de guerre',info:'Coule les débarquements et capture le commerce. Il faut un port',cout:n=>250000*(n+1)},
  {id:'atome',nom:'Bombe A',info:'Petit rayon',cout:()=>750000,rayon:[6,15]},
  {id:'hydro',nom:'Bombe H',info:'Très grand rayon',cout:()=>5e6,rayon:[36,46]},
- {id:'mirv',nom:'MIRV',info:'Des dizaines d\'ogives sur tout un pays',cout:n=>25e6+n*15e6,rayon:[5,8]}];
-const VILLE=0,USINE=1,PORT=2,FORT=3,SILO=4,SAM=5,NAVIRE=6,ATOME=7,HYDRO=8,MIRV=9;
+ {id:'mirv',nom:'MIRV',info:'Des dizaines d\'ogives sur tout un pays',cout:n=>25e6+n*15e6,rayon:[5,8]},
+ {id:'autel',nom:'Autel maudit',info:'Dépense ta magie pour réduire les troupes d\'un pays',cout:()=>0,temps:50}]; // s'achète en magie, voir SORTS
+const VILLE=0,USINE=1,PORT=2,FORT=3,SILO=4,SAM=5,NAVIRE=6,ATOME=7,HYDRO=8,MIRV=9,AUTEL=10;
 // nom, longitude, latitude, couleur, drapeau (v/h = bandes, n = croix nordique, x = spécial)
 const NATIONS=[
 ['Islande',-19,64.9,'#6d8fd6','n:#02529c,#fff,#dc1e35'],['Norvège',9,61.2,'#d9e06a','n:#ba0c2f,#fff,#00205b'],['Suède',15,60.8,'#e07a73','n:#006aa7,#fecc00,#fecc00'],
@@ -95,6 +98,8 @@ const MONSTRES=['Foxy'];
 const prixMagie=n=>n===undefined?undefined:Math.ceil(n*R.magieCher);
 const SORTS=[
  {nom:'Gain de magie',icone:'magie',prix:p=>prixMagie(R.gainMagie[p.multi-1]),texte:p=>'×'+Math.min(p.multi+1,R.gainMagie.length+1),
-  info:p=>`Multiplie la magie gagnée avec l'action Magie. Actuellement ×${p.multi}`,effet:(S,p)=>{p.multi++},fait:p=>`Magie ×${p.multi} : l'action en rapporte ${R.magie[0]*p.multi} à ${R.magie[1]*p.multi}`}];
+  info:p=>`Multiplie la magie gagnée avec l'action Magie. Actuellement ×${p.multi}`,effet:(S,p)=>{p.multi++},fait:p=>`Magie ×${p.multi} : l'action en rapporte ${R.magie[0]*p.multi} à ${R.magie[1]*p.multi}`},
+ // Avec « bat », on pose un bâtiment sur la carte (un seul par joueur), puis la case sert à l'utiliser
+ {nom:'Autel maudit',icone:'autel',bat:AUTEL,prix:p=>p.nb[AUTEL]?undefined:prixMagie(R.autel),texte:()=>'',info:p=>p.nb[AUTEL]?`Choisis un pays : 1 de magie tue ${R.malediction/1e4}K de ses troupes`:BAT[AUTEL].info}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
-if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS,RESSOURCES,MONSTRES,SORTS};
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,ACTIONS,RESSOURCES,MONSTRES,SORTS};
