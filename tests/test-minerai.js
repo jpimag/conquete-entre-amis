@@ -5,8 +5,8 @@ function partie(fin=900){const S=M.creer({graine:5,niveau:1,tribus:100,joueurs:[
 const compte=(S,r)=>{let n=0,mal=0;for(let i=0;i<S.roc.length;i++)if(S.roc[i]===r){n++;if(S.o[i]!==1)mal++}return[n,mal]};
 {const S=partie(),p=S.P[1],c=[...S.o.keys()].filter(i=>S.o[i]===1),mi=c[c.length>>1];p.res=[5,2,2,1];
  const etale=()=>{let k=0;while(S.coulees.length&&k++<60)S.go();return k};S.go([[13,0,mi]]);etale();const a=compte(S,1);S.go([[13,0,mi],[13,0,mi]]);etale();const b=compte(S,1);
- verif('1 fer = 80 cases, 3 fers = 240',a[0]===80&&b[0]===240&&!b[1],`${a[0]} puis ${b[0]}, reste ${p.res[0]} fer`);
- S.go([[13,1,mi]]);const td=etale();verif('le diamant remplace le fer',compte(S,2)[0]===200&&p.res[1]===1,compte(S,2)[0]);S.go([[13,0,mi]]);for(let k=0;k<8;k++)S.go();verif('le fer s\'étale autour du diamant sans l\'enlever',compte(S,2)[0]===200);S.go([[13,3,mi]]);const tn=etale();console.log('      étalement : diamant',td/10,'s, netherite',tn/10,'s');verif('1 netherite = 720 cases',compte(S,3)[0]===720,compte(S,3)[0]);
+ verif('1 fer = 100 cases, 3 fers = 300',a[0]===100&&b[0]===300&&!b[1],`${a[0]} puis ${b[0]}, reste ${p.res[0]} fer`);
+ S.go([[13,1,mi]]);const td=etale();verif('le diamant remplace le fer',compte(S,2)[0]===300&&p.res[1]===1,compte(S,2)[0]);S.go([[13,0,mi]]);for(let k=0;k<8;k++)S.go();verif('le fer s\'étale autour du diamant sans l\'enlever',compte(S,2)[0]===300);S.go([[13,3,mi]]);const tn=etale();console.log('      étalement : diamant',td/10,'s, netherite',tn/10,'s');verif('1 netherite = 1200 cases',compte(S,3)[0]===1200,compte(S,3)[0]);
  const e=[...S.o.keys()].find(i=>S.o[i]>1),f=p.res[0];S.go([[13,0,e],[13,2,mi],[13,0,-4]]);verif('refusé hors de chez soi',p.res[0]===f&&p.res[2]===2);
  const v=S.P.find(q=>q&&q.vivant&&q.sorte===1&&!S.allies(1,q.id));v.rel[1]=-90;S.ev=[];S.go([[14,v.id]]);verif('1 émeraude force l\'alliance avec un pays hostile',S.allies(1,v.id)&&p.res[2]===1&&S.ev.some(e=>e.t==='allies'&&e.force),v.nom);
  S.go([[14,v.id]]);verif('pas d\'émeraude gâchée sur un allié',p.res[2]===1);v.tr=9e6;verif('l\'allié forcé ne peut pas attaquer',S.essaiAttaque(v.id,1,1e6)===null);
