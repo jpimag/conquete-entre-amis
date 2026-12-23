@@ -19,8 +19,8 @@ const X={normal:essai(0),fer:essai(1),poste:essai(0,1),diamant:essai(2),netherit
 verif('normal > fer > poste > diamant > netherite',X.normal.pris>X.fer.pris&&X.fer.pris>X.poste.pris&&X.poste.pris>X.diamant.pris&&X.diamant.pris>X.netherite.pris);verif('le poste n\'améliore pas le diamant',X['poste + diamant'].pris===X.diamant.pris);verif('mais il améliore le fer',X['poste + fer'].pris<X.poste.pris);verif('une case prise perd son minerai',Object.values(X).every(x=>!x.reste));
 // bombes
 const boum=(rang,type)=>{const S=partie(),p=S.P[1];let b=-1,m=1e9;const l=[...S.o.keys()].filter(i=>S.o[i]===1),cx=l.reduce((a,i)=>a+i%W,0)/l.length,cy=l.reduce((a,i)=>a+(i/W|0),0)/l.length;for(const i of l){if(rang){S.roc[i]=rang;S.nRoc++}const d=(i%W-cx)**2+((i/W|0)-cy)**2;if(d<m){m=d;b=i}}
- S.bat=S.bat.filter(s=>s.type!==5);p.tr=5e5;S.bat.push({id:1e6,type:0,c:b,o:1,niv:1,pret:0,cd:0,paye:{}});p.nb[0]++;const n0=p.n;S.gel=1;S.mis.push({id:1e6,o:2,type,de:b,c:b,t0:S.tour,fin:S.tour+1,to:1});S.go();return n0-p.n};
+ S.bat=S.bat.filter(s=>s.type!==5);p.tr=5e5;S.bat.push({id:1e6,type:0,c:b,o:1,niv:1,pret:0,cd:0,paye:{}});p.nb[0]++;const n0=p.n;S.gel=1;S.mis.push({id:1e6,o:2,type,de:b,c:b,t0:S.tour,fin:S.tour+1,to:1});S.go();if(rang===3){const nu=l.filter(i=>S.radio[i]).length;verif('  netherite : bâtiment visé debout, aucune case irradiée',S.bat.some(s=>s.id===1e6)&&!nu,`bâtiment ${S.bat.some(s=>s.id===1e6)}, irradiées chez moi ${nu}, ailleurs ${S.nRadio-nu}`)};return n0-p.n};
 for(const[t,n]of[[7,'bombe A'],[8,'bombe H'],[9,'MIRV']]){const r=[0,1,2,3].map(g=>boum(g,t));console.log('      '+n+' : cases perdues sans rien',r[0],'| fer',r[1],'| diamant',r[2],'| netherite',r[3]);
- verif(n,r[0]>50&&r[1]>50&&[r[2],r[3]].every(x=>t===7?x<=5:x>50))}
+ verif(n,r[0]>50&&r[1]>50&&(t===7?r[2]<=5:r[2]>50)&&r[3]===0)}
 // même partie rejouée deux fois
 const deux=()=>{const S=partie(400);S.P[1].res=[9,9,9,9];const c=S.P[1].bord[0],h=[];for(let k=0;k<600;k++){S.go(k%50===7?[[13,k%100===7?0:3,c],[14,2+k%30]]:[]);S.ev=[];if(k%100===0)h.push(S.empreinte())}return h.join()};verif('identique chez tout le monde',deux()===deux());

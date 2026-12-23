@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:31,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:32,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -22,7 +22,7 @@ const R={
   [['or',1000000,1000000,30],['fer',3,3,10],['diamant',3,3,30],['emeraude',1,1,15],['netherite',1,1,15]]],
  // Terrain renforcé. cases : ce que couvre 1 minerai. pertes et lenteur : pour l'attaquant (un poste de défense, c'est 4 et 3).
  // seul : le poste de défense n'y ajoute rien. bombe : 1 = résiste à la bombe A, 2 = à toutes. Le meilleur minerai remplace l'autre, une case prise perd son minerai.
- couche:{fer:{rang:1,cases:200,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,cases:600,pertes:4.5,lenteur:3.4,seul:true,bombe:1}, netherite:{rang:3,cases:2400,pertes:7,lenteur:5,seul:true,bombe:1}},
+ couche:{fer:{rang:1,cases:200,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,cases:600,pertes:4.5,lenteur:3.4,seul:true,bombe:1}, netherite:{rang:3,cases:2400,pertes:7,lenteur:5,seul:true,bombe:2}},
  orTesteur:1e9,              // mode testeur (Alt+585 dans le salon) : réserve remplie à chaque tour
  attenteAction:150,          // 15 s entre deux actions, communes à toutes les cases (aucune attente en mode testeur)
  hate:[5,15,30,60,90],       // prix exacts en magie pour attendre 14, 13, 12, 11 puis 10 s entre deux actions (1 s de moins à chaque achat)
@@ -43,7 +43,7 @@ const R={
   rayon:[7,25],melange:[1,30],  // en cases, puis échanges de cases par tour
   malus:50,                     // % de défense en moins, à pleine force, pour le pays le plus couvert
   casse:80},                    // chances sur 1000, chaque seconde et à pleine force, de casser un bâtiment qui est dessous
- jeu:{gain:10,attente:60}, // mini-jeu fini : +10 % de résistance, au plus un toutes les 6 s
+ jeu:{gain:20,attente:60}, // mini-jeu fini : +20 % de résistance, au plus un toutes les 6 s
  geante:{prix:20,taille:5,duree:30}, // tempête géante : prix exact en magie, diamètre ×5, 3 s à pleine taille, une fois par joueur
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
