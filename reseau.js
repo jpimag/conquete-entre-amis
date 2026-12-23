@@ -38,7 +38,7 @@ N.creer=async()=>{N.mode='attente';N.change();if(!await N.entrer(Array.from({len
 N.rejoindre=async c=>{N.mode='attente';N.change();await N.entrer(c)};
 N.lancer=()=>{const m=N.net?N.gens().filter(x=>x.k!==K).slice(0,R.maxHumains-1):[];N.J=[[K,N.nom,+N.testeur],...m.map(x=>[x.k,x.nom,+x.test])];N.graine=Math.random()*2**31|0;N.log=[];N.attente=[];N.seq=Math.max(N.seq,0);dern={};absents={};
  for(const x of m)dern[N.J.findIndex(j=>j[0]===x.k)+1]=Math.max(0,...x.o.map(o=>+o[0]||0));N.partie();N.mode='jeu';publier();N.change()};
-// Mode testeur : or illimité pour ce joueur, visible par tous dans le salon et le tchat
+// Mode testeur : or illimité et actions sans attente pour ce joueur, visible par tous dans le salon et le tchat
 N.tester=()=>{if(N.mode!=='salon')return;N.testeur=!N.testeur;dire({z:N.testeur?1:null});N.change()};
 N.salon=()=>{N.S=null;N.log=[];N.lu=0;N.mode='salon';publier();N.change()};
 function suivre(s){ // un joueur suit l'hôte

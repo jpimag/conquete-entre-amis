@@ -172,7 +172,7 @@ function ecrire(v){boite.classList.toggle('ouvert',v);$('tform').hidden=!v;if(v)
 $('btchat').onclick=()=>ecrire($('tform').hidden);$('tform').onsubmit=e=>{e.preventDefault();Net.parler($('tmsg').value);ecrire(false)};$('tmsg').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')ecrire(false)};
 Net.tchat=(n,t)=>ligne(`<${violet(n)}> ${t.replaceAll('\u0001','')}`);
 function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i=>i&&P[i].sorte===0,gros=i=>P[i].sorte!==2;
- if(e.t==='debut'){for(const p of P)if(p&&p.sorte===0)ligne(`${violet(p.nom)} a rejoint la partie`,'jaune');for(const p of P)if(p&&p.testeur)ligne(`${violet(p.nom)} est en mode testeur : or illimité`,'gris')}
+ if(e.t==='debut'){for(const p of P)if(p&&p.sorte===0)ligne(`${violet(p.nom)} a rejoint la partie`,'jaune');for(const p of P)if(p&&p.testeur)ligne(`${violet(p.nom)} est en mode testeur : or illimité, actions sans attente`,'gris')}
  else if(e.t==='mort'&&gros(e.a)){const a=N(e.a),k=e.p?N(e.p):'';ligne((!k?`${a} est mort(e)`:e.c==='siege'?`${a} a suffoqué, encerclé(e) par ${k}`:e.c==='bombe'?(e.p===e.a?`${a} s'est fait exploser`:`${a} a été réduit(e) en cendres par ${k}`):`${a} est mort(e), éradiqué(e) par ${k}`)+(e.p===m&&e.or?` (+${nb(e.or)} or)`:''))}
  else if(e.t==='action'&&e.r&&e.r[0]==='netherite')ligne([`${N(e.p)} a trouvé de la `,el('span','violet','[Netherite]'),' !']);
  else if(e.t==='trahison'&&gros(e.a)&&gros(e.b))ligne(e.juste?`${N(e.a)} a rompu avec le traître ${N(e.b)}`:`${N(e.a)} a poignardé ${N(e.b)} dans le dos`);
