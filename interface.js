@@ -112,6 +112,7 @@ function image(){
  if(now>tHud){tHud=now+200;tableau()}}
 
 /* --- panneaux --- */
+const orDe=p=>p.testeur&&!p.absent?'∞':nb(p.or);
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const boutons=BAT.map((b,t)=>{const e=el('button');e.type='button';e.title=`${b.nom} : ${b.info}`;e.setAttribute('aria-label',b.nom);const k=el('kbd','',(t+1)%10),n=el('em','','0'),p=el('span','','');e.append(k,n,svg(b.id),p);e.n=n;e.p=p;e.onclick=()=>poser(pose===t?-1:t);$('bats').append(e);return e});
 function poser(t){pose=t;boutons.forEach((b,i)=>b.classList.toggle('pris',i===t));if(enduit>=0)choisir(-1);if(t>=0){sel=0;dire(`${BAT[t].nom} : ${BAT[t].info}.`,2600)}}
@@ -125,14 +126,14 @@ function tableau(){
  const s=S.phase?Math.max(0,(S.tour-S.debut)/10|0):0;set($('temps'),String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));$('vit').hidden=$('pause').hidden=!!Net.net;set($('vit'),'×'+Net.vitesse);set($('pause'),Net.pause?'Reprendre':'Pause');$('moi').hidden=!p;
  // classement
  const tot=S.total(),r=S.P.filter(q=>q&&q.vivant).sort((a,b)=>b.n-a.n),m=p?r.indexOf(p):-1,idx=[0,1,2,3,4];if(m>4)for(const k of[m-1,m,m+1])if(k>4&&k<r.length)idx.push(k);
- $('classement').querySelector('tbody').replaceChildren(...idx.filter(k=>r[k]).map(k=>{const q=r[k],l=el('tr',(q===p?'moi ':'')+(k<5&&k>2&&m!==k?'ex':'')),n=el('td'),i=el('i');i.style.background=coul(q);n.append(i,q.nom);l.append(el('td','',k+1),n,el('td','',(q.n/tot*100).toFixed(q.n/tot<.1?2:1).replace('.',',')+' %'),el('td','',nb(q.or)),el('td','',tr(q.cap||S.max(q))));l.onclick=()=>{const v=noms[q.id];if(v)vers(v.X,v.Y,Math.max(cam.z,2))};return l}));
+ $('classement').querySelector('tbody').replaceChildren(...idx.filter(k=>r[k]).map(k=>{const q=r[k],l=el('tr',(q===p?'moi ':'')+(k<5&&k>2&&m!==k?'ex':'')),n=el('td'),i=el('i');i.style.background=coul(q);n.append(i,q.nom);l.append(el('td','',k+1),n,el('td','',(q.n/tot*100).toFixed(q.n/tot<.1?2:1).replace('.',',')+' %'),el('td','',orDe(q)),el('td','',tr(q.cap||S.max(q))));l.onclick=()=>{const v=noms[q.id];if(v)vers(v.X,v.Y,Math.max(cam.z,2))};return l}));
  // joueur survolé
  const q=survol&&S.P[survol]&&S.P[survol].vivant?S.P[survol]:null,I=$('info');I.hidden=!q;
- if(q){const l=[],n=el('b');if(q.sorte===1){const f=el('img');f.src=DR[q.ni].url;f.alt='';n.append(f)}n.append(q.nom);l.push(n,el('span','',q===p?'Toi':q.sorte===0?'Joueur':q.sorte===1?'Pays':'Tribu'),el('b','',`${tr(q.tr)} / ${tr(q.cap||S.max(q))}`),el('b','o',`${nb(q.or)} or (+${nb(q.rev*10+q.moy)}/s)`));
+ if(q){const l=[],n=el('b');if(q.sorte===1){const f=el('img');f.src=DR[q.ni].url;f.alt='';n.append(f)}n.append(q.nom);l.push(n,el('span','',q===p?'Toi':q.sorte===0?'Joueur':q.sorte===1?'Pays':'Tribu'),el('b','',`${tr(q.tr)} / ${tr(q.cap||S.max(q))}`),el('b','o',`${orDe(q)} or (+${nb(q.rev*10+q.moy)}/s)`));
   if(p&&q!==p){if(S.allies(moi,q.id)){const f=p.ally.get(q.id);l.push(el('b','a',f?`Allié, encore ${Math.floor(Math.max(0,f-S.tour)/600)}:${String(Math.floor(Math.max(0,f-S.tour)/10)%60).padStart(2,'0')}`:'Coéquipier'))}else if(q.sorte)l.push(el('span','',q.rel[moi]<-50?'Te déteste':q.rel[moi]<0?'Méfiant':q.rel[moi]>20?'Amical':'Neutre'))}
   if(S.estTraitre(q))l.push(el('b','t',`Traître, encore ${Math.ceil((q.traitre-S.tour)/10)} s`));q.nb.forEach((k,t)=>{if(k){const e=el('span','bt');e.append(svg(BAT[t].id),String(k));e.title=BAT[t].nom;l.push(e)}});const ci=caseA(...souris),rk=ci>=0&&S.o[ci]===q.id?S.roc[ci]:0;if(rk)l.push(el('b','',['','Fer','Diamant','Netherite'][rk]));I.replaceChildren(...l)}
  if(!p||!p.vivant||S.phase!==1)return;
- recharge(p);const cap=p.cap||S.max(p),g=p.gain||0;set($('gain'),(g<0?'':'+')+nb(Math.abs(g))+'/s');$('gain').className=p.tr>cap*.7?'lent':'';set($('tr'),`${tr(p.tr)} / ${tr(cap)}`);$('jauge').firstElementChild.style.width=borne(p.tr/cap*100,0,100)+'%';set($('orT'),nb(p.or));set($('orS'),'+'+nb(p.rev*10+p.moy)+'/s');set($('env'),`${$('pct').value} % (${tr(p.tr*$('pct').value/100)})`);
+ recharge(p);const cap=p.cap||S.max(p),g=p.gain||0;set($('gain'),(g<0?'':'+')+nb(Math.abs(g))+'/s');$('gain').className=p.tr>cap*.7?'lent':'';set($('tr'),`${tr(p.tr)} / ${tr(cap)}`);$('jauge').firstElementChild.style.width=borne(p.tr/cap*100,0,100)+'%';set($('orT'),orDe(p));set($('orS'),'+'+nb(p.rev*10+p.moy)+'/s');set($('env'),`${$('pct').value} % (${tr(p.tr*$('pct').value/100)})`);
  boutons.forEach((b,t)=>{const k=S.cout(p,t);set(b.p,nb(k).replace(',00','').replace(',0',''));set(b.n,String(t<6?p.nb[t]:t===NAVIRE?S.nav.filter(n=>n.o===moi).length:''));b.classList.toggle('cher',p.or<k)});
  const at=[];for(const a of S.att){if(a.fin)continue;if(a.f===moi){const d=el('div'),x=el('button','','×');x.title='Rappeler les troupes';x.onclick=()=>Net.ordre(7,a.id);d.append(svg('epee'),el('b','',tr(a.tr)),a.repli?'Repli…':a.to?S.P[a.to].nom:'Terres libres');if(!a.repli)d.append(x);at.push(d)}}
  for(const b of S.bato)if(b.f===moi){const d=el('div'),x=el('button','','×');x.title='Faire demi-tour';x.onclick=()=>Net.ordre(7,b.id);d.append(svg('bateau'),el('b','',tr(b.tr)),b.retour?'Retour…':b.to?S.P[b.to].nom:'Terres libres');if(!b.retour)d.append(x);at.push(d)}
@@ -171,7 +172,7 @@ function ecrire(v){boite.classList.toggle('ouvert',v);$('tform').hidden=!v;if(v)
 $('btchat').onclick=()=>ecrire($('tform').hidden);$('tform').onsubmit=e=>{e.preventDefault();Net.parler($('tmsg').value);ecrire(false)};$('tmsg').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')ecrire(false)};
 Net.tchat=(n,t)=>ligne(`<${violet(n)}> ${t.replaceAll('\u0001','')}`);
 function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i=>i&&P[i].sorte===0,gros=i=>P[i].sorte!==2;
- if(e.t==='debut'){for(const p of P)if(p&&p.sorte===0)ligne(`${violet(p.nom)} a rejoint la partie`,'jaune')}
+ if(e.t==='debut'){for(const p of P)if(p&&p.sorte===0)ligne(`${violet(p.nom)} a rejoint la partie`,'jaune');for(const p of P)if(p&&p.testeur)ligne(`${violet(p.nom)} est en mode testeur : or illimité`,'gris')}
  else if(e.t==='mort'&&gros(e.a)){const a=N(e.a),k=e.p?N(e.p):'';ligne((!k?`${a} est mort(e)`:e.c==='siege'?`${a} a suffoqué, encerclé(e) par ${k}`:e.c==='bombe'?(e.p===e.a?`${a} s'est fait exploser`:`${a} a été réduit(e) en cendres par ${k}`):`${a} est mort(e), éradiqué(e) par ${k}`)+(e.p===m&&e.or?` (+${nb(e.or)} or)`:''))}
  else if(e.t==='action'&&e.r&&e.r[0]==='netherite')ligne([`${N(e.p)} a trouvé de la `,el('span','violet','[Netherite]'),' !']);
  else if(e.t==='trahison'&&gros(e.a)&&gros(e.b))ligne(e.juste?`${N(e.a)} a rompu avec le traître ${N(e.b)}`:`${N(e.a)} a poignardé ${N(e.b)} dans le dos`);
@@ -242,13 +243,17 @@ const centrer=()=>{const n=noms[moi];if(n)vers(n.X,n.Y,Math.max(cam.z,3))};
 addEventListener('keydown',e=>{maj=e.shiftKey;if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range'||Net.mode!=='jeu')return;const k=/^(Digit|Numpad)(\d)$/.exec(e.code);if(k&&peut()){const t=(+k[2]+9)%10;poser(pose===t?-1:t)}else if((e.key==='t'||e.key==='T'||(e.key==='Enter'&&e.target.tagName!=='BUTTON'))&&!e.ctrlKey&&!e.metaKey){e.preventDefault();ecrire(true)}else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey)$('tiroir').click();else if(e.key==='Escape'){$('mort').hidden=true;poser(-1);sel=0;fermer()}else if(e.code==='Space'){e.preventDefault();centrer()}
  const a={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key];if(a&&e.target.type!=='range'){cam.x+=a[0];cam.y+=a[1];caler()}});addEventListener('keyup',e=>maj=e.shiftKey);
 
+// Alt+585 dans le salon : mode testeur (pavé numérique ou chiffres du haut)
+let combi='';addEventListener('keydown',e=>{const k=/^(Digit|Numpad)(\d)$/.exec(e.code);if(Net.mode!=='salon'||e.repeat||!k||!(e.altKey||e.getModifierState('AltGraph')))return;e.preventDefault();combi=(combi+k[2]).slice(-3);if(combi==='585'){combi='';Net.tester()}},true);
+addEventListener('keyup',e=>{if(e.key==='Alt'||e.key==='AltGraph')combi=''},true);
+
 /* --- écrans --- */
 const err=t=>{$('erreur').textContent=t||'';$('erreur').hidden=!t};let pret=false,sig='';
 function ecrans(){const m=Net.mode;$('accueil').hidden=m!=='accueil'&&m!=='attente';$('salon').hidden=m!=='salon';$('fin').hidden=m!=='fin'||vuFin;if(m!=='fin')vuFin=false;if(m!=='jeu')$('mort').hidden=true;fermer();
  const occ=m==='attente';for(const b of['creer','rejoindre'])$(b).disabled=!pret||!Net.room||occ;$('solo').disabled=!pret||occ;$('rejoindre').textContent=occ?'Recherche…':'Rejoindre';const e=m==='accueil'&&Net.lire();$('reprendre').hidden=!e;$('reprendre').disabled=!pret||(e&&e.code&&!Net.room);
  if(m==='salon'){const lead=Net.hote||!Net.net,g=Net.net?Net.gens():[];$('scode').hidden=!Net.net;$('stitre').textContent=Net.net?'Salon privé':'Partie en solo';$('lecode').textContent=Net.code;$('copier').hidden=!!window.claude;$('places').hidden=!Net.net;
-  $('places').replaceChildren(...Array.from({length:R.maxHumains},(_,i)=>el('li',g[i]?'':'vide',g[i]?g[i].nom+(g[i].k===Net.K?' (toi)':''):'Place libre')));$('niveau').value=Net.cfg.niveau;$('nations').value=Net.cfg.nations;$('tribus').value=Net.cfg.tribus;$('mode').value=Net.cfg.equipe;$('mode').parentElement.hidden=!Net.net;for(const i of['niveau','nations','tribus','mode'])$(i).disabled=!lead;
-  $('lancer').hidden=!lead;$('attente').textContent=!lead?'L\'hôte lance la partie quand tout le monde est là.':g.length>R.maxHumains?'Les 4 premiers jouent, les autres regardent.':Net.net?'Garde cette page ouverte pendant la partie.':'Astuce : clic droit (ou appui long) sur la carte pour les alliances et la construction.'}
+  $('places').replaceChildren(...Array.from({length:R.maxHumains},(_,i)=>el('li',g[i]?'':'vide',g[i]?g[i].nom+(g[i].k===Net.K?' (toi)':g[i].test?' · testeur':''):'Place libre')));$('niveau').value=Net.cfg.niveau;$('nations').value=Net.cfg.nations;$('tribus').value=Net.cfg.tribus;$('mode').value=Net.cfg.equipe;$('mode').parentElement.hidden=!Net.net;for(const i of['niveau','nations','tribus','mode'])$(i).disabled=!lead;
+  $('testeur').hidden=!Net.testeur;$('lancer').hidden=!lead;$('attente').textContent=!lead?'L\'hôte lance la partie quand tout le monde est là.':g.length>R.maxHumains?'Les 4 premiers jouent, les autres regardent.':Net.net?'Garde cette page ouverte pendant la partie.':'Astuce : clic droit (ou appui long) sur la carte pour les alliances et la construction.'}
  if(m==='fin'&&Net.S){const w=Net.S.P[Net.S.gagnant],eq=Net.cfg.equipe&&Net.siege&&w&&w.sorte===0,g=w&&(w.id===Net.siege||eq);$('ftitre').textContent=g?'Victoire !':(w?w.nom:'Personne')+' gagne';$('ftexte').textContent=g?(eq?'Votre équipe domine l\'Europe.':'L\'Europe est à toi.'):'Le vainqueur tient assez de terres pour dominer l\'Europe.';$('encore').hidden=!!Net.net&&!Net.hote}}
 let vuFin=false;Net.change=ecrans;Net.erreur=err;
 const pseudo=()=>{Net.nom=$('nom').value.trim().slice(0,14)||'Joueur';Net.garde('cq-n',Net.nom);err();$('journal').replaceChildren();$('tlignes').replaceChildren()};
@@ -262,7 +267,7 @@ $('or').onclick=()=>{const p=S&&moi&&S.P[moi];if(p)dire(`Or par seconde : base $
 
 /* --- démarrage --- */
 function battre(){Pair.tic();Net.battre();if(demo&&Net.mode!=='jeu'&&Net.mode!=='fin'){for(let k=0;k<2;k++)demo.pas([]);demo.ev.length=0;if(demo.phase===2)creerDemo()}
- if(Net.mode==='salon'&&Net.net){const s=JSON.stringify(Net.gens().map(m=>[m.k,m.nom]))+Net.hote;if(s!==sig){sig=s;ecrans()}}}
+ if(Net.mode==='salon'&&Net.net){const s=JSON.stringify(Net.gens().map(m=>[m.k,m.nom,m.test]))+Net.hote;if(s!==sig){sig=s;ecrans()}}}
 const creerDemo=()=>{demo=Moteur.creer({graine:Math.random()*2**31|0,niveau:2,tribus:90,joueurs:[]})};
 let dw=0;try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'])));w.onmessage=()=>{dw=Date.now();battre()}}catch{}setInterval(()=>{if(Date.now()-dw>1000)battre()},50);
 addEventListener('resize',()=>{taille();$('tlignes').scrollTop=1e6});taille();tout();

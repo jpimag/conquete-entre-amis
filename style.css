@@ -45,6 +45,7 @@ h1,h2{margin:0;font-weight:900;font-size:36px;line-height:1.05}h2{font-size:28px
 @media(max-width:1780px){#tchat{bottom:202px}}
 @media(prefers-reduced-motion:reduce){#actions,#apan,#tlignes div{transition:none}.plus{animation:none}}
 #cases .prix{color:var(--or);font-size:14px;font-weight:700}#cases .niv{color:var(--doux);font-size:13px}#cases span{line-height:1.1}
+#testeur{margin:0;color:var(--or);font-weight:700}
 /* Ressources */
 #res{display:flex;gap:4px;padding:4px}#res[hidden]{display:none}#res button{display:flex;align-items:center;gap:8px;height:34px;min-height:34px;padding:0 12px;border:1px solid transparent;border-radius:6px;background:#1c2a42}#res button:hover{background:#28395a}#res .pris{background:var(--bleu);border-color:#8fcbff}#res b{font-size:16px;font-variant-numeric:tabular-nums;min-width:1ch}
 #res canvas,#roue canvas{width:24px;image-rendering:pixelated}#annonce canvas{width:30px;image-rendering:pixelated;vertical-align:-5px;margin-right:10px}

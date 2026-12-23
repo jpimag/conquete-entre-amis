@@ -4,10 +4,10 @@
 const Net=(()=>{
 const garde=(k,v,s)=>{try{const b=s?sessionStorage:localStorage;if(v===undefined)return b.getItem(k);v===null?b.removeItem(k):b.setItem(k,v)}catch{return null}};
 const K=garde('cq-k',undefined,1)||Math.random().toString(36).slice(2,10);garde('cq-k',K,1);
-const N={K,garde,room:null,net:null,code:'',hote:false,epoque:0,cfg:{niveau:1,tribus:100,nations:39,equipe:0},graine:0,J:[],log:[],lu:0,S:null,siege:0,cible:0,mode:'accueil',vitesse:1,pause:false,nom:'Joueur',seq:0,attente:[],rattrape:false,change:()=>{},erreur:()=>{},evts:()=>{},tchat:()=>{},msgs:[]};
+const N={K,garde,room:null,net:null,code:'',hote:false,epoque:0,cfg:{niveau:1,tribus:100,nations:39,equipe:0},graine:0,J:[],log:[],lu:0,S:null,siege:0,cible:0,mode:'accueil',vitesse:1,pause:false,nom:'Joueur',seq:0,testeur:false,attente:[],rattrape:false,change:()=>{},erreur:()=>{},evts:()=>{},tchat:()=>{},msgs:[]};
 let essai=0,entree=0,perdu=0,brut=null,dern={},absents={},emp=new Map(),refait=0,reprise=false;
 const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
-N.gens=()=>{const m=new Map();if(N.net)for(const p of N.net.peers()){const q=p.presence;if(q&&q.g===N.code&&typeof q.k==='string'&&!m.has(q.k))m.set(q.k.slice(0,12),{k:q.k.slice(0,12),nom:String(q.n||'Joueur').slice(0,14),o:Array.isArray(q.o)?q.o:[],m:Array.isArray(q.m)?q.m.slice(-3):[],j:+q.j||0,a:+q.a||0,t:+q.t||0})}return[...m.values()].sort((a,b)=>a.j-b.j||(a.k<b.k?-1:1))};
+N.gens=()=>{const m=new Map();if(N.net)for(const p of N.net.peers()){const q=p.presence;if(q&&q.g===N.code&&typeof q.k==='string'&&!m.has(q.k))m.set(q.k.slice(0,12),{k:q.k.slice(0,12),nom:String(q.n||'Joueur').slice(0,14),test:!!q.z,o:Array.isArray(q.o)?q.o:[],m:Array.isArray(q.m)?q.m.slice(-3):[],j:+q.j||0,a:+q.a||0,t:+q.t||0})}return[...m.values()].sort((a,b)=>a.j-b.j||(a.k<b.k?-1:1))};
 // Tchat : chacun garde ses 3 derniers messages dans sa fiche, les autres affichent ceux qu'ils n'ont pas encore vus
 let lus=new Map();N.parler=t=>{t=t.replace(/\s+/g,' ').trim().slice(0,100);if(!t)return;const id=Math.max(Date.now(),(N.msgs.at(-1)||[0])[0]+1);N.msgs=[...N.msgs.slice(-2),[id,t]];if(N.net)dire({m:N.msgs});N.tchat(N.nom,t)};
 const ecouter=()=>{for(const g of N.gens()){if(g.k===K)continue;const l=g.m.filter(m=>Array.isArray(m)&&Number.isFinite(m[0])&&typeof m[1]==='string'),v=lus.get(g.k);if(v!==undefined)for(const[id,t]of l)if(id>v)N.tchat(g.nom,t.slice(0,100));lus.set(g.k,Math.max(v||0,...l.map(m=>m[0])))}};
@@ -18,7 +18,7 @@ const cfgL=c=>Array.isArray(c)&&ent(c[0],0,3)&&ent(c[1],0,150)&&ent(c[2],0,39)&&
 const publier=N.publier=()=>{if(!N.hote||!N.net)return;if(!N.S||N.mode==='salon')return dire({s:{e:N.epoque,c:cfgT()}});
  const n=N.log.length,w0=Math.max(0,n-30);let a=w0;for(const g of N.gens())if(g.k!==K&&g.a<a)a=g.a;
  dire({s:{e:N.epoque,c:cfgT(),g:N.graine,J:N.J,t:N.S.tour,n,w:[w0,...N.log.slice(w0)],r:a<w0?[a,...N.log.slice(a,a+50)]:0,h:emp.der||0}})};
-N.partie=()=>{N.S=Moteur.creer({graine:N.graine,niveau:N.cfg.niveau,tribus:N.cfg.tribus,nations:N.cfg.nations,equipe:!!N.cfg.equipe,joueurs:N.J.map(([cle,nom])=>({cle,nom}))});N.lu=0;emp=new Map();N.siege=N.J.findIndex(j=>j[0]===K)+1;N.neuf=true};
+N.partie=()=>{N.S=Moteur.creer({graine:N.graine,niveau:N.cfg.niveau,tribus:N.cfg.tribus,nations:N.cfg.nations,equipe:!!N.cfg.equipe,joueurs:N.J.map(([cle,nom,testeur])=>({cle,nom,testeur}))});N.lu=0;emp=new Map();N.siege=N.J.findIndex(j=>j[0]===K)+1;N.neuf=true};
 const refaire=()=>{N.partie();refait++;console.warn('resynchronisation',refait)};
 function tour(){const t=N.S.tour+1,o=[];while(N.lu<N.log.length&&N.log[N.lu][0]<=t){if(N.log[N.lu][0]<t&&!N.hote){refaire();return}o.push(N.log[N.lu++])}
  N.S.pas(o);if(N.S.tour%100===0){const h=N.S.empreinte();emp.set(N.S.tour,h);emp.der=[N.S.tour,h];if(emp.size>40)emp.delete(emp.keys().next().value)}}
@@ -32,19 +32,21 @@ function arbitrer(){ // l'hôte range les ordres reçus
   for(const o of q.o)ajouter(s,o)})}
 N.entrer=async c=>{N.code=c;N.msgs=[];lus=new Map();entree=Date.now();perdu=0;brut=null;refait=0;const moi=++essai;
  try{N.net=await N.room.join('cq-'+c.toLowerCase())}catch(e){N.net=N.room}
- if(moi!==essai)return false;await dire({g:c,k:K,n:N.nom,j:entree,m:[],o:[],a:N.log.length,t:0,s:null});try{history.replaceState(null,'','#'+c)}catch{}return true};
-N.sortir=()=>{essai++;if(N.net){dire({g:null,k:null,n:null,o:null,m:null,s:null,j:null,a:null,t:null});if(N.net!==N.room&&N.net.leave)N.net.leave()}Object.assign(N,{net:null,hote:false,S:null,code:'',log:[],lu:0,J:[],siege:0,attente:[],mode:'accueil',vitesse:1,pause:false});garde('cq-partie',null,1);try{history.replaceState(null,'',location.pathname)}catch{}N.change()};
+ if(moi!==essai)return false;await dire({g:c,k:K,n:N.nom,z:N.testeur?1:null,j:entree,m:[],o:[],a:N.log.length,t:0,s:null});try{history.replaceState(null,'','#'+c)}catch{}return true};
+N.sortir=()=>{essai++;if(N.net){dire({g:null,k:null,n:null,z:null,o:null,m:null,s:null,j:null,a:null,t:null});if(N.net!==N.room&&N.net.leave)N.net.leave()}Object.assign(N,{testeur:false,net:null,hote:false,S:null,code:'',log:[],lu:0,J:[],siege:0,attente:[],mode:'accueil',vitesse:1,pause:false});garde('cq-partie',null,1);try{history.replaceState(null,'',location.pathname)}catch{}N.change()};
 N.creer=async()=>{N.mode='attente';N.change();if(!await N.entrer(Array.from({length:4},()=>'BCDFGHJKLMNPQRSTVWXZ'[Math.random()*20|0]).join('')))return;N.hote=true;N.epoque=1;N.mode='salon';publier();N.change()};
 N.rejoindre=async c=>{N.mode='attente';N.change();await N.entrer(c)};
-N.lancer=()=>{const m=N.net?N.gens().filter(x=>x.k!==K).slice(0,R.maxHumains-1):[];N.J=[[K,N.nom],...m.map(x=>[x.k,x.nom])];N.graine=Math.random()*2**31|0;N.log=[];N.attente=[];N.seq=Math.max(N.seq,0);dern={};absents={};
+N.lancer=()=>{const m=N.net?N.gens().filter(x=>x.k!==K).slice(0,R.maxHumains-1):[];N.J=[[K,N.nom,+N.testeur],...m.map(x=>[x.k,x.nom,+x.test])];N.graine=Math.random()*2**31|0;N.log=[];N.attente=[];N.seq=Math.max(N.seq,0);dern={};absents={};
  for(const x of m)dern[N.J.findIndex(j=>j[0]===x.k)+1]=Math.max(0,...x.o.map(o=>+o[0]||0));N.partie();N.mode='jeu';publier();N.change()};
+// Mode testeur : or illimité pour ce joueur, visible par tous dans le salon et le tchat
+N.tester=()=>{if(N.mode!=='salon')return;N.testeur=!N.testeur;dire({z:N.testeur?1:null});N.change()};
 N.salon=()=>{N.S=null;N.log=[];N.lu=0;N.mode='salon';publier();N.change()};
 function suivre(s){ // un joueur suit l'hôte
  if(s.e!==N.epoque){N.epoque=s.e;if(N.log.length>s.n){N.log.length=Math.max(0,s.n|0);if(N.S)refaire()}}
  const c=cfgL(s.c);if(c)N.cfg=c;
  if(!Number.isInteger(s.g)){if(N.mode!=='salon'||N.S){N.S=null;N.log=[];N.mode='salon'}N.change();return}
  if(!Array.isArray(s.J)||!s.J.length||s.J.length>R.maxHumains||!ent(s.t,0,1e7)||!ent(s.n,0,1e6))return;
- if(!N.S||N.graine!==s.g){const suite=N.graine===s.g&&N.log.length;N.graine=s.g;N.J=s.J.map(j=>[String(j[0]).slice(0,12),String(j[1]).slice(0,14)]);if(!suite){N.log=[];N.attente=[]}N.partie();N.mode='jeu';N.change()}
+ if(!N.S||N.graine!==s.g){const suite=N.graine===s.g&&N.log.length;N.graine=s.g;N.J=s.J.map(j=>[String(j[0]).slice(0,12),String(j[1]).slice(0,14),j[2]?1:0]);if(!suite){N.log=[];N.attente=[]}N.partie();N.mode='jeu';N.change()}
  for(const w of[s.r,s.w]){if(!Array.isArray(w)||!ent(w[0],0,1e6))continue;for(let k=1;k<w.length;k++){const i=w[0]+k-1,e=w[k];if(!Array.isArray(e)||e.length!==7||!e.every(Number.isInteger))break;
   if(i<N.log.length){if(N.log[i].join()!==e.join()){N.log.length=i;N.log.push(e);if(N.lu>i)refaire()}}else if(i===N.log.length)N.log.push(e)}}
  if(N.log.length>=s.n)N.cible=s.t;const mx=N.log.reduceRight((m,e)=>m||(e[1]===N.siege&&e[2]?e[2]:0),0);if(N.attente.length&&N.attente[0][0]<=mx){N.attente=N.attente.filter(o=>o[0]>mx);dire({o:N.attente})}if(N.seq<mx)N.seq=mx;
