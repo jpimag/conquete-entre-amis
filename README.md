@@ -12,9 +12,13 @@ Jeu de conquête en temps réel sur une carte de l'Europe, seul contre des bots 
 | `pair.js` | Liaison directe entre navigateurs (PeerJS) |
 | `tchat.woff2` | Police pixel du tchat |
 | `carte.js` | Carte, produite par `tests/fabriquer-carte.py` |
+| `screamer.js`, `screamer/` | Screamers : une planche d'images et un cri par animatronique |
+| `outils/screamer/` | Fabrique la planche à partir d'un modèle 3D (`npm i three`, puis `node scene.js foxy`) |
 
 ## Tester
 `node tests/test-equilibre.js 1 5 9000` fait jouer les bots entre eux.
 
 ## Crédits
 Règles inspirées d'OpenFront, code écrit pour ce projet. Carte : Natural Earth (domaine public) et Terrain Tiles. Liaison : PeerJS (licence MIT). Police du tchat : dérivée de Monocraft (licence OFL).
+
+Screamer Foxy : « [Gen 1 Foxy, 1987 - (FNAF Rewritten 87)](https://sketchfab.com/3d-models/gen-1-foxy-1987-fnaf-rewritten-87-68c22a607eea4b2e986abc9187267763) » de [Dot-e](https://sketchfab.com/rockin.e26), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modifié : pièces recalées, nouvelle mise en scène, rendu en images. Cris assemblés à partir de [High pitch scream sounds](https://opengameart.org/content/high-pitch-scream-sounds2) (pauliuw, CC0) et [Monster Sound Effects Pack](https://opengameart.org/content/monster-sound-effects-pack) (Ogrebane, CC0). Jeu de fans gratuit, sans lien avec les créateurs de Five Nights at Freddy's.

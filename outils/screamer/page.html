@@ -1,0 +1,25 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';window.T=T;
+const L=960,H=540,r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(L,H);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.25;document.body.append(r.domElement);window.RD=r;
+window.ouvrir=async u=>{const g=await new GLTFLoader().loadAsync(u),s=new T.Scene();s.background=new T.Color(0x020204);s.add(g.scene);
+ s.add(new T.HemisphereLight(0x5a6a88,0x100808,1.1));const l=new T.SpotLight(0xfff0dd,60,0,.9,.6,1);const b=new T.DirectionalLight(0xff3520,1.6);b.position.set(-3,2,-3);s.add(l,l.target,b);
+ g.scene.traverse(o=>{o.frustumCulled=false});g.scene.updateMatrixWorld(true);const m=new T.AnimationMixer(g.scene),cam=new T.PerspectiveCamera(48,L/H,.01,1000);window.G={g,s,l,b,m,cam};
+ const bx=new T.Box3().setFromObject(g.scene,true),os=[];g.scene.traverse(o=>{if(o.isBone)os.push(o.name)});return{boite:[bx.min.toArray(),bx.max.toArray()],os,clips:g.animations.map(a=>[a.name,a.duration,a.tracks.length])}};
+window.poser=(clip,t)=>{G.m.stopAllAction();const a=G.g.animations[clip];if(a){G.m.clipAction(a).play();G.m.setTime(t)}G.g.scene.updateMatrixWorld(true)};
+window.ou=n=>{const o=G.g.scene.getObjectByName(n);return o?o.getWorldPosition(new T.Vector3()).toArray():null};
+window.voir=(p,c,roulis=0,fov=48,lu=1)=>{G.cam.fov=fov;G.cam.updateProjectionMatrix();G.cam.position.set(...p);G.cam.up.set(Math.sin(roulis),Math.cos(roulis),0);G.cam.lookAt(...c);const d=G.cam.position.distanceTo(new T.Vector3(...c));G.l.position.set(p[0]+d*.25,p[1]-d*.35,p[2]+d*.1);G.l.target.position.set(...c);G.l.intensity=8*d*lu;r.render(G.s,G.cam)};
+
+// La conversion Sketchfab a mis le costume à une échelle négative par rapport au squelette : on retrouve le facteur, puis on retourne normales et faces
+window.corriger=(ref='Object_63')=>{const L=[];G.g.scene.traverse(o=>{if(o.isMesh)L.push(o)});const E=L.find(o=>o.name===ref),bx=o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.getCenter(new T.Vector3())},ce=bx(E),out=[],vu=new Set();
+ // centre des sommets par os, pour comparer costume et squelette
+ const cent=o=>{const p=o.geometry.attributes.position,j=o.geometry.attributes.skinIndex,w=o.geometry.attributes.skinWeight,d={};for(let i=0;i<p.count;i++)for(let k=0;k<4;k++)if(w.getComponent(i,k)>.6){const b=o.skeleton.bones[j.getComponent(i,k)].name,q=d[b]=d[b]||[0,0,0,0];q[0]+=p.getX(i);q[1]+=p.getY(i);q[2]+=p.getZ(i);q[3]++}for(const b in d)for(let k=0;k<3;k++)d[b][k]/=d[b][3];return d};
+ const e=cent(E),inv={};E.skeleton.bones.forEach((b,i)=>{inv[b.name]=new T.Vector3().setFromMatrixPosition(E.skeleton.boneInverses[i].clone().invert()).toArray()});
+ for(const o of L){if(vu.has(o.geometry))continue;vu.add(o.geometry);const c=cent(o);let a=0,b=0;for(const k in c){const y=e[k]||inv[k];for(let i=0;i<3;i++){a+=c[k][i]*y[i];b+=c[k][i]**2}}let f=a/b;const u=c.UpperLeftArm_013,v=c.UpperRightArm_010;if(u&&v)f=2*inv.Hips_00[0]/(u[0]+v[0]);if(Math.abs(f-1)<.05)continue;
+  let r=0,n=0;for(const k in c){const y=e[k]||inv[k];r+=Math.hypot(...[0,1,2].map(i=>c[k][i]*f-y[i]));n++}out.push([o.name,f,'écart '+(r/n).toFixed(3)]);o.userData.f=f}
+ // même facteur pour les pièces de même échelle d'origine
+ for(const o of L)if(o.userData.f){const g=o.geometry,f=(window.FORCE&&FORCE[o.name])||o.userData.f;g.scale(f,f,f);}
+ return out};
+window.dehors=n=>{let o;G.g.scene.traverse(q=>{if(q.name===n)o=q});const p=o.geometry.attributes.position,N=o.geometry.attributes.normal;let y=0,z=0,d=0;for(let i=0;i<p.count;i++){y+=p.getY(i);z+=p.getZ(i)}y/=p.count;z/=p.count;for(let i=0;i<p.count;i++)d+=Math.sign(N.getY(i)*(p.getY(i)-y)+N.getZ(i)*(p.getZ(i)-z));return d/p.count};
+window.normales=n=>{let o;G.g.scene.traverse(q=>{if(q.name===n)o=q});const g=o.geometry,p=g.attributes.position,N=g.attributes.normal,x=g.index.array;let d=0,m=0;const A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),q=new T.Vector3();for(let i=0;i<x.length;i+=3){A.fromBufferAttribute(p,x[i]);B.fromBufferAttribute(p,x[i+1]);C.fromBufferAttribute(p,x[i+2]);B.sub(A);C.sub(A);B.cross(C);q.fromBufferAttribute(N,x[i]);d+=Math.sign(B.dot(q));m++}return d/m};
+window.pret=1</script>

@@ -84,6 +84,7 @@ const ACTIONS=[
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
  {nom:'Screamer',icone:'cri',info:'Un animatronique surgit sur l\'écran d\'un vrai joueur',cible:true},
  null,null,null];
-const MONSTRES=['Foxy','Freddy','Bonnie','Chica']; // tirés au sort à chaque screamer
+// Tirés au sort à chaque screamer. Il faut screamer/<nom en minuscules>.webp et .mp3 (cris prêts pour freddy, bonnie et chica)
+const MONSTRES=['Foxy'];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
 if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS,RESSOURCES,MONSTRES};
