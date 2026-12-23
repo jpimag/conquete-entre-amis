@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:20,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:21,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -31,8 +31,8 @@ const R={
  gainMagie:[5,10,20,30,40,50], // prix avant magieCher pour passer l'action Magie à ×2, ×3, ×4, ×5, ×6, ×7
  autel:10,                   // prix de l'autel maudit avant magieCher
  malediction:10000,          // troupes tuées par 1 de magie (10 000 = 1K affichés)
- maudit:{part:20,duree:150}, // un pays perd au plus 20 % de son maximum de troupes par période de 15 s, tous autels confondus
- sansAutel:10,               // % de troupes produites en plus pour un vrai joueur sans autel maudit
+ mauditMin:20,               // une malédiction ne descend jamais un pays sous 20 % de son maximum de troupes
+ autelOr:50,                 // % d'or gagné en moins, de toutes les sources, pour qui possède un autel maudit
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -61,7 +61,7 @@ const BAT=[
  {id:'atome',nom:'Bombe A',info:'Petit rayon',cout:()=>750000,rayon:[6,15]},
  {id:'hydro',nom:'Bombe H',info:'Très grand rayon',cout:()=>5e6,rayon:[36,46]},
  {id:'mirv',nom:'MIRV',info:'Des dizaines d\'ogives sur tout un pays',cout:n=>25e6+n*15e6,rayon:[5,8]},
- {id:'autel',nom:'Autel maudit',info:`Ta magie tue les troupes d'un pays, mais tu perds ton bonus de +${R.sansAutel} % de troupes`,cout:()=>0,temps:50}]; // s'achète en magie, voir SORTS
+ {id:'autel',nom:'Autel maudit',info:`Ta magie tue les troupes d'un pays, mais tu gagnes ${R.autelOr} % d'or en moins`,cout:()=>0,temps:50}]; // s'achète en magie, voir SORTS
 const VILLE=0,USINE=1,PORT=2,FORT=3,SILO=4,SAM=5,NAVIRE=6,ATOME=7,HYDRO=8,MIRV=9,AUTEL=10;
 // nom, longitude, latitude, couleur, drapeau (v/h = bandes, n = croix nordique, x = spécial)
 const NATIONS=[
@@ -85,8 +85,10 @@ const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Fra
 // Avec « cible », on choisit d'abord un vrai joueur (ordre 15 du moteur).
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
 const RESSOURCES=['fer','diamant','emeraude','netherite','magie'];
-function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1,n=min+S.de((max-min)/pas+1)*pas;
- if(quoi==='or')p.or+=n;else p.res[RESSOURCES.indexOf(quoi)]+=n;return[quoi,n]}
+// Or réellement gagné : l'autel maudit en retire la moitié
+const orNet=(p,n)=>p.nb[AUTEL]?Math.round(n*(100-R.autelOr)/100):n;
+function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1;let n=min+S.de((max-min)/pas+1)*pas;
+ if(quoi==='or')p.or+=n=orNet(p,n);else p.res[RESSOURCES.indexOf(quoi)]+=n;return[quoi,n]}
 const ACTIONS=[
  {nom:'Miner',icone:'pioche',info:'Miner',effet:miner},
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
@@ -102,6 +104,6 @@ const SORTS=[
  {nom:'Gain de magie',icone:'magie',prix:p=>prixMagie(R.gainMagie[p.multi-1]),texte:p=>'×'+Math.min(p.multi+1,R.gainMagie.length+1),
   info:p=>`Multiplie la magie gagnée avec l'action Magie. Actuellement ×${p.multi}`,effet:(S,p)=>{p.multi++},fait:p=>`Magie ×${p.multi} : l'action en rapporte ${R.magie[0]*p.multi} à ${R.magie[1]*p.multi}`},
  // Avec « bat », on pose un bâtiment sur la carte (un seul par joueur), puis la case sert à l'utiliser
- {nom:'Autel maudit',icone:'autel',bat:AUTEL,prix:p=>p.nb[AUTEL]?undefined:prixMagie(R.autel),texte:()=>'',info:p=>p.nb[AUTEL]?`Choisis un pays : 1 de magie tue ${R.malediction/1e4}K de ses troupes, jusqu'à ${R.maudit.part} % de son maximum toutes les ${R.maudit.duree/10} s`:BAT[AUTEL].info}];
+ {nom:'Autel maudit',icone:'autel',bat:AUTEL,prix:p=>p.nb[AUTEL]?undefined:prixMagie(R.autel),texte:()=>'',info:p=>p.nb[AUTEL]?`Choisis un pays : 1 de magie tue ${R.malediction/1e4}K de ses troupes, sans descendre sous ${R.mauditMin} % de son maximum`:BAT[AUTEL].info}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
-if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,ACTIONS,RESSOURCES,MONSTRES,SORTS};
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,ACTIONS,RESSOURCES,MONSTRES,SORTS};
