@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:25,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:26,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -16,10 +16,10 @@ const R={
  mine:[125000,750000,3000000], // prix pour passer la mine au niveau 2, 3, puis 4
  // Ce qu'on trouve en minant, un seul tirage par clic : [quoi, minimum, maximum, chances en %]. Chaque niveau fait 100 %.
  filons:[
-  [['or',20000,50000,15],['fer',1,3,77],['diamant',1,3,8]],
+  [['or',20000,50000,15],['fer',1,3,75],['diamant',1,3,10]],
   [['or',50000,110000,25],['fer',1,3,55],['diamant',1,3,15],['emeraude',1,1,5]],
-  [['or',200000,500000,30],['fer',1,3,40],['diamant',1,3,20],['emeraude',1,1,10]],
-  [['or',1000000,1000000,30],['fer',3,3,20],['diamant',3,3,25],['emeraude',1,1,10],['netherite',1,1,15]]],
+  [['or',200000,500000,30],['fer',1,3,35],['diamant',1,3,20],['emeraude',1,1,10],['netherite',1,1,5]],
+  [['or',1000000,1000000,30],['fer',3,3,15],['diamant',3,3,30],['emeraude',1,1,10],['netherite',1,1,15]]],
  // Terrain renforcé. cases : ce que couvre 1 minerai. pertes et lenteur : pour l'attaquant (un poste de défense, c'est 4 et 3).
  // seul : le poste de défense n'y ajoute rien. bombe : 1 = résiste à la bombe A, 2 = à toutes. Le meilleur minerai remplace l'autre, une case prise perd son minerai.
  couche:{fer:{rang:1,cases:200,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,cases:600,pertes:4.5,lenteur:3.4,seul:true,bombe:1}, netherite:{rang:3,cases:2400,pertes:7,lenteur:5,seul:true,bombe:1}},
