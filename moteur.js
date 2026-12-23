@@ -23,7 +23,7 @@ const pos=new Int32Array(N).fill(-1),batA=new Map(),ev=(t,d)=>S.ev.push({t,...d}
 const ROC=[null,R.couche.fer,R.couche.diamant,R.couche.netherite];
 let cause='',tueur=0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
 /* --- joueurs --- */
-const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,res:RESSOURCES.map(()=>0),nb:[0,0,0,0,0,0],faits:[0,0,0,0,0,0],rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
+const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,multi:1,res:RESSOURCES.map(()=>0),nb:[0,0,0,0,0,0],faits:[0,0,0,0,0,0],rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
 joueurs.forEach((j,k)=>ajouter(HUM,j.nom,{cle:j.cle,ci:k,testeur:!!j.testeur}));
 const couvre=(p,c,r2,f)=>{const r=Math.ceil(Math.sqrt(r2)),x=c%W,y=c/W|0;for(let b=Math.max(0,y-r);b<=Math.min(H-1,y+r);b++)for(let a=Math.max(0,x-r);a<=Math.min(W-1,x+r);a++){const d=(a-x)**2+(b-y)**2;if(d<=r2)f(b*W+a,d)}};
 const poser=(p,c)=>{couvre(p,c,6,i=>{if(terre[i]&&!o[i])prendre(i,p.id)});p.depart=c};
@@ -264,6 +264,7 @@ function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
  else if(t===13&&(x===0||x===1||x===3)&&ent(y,0,N-1))couvrir(p,x,y);
  else if(t===14&&ent(x,1,NP-1)&&p.res[2]>0&&P[x].vivant&&!allies(siege,x)){p.res[2]--;allier(siege,x,1)}
  else if(t===15&&ent(x,1,NP-1)&&P[x].sorte===HUM&&P[x].vivant&&!P[x].absent&&(x!==siege||p.testeur)&&S.tour>=p.action&&(p.testeur||p.res[1]>=R.screamer)){if(!p.testeur){p.res[1]-=R.screamer;p.action=S.tour+R.attenteAction}ev('screamer',{a:siege,b:x,k:de(MONSTRES.length)})}
+ else if(t===16&&ent(x,0,SORTS.length-1)){const a=SORTS[x],c=a.prix(p);if(c!==undefined&&p.res[4]>=c){p.res[4]-=c;a.effet(S,p);ev('sort',{p:siege,x})}}
  else if(t===11&&ent(y,0,N-1)&&mer[y]){const n=S.nav.find(n=>n.id===x&&n.o===siege);if(n){const ch=chemin(y,i=>i===n.c);if(ch){n.ch=ch;n.k=0;n.ronde=y}}}}
 const prendre0=i=>{const a=o[i];if(pos[i]>=0)oter(i,a);P[a].n--;S.vide++;o[i]=0;S.sale.push(i);v4(i,bordure)};
 
@@ -288,7 +289,7 @@ S.pas=ordres=>{
   if(equipe&&eq.length&&(ne>=tot*R.victoire||eq.length===v.length)){S.phase=2;S.gagnant=eq.reduce((a,c)=>P[c].n>P[a].n?c:a);ev('fin',{})}
   else if(v.length===1||P[b].n>=tot*R.victoire){S.phase=2;S.gagnant=b;ev('fin',{})}}};
 S.de=de;
-S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
+S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
 return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
 if(typeof module!=='undefined')module.exports=Moteur;

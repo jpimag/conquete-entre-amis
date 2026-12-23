@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:16,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:17,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -27,6 +27,8 @@ const R={
  attenteAction:150,          // 15 s entre deux actions, communes à toutes les cases (aucune attente en mode testeur)
  screamer:0,                 // prix d'un screamer, en diamants (0 = gratuit)
  magie:[1,3],                // magie gagnée à chaque action Magie (minimum, maximum)
+ magieCher:1.5,              // multiplie tous les prix en magie (arrondis au-dessus)
+ minerais:[5,10,20,30,40,50], // prix avant magieCher pour passer les minerais trouvés à ×2, ×3, ×4, ×5, ×6, ×7
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -79,7 +81,7 @@ const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Fra
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
 const RESSOURCES=['fer','diamant','emeraude','netherite','magie'];
 function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1,n=min+S.de((max-min)/pas+1)*pas;
- if(quoi==='or')p.or+=n;else p.res[RESSOURCES.indexOf(quoi)]+=n;return[quoi,n]}
+ if(quoi==='or'){p.or+=n;return[quoi,n]}p.res[RESSOURCES.indexOf(quoi)]+=n*p.multi;return[quoi,n*p.multi]}
 const ACTIONS=[
  {nom:'Miner',icone:'pioche',info:'Miner',effet:miner},
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
@@ -88,5 +90,11 @@ const ACTIONS=[
  null,null];
 // Tirés au sort à chaque screamer. Il faut screamer/<nom en minuscules>.webp et .mp3 (cris prêts pour freddy, bonnie et chica)
 const MONSTRES=['Foxy'];
+// Étage magie, sous les bâtiments : s'achète avec de la magie (ordre 16), sans attente. 10 cases au maximum.
+// prix renvoie undefined quand il n'y a plus rien à acheter ; texte et info sont affichés dans la case.
+const prixMagie=n=>n===undefined?undefined:Math.ceil(n*R.magieCher);
+const SORTS=[
+ {nom:'Minerais',icone:'minerai',prix:p=>prixMagie(R.minerais[p.multi-1]),texte:p=>'×'+Math.min(p.multi+1,R.minerais.length+1),
+  info:p=>`Minerais trouvés en minant (fer, diamant, émeraude, netherite) multipliés. Actuellement ×${p.multi}`,effet:(S,p)=>{p.multi++},fait:p=>`Minerais ×${p.multi} : tes minages en rapportent ${p.multi} fois plus`}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
-if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS,RESSOURCES,MONSTRES};
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,ACTIONS,RESSOURCES,MONSTRES,SORTS};
