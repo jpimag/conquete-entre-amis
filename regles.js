@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:27,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:28,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -35,6 +35,8 @@ const R={
  mauditMin:10,               // une malédiction ne descend jamais un pays sous 10 % de son maximum de troupes
  autelOr:50,                 // % d'or gagné en moins, de toutes les sources, pour qui possède un autel maudit
  dimension:{prix:100,duree:60,bateaux:10,mini:.15}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), débarquements, part du pays que les bots laissent
+ orDouble:40e6,              // prix en or pour doubler tout son or, une seule fois
+ echange:120e6,              // prix en or pour échanger son territoire avec un adversaire
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
  fort:{rayon:15,pertes:4,lenteur:3},
@@ -87,8 +89,8 @@ const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Fra
 // Avec « cible », on choisit d'abord un vrai joueur (ordre 15 du moteur).
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
 const RESSOURCES=['fer','diamant','emeraude','netherite','magie'];
-// Or réellement gagné : l'autel maudit en retire la moitié
-const orNet=(p,n)=>p.nb[AUTEL]?Math.round(n*(100-R.autelOr)/100):n;
+// Or réellement gagné : « Or ×2 » le double, l'autel maudit en retire la moitié
+const orNet=(p,n)=>{if(p.double)n*=2;return p.nb[AUTEL]?Math.round(n*(100-R.autelOr)/100):n};
 function miner(S,p){let t=S.de(100);const f=R.filons[p.mine].find(f=>(t-=f[3])<0),[quoi,min,max]=f,pas=quoi==='or'?1000:1;let n=min+S.de((max-min)/pas+1)*pas;
  if(quoi==='or')p.or+=n=orNet(p,n);else p.res[RESSOURCES.indexOf(quoi)]+=n;return[quoi,n]}
 const attente=p=>R.attenteAction-10*p.hate; // en tours (10 par seconde)
@@ -97,7 +99,9 @@ const ACTIONS=[
  {nom:'Améliorer la mine',info:'Améliorer la mine',prix:p=>R.mine[p.mine],niveau:p=>p.mine,effet:(S,p)=>{p.mine++}},
  {nom:'Screamer',icone:'cri',info:'Un animatronique surgit sur l\'écran d\'un vrai joueur',cible:true},
  {nom:'Magie',icone:'magie',info:'Produit de la magie',detail:p=>`+${R.magie[0]*p.multi} à ${R.magie[1]*p.multi}`,effet:(S,p)=>{const n=(R.magie[0]+S.de(R.magie[1]-R.magie[0]+1))*p.multi;p.res[4]+=n;return['magie',n]}},
- null,null];
+ {nom:'Or ×2',icone:'pieces',info:'Double tout l\'or que tu gagnes, mine comprise, pour toute la partie',prix:p=>p.double?undefined:R.orDouble,fini:'Acheté',effet:(S,p)=>{p.double=1}},
+ // Avec « pays », on choisit un adversaire sur la carte
+ {nom:'Changer de pays',info:'Échange ton territoire contre celui d\'un adversaire, avec ses bâtiments et ses minerais. Chacun garde ses troupes et son or',pays:true,prix:()=>R.echange}];
 // Tirés au sort à chaque screamer. Il faut screamer/<nom en minuscules>.webp et .mp3 (cris prêts pour freddy, bonnie et chica)
 const MONSTRES=['Foxy'];
 // Étage magie, sous les bâtiments : s'achète avec de la magie (ordre 16), sans attente. 10 cases au maximum.

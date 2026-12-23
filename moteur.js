@@ -25,7 +25,7 @@ const pos=photo?photo.pos:new Int32Array(N).fill(-1),batA=photo?photo.batA:new M
 const ROC=[null,R.couche.fer,R.couche.diamant,R.couche.netherite];
 let cause='',tueur=0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
 /* --- joueurs --- */
-const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,multi:1,hate:0,res:RESSOURCES.map(()=>0),nb:BAT.map(()=>0),faits:BAT.map(()=>0),rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,dimFin:0,dimPar:0,...x};P.push(p);return p};
+const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,multi:1,hate:0,double:0,res:RESSOURCES.map(()=>0),nb:BAT.map(()=>0),faits:BAT.map(()=>0),rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,dimFin:0,dimPar:0,...x};P.push(p);return p};
 if(!photo)joueurs.forEach((j,k)=>ajouter(HUM,j.nom,{cle:j.cle,ci:k,testeur:!!j.testeur}));
 const couvre=(p,c,r2,f)=>{const r=Math.ceil(Math.sqrt(r2)),x=c%W,y=c/W|0;for(let b=Math.max(0,y-r);b<=Math.min(H-1,y+r);b++)for(let a=Math.max(0,x-r);a<=Math.min(W-1,x+r);a++){const d=(a-x)**2+(b-y)**2;if(d<=r2)f(b*W+a,d)}};
 const poser=(p,c)=>{couvre(p,c,6,i=>{if(terre[i]&&!o[i])prendre(i,p.id)});p.depart=c};
@@ -250,6 +250,15 @@ function marine(){
  S.nav=S.nav.filter(n=>n.pv>0);S.com=S.com.filter(b=>!b.fin);S.bato=S.bato.filter(b=>!b.fin)}
 function plat(a,b){const D=Math.ceil(dist(a,b)/3),ax=a%W,ay=a/W|0,bx=b%W,by=b/W|0;for(let k=1;k<D;k++)if(!terre[Math.round(ay+(by-ay)*k/D)*W+Math.round(ax+(bx-ax)*k/D)])return false;return true}
 
+// changement de pays : deux adversaires échangent leurs terres, avec bâtiments et minerais. Troupes, or et améliorations restent à chacun
+const echangeable=(p,x)=>ent(x,1,NP-1)&&P[x].vivant&&P[p].vivant&&!allies(p,x);
+function echanger(a,b){const p=P[a],q=P[b],autre=x=>x===a?b:x===b?a:x;
+ for(let i=0;i<N;i++){if(o[i]===a)o[i]=b;else if(o[i]===b)o[i]=a}
+ for(const k of['n','bord','bb','nb']){const v=p[k];p[k]=q[k];q[k]=v}
+ for(const s of S.bat)if(s.o===a||s.o===b){const y=autre(s.o);P[s.o].faits[s.type]-=s.paye[s.o]||0;P[y].faits[s.type]+=s.paye[y]||0;s.o=y}
+ for(const x of S.att){if(x.fin)continue;if(x.f===a||x.f===b){P[x.f].tr+=x.tr;x.fin=1}else x.to=autre(x.to)} // les deux rappellent leurs troupes, les autres attaquants visent toujours les mêmes terres
+ for(const e of S.coulees)e.p=autre(e.p);for(const m of S.mis)m.to=autre(m.to);
+ for(const x of[p,q]){x.maxn=x.n;x.perdu=1}q.rel[a]=-100;S.refait=true}
 // deuxième dimension : un autre vrai joueur, présent, qui n'y est pas déjà
 const envoyable=(p,x)=>ent(x,1,NP-1)&&P[x].sorte===HUM&&P[x].vivant&&!P[x].absent&&P[x].dimFin<=S.tour&&(x!==p||P[p].testeur);
 // autel maudit terminé, et cible qui n'est ni soi-même ni un allié
@@ -271,8 +280,9 @@ function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
  else if(t===6&&ent(x,1,NP-1))trahir(siege,x);
  else if(t===7){const a=S.att.find(a=>a.id===x&&a.f===siege&&!a.repli);if(a)a.repli=S.tour+20;const b=S.bato.find(b=>b.id===x&&b.f===siege);if(b)b.retour=1}
  else if((t===8||t===9)&&ent(x,1,NP-1)&&x!==siege&&allies(siege,x)&&ent(y,1,100)){const c=t===8?'tr':'or',n=Math.floor((t===9&&p.testeur?Math.min(p.or,1e7):p[c])*y/100);p[c]-=n;P[x][c]+=n;P[x].rel[siege]=Math.min(100,P[x].rel[siege]+20);ev('don',{a:siege,b:x,n,k:t})}
- else if(t===10&&ent(x,0,ACTIONS.length-1)&&ACTIONS[x]&&ACTIONS[x].prix){const a=ACTIONS[x],c=a.prix(p);if(c!==undefined&&p.or>=c&&S.tour>=p.action){p.or-=c;p.action=S.tour+(p.testeur?0:attente(p));a.effet(S,p);ev('action',{p:siege,x})}}
+ else if(t===10&&ent(x,0,ACTIONS.length-1)&&ACTIONS[x]&&ACTIONS[x].prix){if(ACTIONS[x].pays)return;const a=ACTIONS[x],c=a.prix(p);if(c!==undefined&&p.or>=c&&S.tour>=p.action){p.or-=c;p.action=S.tour+(p.testeur?0:attente(p));a.effet(S,p);ev('action',{p:siege,x})}}
  else if(t===10&&ent(x,0,ACTIONS.length-1)&&!(ACTIONS[x]&&ACTIONS[x].cible)&&S.tour>=p.action){p.action=S.tour+(p.testeur?0:attente(p));const a=ACTIONS[x],r=a&&a.effet?a.effet(S,p):null;ev('action',{p:siege,x,r})}
+ else if(t===19&&echangeable(siege,x)&&p.or>=R.echange&&S.tour>=p.action){p.or-=R.echange;p.action=S.tour+(p.testeur?0:attente(p));echanger(siege,x);ev('echange',{p:siege,to:x})}
  else if(t===13&&(x===0||x===1||x===3)&&ent(y,0,N-1))couvrir(p,x,y);
  else if(t===14&&ent(x,1,NP-1)&&p.res[2]>0&&P[x].vivant&&!allies(siege,x)){p.res[2]--;allier(siege,x,1)}
  else if(t===15&&ent(x,1,NP-1)&&P[x].sorte===HUM&&P[x].vivant&&!P[x].absent&&(x!==siege||p.testeur)&&S.tour>=p.action&&(p.testeur||p.res[1]>=R.screamer)){if(!p.testeur){p.res[1]-=R.screamer;p.action=S.tour+attente(p)}ev('screamer',{a:siege,b:x,k:de(MONSTRES.length)})}
@@ -324,7 +334,7 @@ S.cauchemar=v=>{const q=P[v];S.songe=v;S.songeN=q.n;S.songeT=S.tour;S.mini=30;le
  // pays isolé : les plus proches surgissent sur sa frontière
  if(front<4&&q.bord.length){const c=q.bord[0];for(const p of bots(v).filter(p=>p.bord.length&&!touche(p.id,v)).sort((a,b)=>d2(a.bord[0],c)-d2(b.bord[0],c)||a.id-b.id).slice(0,6)){if(q.n<=S.mini)break;const i=q.bord[de(q.bord.length)];prendre(i,p.id);attaquer(p.id,v,Math.floor(force(p,q)),i)}}};
 function hanter(){const v=S.songe,q=P[v],k=Math.min(1,(S.tour-S.songeT)/R.dimension.duree);S.mini=Math.max(30,S.songeN*(1-(1-R.dimension.mini)*Math.pow(k,.8)));if(!q.vivant||S.tour%8)return;for(const p of bots(v)){p.ally.delete(v);q.ally.delete(p.id);p.rel[v]=-100;if(!S.att.some(a=>a.f===p.id&&a.to===v&&!a.fin)&&touche(p.id,v)){const t=force(p,q);p.tr+=t;attaquer(p.id,v,t)}}}
-S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,p.hate,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
-return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,envoyable,quota,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
+S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,p.hate,p.double,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
+return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,envoyable,echangeable,quota,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
 if(typeof module!=='undefined')module.exports=Moteur;
