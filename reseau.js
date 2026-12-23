@@ -22,7 +22,7 @@ N.partie=()=>{N.faux=null;N.S=Moteur.creer({graine:N.graine,niveau:N.cfg.niveau,
 const refaire=()=>{N.partie();refait++;console.warn('resynchronisation',refait)};
 function tour(){const t=N.S.tour+1,o=[];while(N.lu<N.log.length&&N.log[N.lu][0]<=t){if(N.log[N.lu][0]<t&&!N.hote){refaire();return}o.push(N.log[N.lu++])}
  N.S.pas(o);if(N.faux){N.faux.pas([...o.filter(e=>e[1]!==N.siege),...N.fauxOrdres.splice(0).map(e=>[N.faux.tour+1,N.siege,0,...e])]);N.songer(N.faux.ev);if(N.faux)N.faux.ev=[]}if(N.S.tour%100===0){const h=N.S.empreinte();emp.set(N.S.tour,h);emp.der=[N.S.tour,h];if(emp.size>40)emp.delete(emp.keys().next().value)}}
-N.ordre=(t,x=0,y=0,z=0)=>{if(!N.S||!N.siege)return;if(N.faux){N.fauxOrdres.push([t,x,y,z]);if(t!==5)return}N.seq=Math.max(N.seq+1,1);const o=[N.seq,t,x,y,z];N.attente.push(o);if(N.net&&!N.hote){N.attente=N.attente.slice(-14);dire({o:N.attente})}};
+N.ordre=(t,x=0,y=0,z=0)=>{if(!N.S||!N.siege)return;if(N.faux){N.fauxOrdres.push([t,x,y,z]);if(t!==5&&t!==21)return}N.seq=Math.max(N.seq+1,1);const o=[N.seq,t,x,y,z];N.attente.push(o);if(N.net&&!N.hote){N.attente=N.attente.slice(-14);dire({o:N.attente})}};
 function ajouter(siege,o){const d=dern[siege]||0;if(!Array.isArray(o)||!o.every(Number.isInteger)||o.length!==5||o[0]<=d)return;dern[siege]=o[0];N.log.push([N.S.tour+1,siege,...o])}
 function arbitrer(){ // l'hôte range les ordres reçus
  for(const o of N.attente)ajouter(N.siege,o);N.attente=[];
