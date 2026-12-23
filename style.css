@@ -40,14 +40,14 @@ h1,h2{margin:0;font-weight:900;font-size:36px;line-height:1.05}h2{font-size:28px
 #tchat{position:fixed;left:8px;bottom:8px;width:min(560px,calc(100% - 16px));font:20px/24px TchatPixel,monospace;color:#fff;text-shadow:2px 2px 0 #3f3f3f;pointer-events:none;z-index:2}
 #tlignes{display:flex;flex-direction:column;max-height:216px;overflow:hidden}#tlignes>:first-child{margin-top:auto}#tlignes div{flex:none;background:#00000080;padding:0 6px;overflow-wrap:anywhere;transition:opacity .6s}#tlignes .vieux{opacity:0}
 .ouvert{pointer-events:auto!important}.ouvert #tlignes{max-height:330px;overflow-y:auto}.ouvert #tlignes .vieux{opacity:1}
-#tlignes .jaune{color:#ff5;text-shadow:2px 2px 0 #3f3f15}#tlignes .violet{color:#a0a;text-shadow:2px 2px 0 #2a002a}#tlignes .gris{color:#c6c6c6}
+#tlignes .jaune{color:#ff5;text-shadow:2px 2px 0 #3f3f15}#tlignes .violet{color:#a0a;text-shadow:2px 2px 0 #2a002a}#tlignes .vert{color:#5f5;text-shadow:2px 2px 0 #153f15}#tlignes .gris{color:#c6c6c6}
 #tform{margin-top:6px}#tchat input{height:34px;border:0;border-radius:0;background:#00000080;color:#fff;font:20px/24px TchatPixel,monospace;padding:0 6px;text-shadow:inherit;outline:1px solid #fff}
 @media(max-width:1780px){#tchat{bottom:202px}}
 @media(prefers-reduced-motion:reduce){#actions,#apan,#tlignes div{transition:none}.plus{animation:none}}
 #cases .prix{color:var(--or);font-size:14px;font-weight:700}#cases .niv{color:var(--doux);font-size:13px}#cases span{line-height:1.1}
 /* Ressources */
-#res{display:flex;gap:4px;padding:4px}#res[hidden]{display:none}#res span{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;background:#1c2a42}#res b{font-size:16px;font-variant-numeric:tabular-nums;min-width:1ch}
-#res canvas{width:24px;image-rendering:pixelated}#annonce canvas{width:30px;image-rendering:pixelated;vertical-align:-5px;margin-right:10px}
+#res{display:flex;gap:4px;padding:4px}#res[hidden]{display:none}#res button{display:flex;align-items:center;gap:8px;height:34px;min-height:34px;padding:0 12px;border:1px solid transparent;border-radius:6px;background:#1c2a42}#res button:hover{background:#28395a}#res .pris{background:var(--bleu);border-color:#8fcbff}#res b{font-size:16px;font-variant-numeric:tabular-nums;min-width:1ch}
+#res canvas,#roue canvas{width:24px;image-rendering:pixelated}#annonce canvas{width:30px;image-rendering:pixelated;vertical-align:-5px;margin-right:10px}
 .plus{animation:plus .9s ease-out}@keyframes plus{0%{background:#3ddc84;transform:scale(1.18)}}
 /* Écran de mort */
 #mort{background:none}.mcarte{width:min(640px,100%);padding:26px 12px 12px;display:grid;gap:16px;background:#0b1424fa;border:1px solid #24344d;border-radius:20px;box-shadow:0 12px 36px #000a}

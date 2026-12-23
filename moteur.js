@@ -15,11 +15,12 @@ const d2=(a,b)=>{const x=a%W-b%W,y=(a/W|0)-(b/W|0);return x*x+y*y},dist=(a,b)=>M
 const borne=(v,a,b)=>v<a?a:v>b?b:v;
 
 function creer({graine,niveau=1,tribus=100,nations=NATIONS.length,equipe=false,joueurs}){
-const S={tour:0,phase:0,gagnant:0,niveau,equipe,o:new Uint8Array(N),radio:new Uint8Array(N),P:[null],att:[],bat:[],bato:[],com:[],nav:[],mis:[],trains:[],ev:[],sale:[],mirvs:0,finChoix:joueurs.length>1?R.choixDepart:joueurs.length?3000:1,vide:nbTerre,nRadio:0};
+const S={tour:0,phase:0,gagnant:0,niveau,equipe,o:new Uint8Array(N),radio:new Uint8Array(N),P:[null],att:[],bat:[],bato:[],com:[],nav:[],mis:[],trains:[],coulees:[],roc:new Uint8Array(N),nRoc:0,ev:[],sale:[],mirvs:0,finChoix:joueurs.length>1?R.choixDepart:joueurs.length?3000:1,vide:nbTerre,nRadio:0};
 let g=graine|0,ids=1;const o=S.o,P=S.P,L=NIVEAU[niveau];
 const alea=()=>{g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},de=n=>Math.floor(alea()*n);
 const pos=new Int32Array(N).fill(-1),batA=new Map(),ev=(t,d)=>S.ev.push({t,...d});
 
+const ROC=[null,R.couche.fer,R.couche.diamant,R.couche.netherite];
 let cause='',tueur=0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
 /* --- joueurs --- */
 const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,res:[0,0,0,0],nb:[0,0,0,0,0,0],faits:[0,0,0,0,0,0],rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,...x};P.push(p);return p};
@@ -40,7 +41,7 @@ function bordure(i){const p=o[i];let b=false;if(p){const x=i%W;b=(x>0&&o[i-1]!==
 function oter(i,p){const t=P[p].bord,k=pos[i],z=t.pop();if(z!==i){t[k]=z;pos[z]=k}pos[i]=-1}
 function prendre(i,p){const a=o[i];if(a===p)return;
  if(a){if(pos[i]>=0)oter(i,a);P[a].n--;P[a].perdu=1}else S.vide--;
- o[i]=p;S.sale.push(i);
+ o[i]=p;S.sale.push(i);if(S.roc[i]){S.roc[i]=0;S.nRoc--}
  if(p){const q=P[p];q.n++;if(q.n>q.maxn)q.maxn=q.n;const x=i%W,y=i/W|0,b=q.bb;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;if(S.radio[i]){S.radio[i]=0;S.nRadio--}}else S.vide++;
  bordure(i);const x=i%W;if(x)bordure(i-1);if(x<W-1)bordure(i+1);if(i>=W)bordure(i-W);if(i<N-W)bordure(i+W);
  const s=batA.get(i);if(s){if(s.o){P[s.o].nb[s.type]-=s.niv;P[s.o].faits[s.type]-=s.paye[s.o]||0}if(!p||s.type===FORT)detruire(s,true);else{s.o=p;P[p].nb[s.type]+=s.niv;P[p].faits[s.type]+=s.paye[p]||0}}
@@ -86,7 +87,7 @@ function avancer(a){
   if(!a.tas.n){if(neuf||a.src&&a.vieux){p.tr+=a.tr;a.fin=1;return}neuf=true;a.vieux=1;front(a);if(!a.tas.n){p.tr+=a.tr;a.fin=1;return}}
   const i=a.tas.pop();if(o[i]!==a.to)continue;const x=i%W;if(!((x&&o[i-1]===a.f)||(x<W-1&&o[i+1]===a.f)||(i>=W&&o[i-W]===a.f)||(i<N-W&&o[i+W]===a.f)))continue;
   let mal=R.pertes[genre[i]],len=R.lenteur[genre[i]],pa,use;if(S.radio[i]){mal*=3;len*=2}
-  if(d){if(forts(d,i)){mal*=R.fort.pertes;len*=R.fort.lenteur}const tt=estTraitre(d);
+  if(d){const ro=ROC[S.roc[i]],fo=forts(d,i);mal*=(fo?R.fort.pertes:1)+(ro?ro.pertes-1:0);len*=(fo?R.fort.lenteur:1)+(ro?ro.lenteur-1:0);const tt=estTraitre(d);
    const r=d.tr/a.tr;pa=borne(r,.6,2)*mal*(R.fixe+R.densite*d.tr/(d.n*R.echelle))*R.resistance*R.echelle*(tt?.5:1)*(d.sorte===TRI&&!tri?R.contreTribu:1);use=borne(r,.82,7.5)*borne(r/20,1,50)/8.55*len*(tt?.8:1);d.tr=Math.max(0,d.tr-Math.floor(d.tr/d.n))}
   else{pa=mal/(tri?10:5)*R.echelle;use=borne(2000*Math.max(10,len)/a.tr,5,100)}
   a.tr-=Math.round(pa);budget-=use;prendre(i,a.f);autour(a,i);
@@ -132,25 +133,26 @@ function construire(p,t,c){
  return true}
 
 /* --- missiles --- */
-function souffle(c,r1,r2,par_,compte){
+function souffle(c,r1,r2,par_,compte,force){ // force : 1 = bombe A, 2 = bombe H et MIRV
+ const tient=i=>S.roc[i]&&ROC[S.roc[i]].bombe>=force;
  cause='bombe';tueur=par_;
- couvre(null,c,r2*r2,(i,d)=>{if(!terre[i]||(d>r1*r1&&alea()<.5))return;const a=o[i];if(a)compte.set(a,(compte.get(a)||0)+1);if(!S.radio[i]){S.radio[i]=1;S.nRadio++;S.sale.push(i)}if(a){prendre(i,0)}});
- for(const s of S.bat.filter(s=>d2(s.c,c)<=r2*r2)){prendre(s.c,0);if(batA.has(s.c))detruire(s)}
+ couvre(null,c,r2*r2,(i,d)=>{if(!terre[i]||(d>r1*r1&&alea()<.5)||tient(i))return;const a=o[i];if(a)compte.set(a,(compte.get(a)||0)+1);if(!S.radio[i]){S.radio[i]=1;S.nRadio++;S.sale.push(i)}if(a){prendre(i,0)}});
+ for(const s of S.bat.filter(s=>d2(s.c,c)<=r2*r2&&!tient(s.c))){prendre(s.c,0);if(batA.has(s.c))detruire(s)}
  cause='';tueur=0;
  S.nav=S.nav.filter(n=>d2(n.c,c)>r2*r2);S.bato=S.bato.filter(b=>d2(b.ch[Math.min(b.ch.length-1,b.k|0)],c)>r2*r2);S.com=S.com.filter(b=>d2(b.ch[Math.min(b.ch.length-1,b.k|0)],c)>r2*r2)}
 function explose(m){
  const avant=P.map(p=>p?p.n:0),compte=new Map(),[r1,r2]=BAT[m.type].rayon;
  const garde=c=>S.bat.find(s=>s.type===SAM&&s.pret<=S.tour&&s.cd<=S.tour&&!allies(s.o,m.o)&&d2(s.c,c)<=(R.sam.rayon+(s.niv-1)*5)**2);
- if(m.type!==MIRV){const s=garde(m.c);if(s){s.cd=S.tour+Math.ceil(R.sam.recharge/s.niv);ev('abattu',{p:m.o,to:s.o,c:m.c});return}souffle(m.c,r1,r2,m.o,compte);ev('boum',{c:m.c,r:r2,p:m.o})}
+ if(m.type!==MIRV){const s=garde(m.c);if(s){s.cd=S.tour+Math.ceil(R.sam.recharge/s.niv);ev('abattu',{p:m.o,to:s.o,c:m.c});return}souffle(m.c,r1,r2,m.o,compte,m.type===ATOME?1:2);ev('boum',{c:m.c,r:r2,p:m.o})}
  else{const q=P[m.to];if(!q||!q.vivant)return;const [a,b,c,d]=q.bb;let k=0,e=0;const sams=S.bat.filter(s=>s.type===SAM&&s.o===m.to&&s.pret<=S.tour);
-  while(k<90&&e++<4000&&q.vivant){const i=(b+de(d-b+1))*W+a+de(c-a+1);if(o[i]!==m.to)continue;k++;const s=sams.find(s=>d2(s.c,i)<=R.sam.rayon**2&&(s.mirv||0)<12*s.niv);if(s){s.mirv=(s.mirv||0)+1;continue}souffle(i,r1,r2,m.o,compte);ev('boum',{c:i,r:r2,p:m.o})}
+  while(k<90&&e++<4000&&q.vivant){const i=(b+de(d-b+1))*W+a+de(c-a+1);if(o[i]!==m.to)continue;k++;const s=sams.find(s=>d2(s.c,i)<=R.sam.rayon**2&&(s.mirv||0)<12*s.niv);if(s){s.mirv=(s.mirv||0)+1;continue}souffle(i,r1,r2,m.o,compte,2);ev('boum',{c:i,r:r2,p:m.o})}
   sams.forEach(s=>s.mirv=0)}
  for(const[a,n]of compte){const q=P[a];if(q.vivant)q.tr=Math.floor(q.tr*Math.max(.05,1-1.3*n/avant[a]));for(const x of S.att)if(x.f===a)x.tr=Math.floor(x.tr*Math.max(.1,1-n/avant[a]));
   if(a!==m.o){q.rel[m.o]=-100;if(allies(a,m.o)&&!equipe&&n>8)trahir(m.o,a)}}}
 
 /* --- alliances --- */
-function allier(a,b){const fin=S.tour+R.alliance;P[a].ally.set(b,fin);P[b].ally.set(a,fin);P[a].dem.delete(b);P[b].dem.delete(a);P[a].renouv.delete(b);P[b].renouv.delete(a);P[a].rel[b]=Math.min(100,P[a].rel[b]+30);P[b].rel[a]=Math.min(100,P[b].rel[a]+30);
- for(const x of S.att)if((x.f===a&&x.to===b)||(x.f===b&&x.to===a)){P[x.f].tr+=x.tr;x.fin=1}ev('allies',{a,b})}
+function allier(a,b,force){const fin=S.tour+R.alliance;P[a].ally.set(b,fin);P[b].ally.set(a,fin);P[a].dem.delete(b);P[b].dem.delete(a);P[a].renouv.delete(b);P[b].renouv.delete(a);P[a].rel[b]=Math.min(100,P[a].rel[b]+30);P[b].rel[a]=Math.min(100,P[b].rel[a]+30);
+ for(const x of S.att)if((x.f===a&&x.to===b)||(x.f===b&&x.to===a)){P[x.f].tr+=x.tr;x.fin=1}ev('allies',{a,b,force})}
 function demander(a,b){const p=P[a],q=P[b];if(!q||a===b||!q.vivant||!p.vivant)return;
  if(p.ally.has(b)){if(p.ally.get(b)-S.tour>600)return;p.renouv.add(b);if(q.renouv.has(a)||(q.sorte!==HUM||q.absent)&&q.rel[a]>=0&&!estTraitre(p))allier(a,b);else ev('renouv',{a,b});return}
  if(allies(a,b)||q.dem.has(a)||(p['r'+b]||0)>S.tour)return;if(p.dem.has(b))return allier(a,b);
@@ -160,6 +162,17 @@ function trahir(a,b){const p=P[a],q=P[b];if(!p.ally.has(b))return;p.ally.delete(
 function veut(q,a){ // un bot accepte-t-il l'alliance de a ?
  const p=P[a];if(estTraitre(p)||q.rel[a]<0)return false;if(q.sorte===TRI)return p.tr>q.tr*.6;
  if(q.ally.size>=3+(3-niveau))return false;return p.tr>q.tr*(.35+niveau*.15)||q.rel[a]>40}
+
+/* --- terrain renforcé : le minerai s'étale depuis la case cliquée, comme une conquête --- */
+function autourDe(p,c,rang,k){const r=[];if(o[c]!==p)return r;marque++;let q=0,z=0,fin=1,rond=false;file[z++]=c;vu[c]=marque;
+ while(q<z){if(q===fin){fin=z;rond=!rond}const i=file[q++];if(S.roc[i]<rang){r.push(i);if(r.length>=k)return r}
+  const x=i%W,g1=x>0,d1=x<W-1,h1=i>=W,b1=i<N-W,go=n=>{if(vu[n]!==marque&&o[n]===p&&terre[n]){vu[n]=marque;file[z++]=n}};
+  if(g1)go(i-1);if(d1)go(i+1);if(h1)go(i-W);if(b1)go(i+W);if(rond){if(g1&&h1)go(i-W-1);if(d1&&h1)go(i-W+1);if(g1&&b1)go(i+W-1);if(d1&&b1)go(i+W+1)}}
+ return r}
+const couvrable=(p,quoi,c)=>autourDe(p,c,R.couche[RESSOURCES[quoi]].rang,1).length>0;
+function couvrir(p,quoi,c){const l=R.couche[RESSOURCES[quoi]];if(!l||!p.res[quoi]||!couvrable(p.id,quoi,c))return;p.res[quoi]--;
+ const e=S.coulees.find(e=>e.p===p.id&&e.rang===l.rang&&e.c===c);if(e)e.reste+=R.couche.cases;else S.coulees.push({p:p.id,rang:l.rang,c,reste:R.couche.cases})}
+function couler(){for(const e of S.coulees){const k=Math.min(e.reste,Math.max(10,Math.ceil(e.reste/6))),l=autourDe(e.p,e.c,e.rang,k);for(const i of l){if(!S.roc[i])S.nRoc++;S.roc[i]=e.rang;S.sale.push(i)}e.reste=l.length<k?0:e.reste-k}S.coulees=S.coulees.filter(e=>e.reste>0)}
 
 /* --- cerveau des bots : observer, noter, agir --- */
 const part=(p,to,tr)=>tr>=100&&attaquer(p.id,to,tr);
@@ -248,6 +261,8 @@ function ordre(siege,t,x,y,z){const p=P[siege];if(!p||!p.vivant&&S.phase)return;
  else if((t===8||t===9)&&ent(x,1,NP-1)&&x!==siege&&allies(siege,x)&&ent(y,1,100)){const c=t===8?'tr':'or',n=Math.floor(p[c]*y/100);p[c]-=n;P[x][c]+=n;P[x].rel[siege]=Math.min(100,P[x].rel[siege]+20);ev('don',{a:siege,b:x,n,k:t})}
  else if(t===10&&ent(x,0,ACTIONS.length-1)&&ACTIONS[x]&&ACTIONS[x].prix){const a=ACTIONS[x],c=a.prix(p);if(c!==undefined&&p.or>=c){p.or-=c;a.effet(S,p);ev('action',{p:siege,x})}}
  else if(t===10&&ent(x,0,ACTIONS.length-1)&&S.tour>=p.action){p.action=S.tour+R.attenteAction;const a=ACTIONS[x],r=a&&a.effet?a.effet(S,p):null;ev('action',{p:siege,x,r})}
+ else if(t===13&&(x===0||x===1||x===3)&&ent(y,0,N-1))couvrir(p,x,y);
+ else if(t===14&&ent(x,1,NP-1)&&p.res[2]>0&&P[x].vivant&&!allies(siege,x)){p.res[2]--;allier(siege,x,1)}
  else if(t===11&&ent(y,0,N-1)&&mer[y]){const n=S.nav.find(n=>n.id===x&&n.o===siege);if(n){const ch=chemin(y,i=>i===n.c);if(ch){n.ch=ch;n.k=0;n.ronde=y}}}}
 const prendre0=i=>{const a=o[i];if(pos[i]>=0)oter(i,a);P[a].n--;S.vide++;o[i]=0;S.sale.push(i);v4(i,bordure)};
 
@@ -260,7 +275,7 @@ S.pas=ordres=>{
  const T=S.tour;
  for(let i=1;i<NP;i++){const p=P[i];if(!p.vivant)continue;const m=max(p);p.gain=pousse(p,m);p.cap=m;p.tr=Math.max(0,p.tr+p.gain);p.rev=revenu(p);p.or+=p.rev;if((T+i)%10===0){p.moy+=(p.var-p.moy)/25;p.var=0}}
  for(const a of S.att)if(!a.fin)avancer(a);S.att=S.att.filter(a=>!a.fin&&P[a.f].vivant);
- marine();
+ marine();if(S.coulees.length)couler();
  for(const m of S.mis)if(T>=m.fin){explose(m);m.ok=1}S.mis=S.mis.filter(m=>!m.ok);
  for(let i=1;i<NP;i++){const p=P[i];if(!p.vivant)continue;
   if(p.sorte!==HUM||p.absent){if((T+i*7)%(p.sorte===TRI?20:L.reflexe)===0)penser(p)}
@@ -272,7 +287,7 @@ S.pas=ordres=>{
   if(equipe&&eq.length&&(ne>=tot*R.victoire||eq.length===v.length)){S.phase=2;S.gagnant=eq.reduce((a,c)=>P[c].n>P[a].n?c:a);ev('fin',{})}
   else if(v.length===1||P[b].n>=tot*R.victoire){S.phase=2;S.gagnant=b;ev('fin',{})}}};
 S.de=de;
-S.empreinte=()=>{let h=g^S.tour;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
-return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],total:()=>nbTerre-S.nRadio})}
+S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
+return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
 if(typeof module!=='undefined')module.exports=Moteur;

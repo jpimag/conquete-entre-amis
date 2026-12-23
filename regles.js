@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:7,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:8,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -20,6 +20,9 @@ const R={
   [['or',50000,110000,25],['fer',1,3,60],['diamant',1,3,10],['emeraude',1,1,5]],
   [['or',200000,500000,30],['fer',1,3,45],['diamant',1,3,15],['emeraude',1,1,10]],
   [['or',1000000,1000000,30],['fer',3,3,30],['diamant',3,3,20],['emeraude',1,1,10],['netherite',1,1,10]]],
+ // Terrain renforcé : 1 minerai = « cases » cases. pertes et lenteur : pour l'attaquant (un poste de défense, c'est 4 et 3).
+ // bombe : 1 = résiste à la bombe A, 2 = résiste à toutes les bombes. Le meilleur minerai remplace l'autre, une case prise perd son minerai.
+ couche:{cases:60, fer:{rang:1,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,pertes:4.5,lenteur:3.4,bombe:1}, netherite:{rang:3,pertes:7,lenteur:5,bombe:2}},
  attenteAction:150,          // 15 s entre deux actions
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments

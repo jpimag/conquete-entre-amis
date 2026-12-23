@@ -1,0 +1,26 @@
+// Terrain renforcé, bombes et alliance forcée
+const z=require('zlib');globalThis.MAPGEO=require('../carte.js');const G=require('../regles.js'),M=require('../moteur.js');M.charger(z.inflateRawSync(Buffer.from(MAPGEO.data,'base64')),MAPGEO.W,MAPGEO.H);
+const verif=(n,ok,d='')=>{console.log(ok?'ok   ':'RATÉ ',n,d);if(!ok)process.exitCode=1},W=MAPGEO.W;
+function partie(fin=900){const S=M.creer({graine:5,niveau:1,tribus:100,joueurs:[{nom:'Moi',cle:'a'}]});S.k=0;S.go=l=>S.pas((l||[]).map(q=>[S.tour+1,1,++S.k,q[0],q[1]||0,q[2]||0,0]));S.go([[0,Math.floor((71.6-44.5)*13.5)*1000+Math.floor(25.6*13.5)]]);for(let t=2;t<fin;t++){S.go(t===25?[[12,1]]:[]);S.ev=[]}S.go([[12,0]]);S.att.length=0;return S}
+const compte=(S,r)=>{let n=0,mal=0;for(let i=0;i<S.roc.length;i++)if(S.roc[i]===r){n++;if(S.o[i]!==1)mal++}return[n,mal]};
+{const S=partie(),p=S.P[1],c=[...S.o.keys()].filter(i=>S.o[i]===1),mi=c[c.length>>1];p.res=[5,2,2,1];
+ S.go([[13,0,mi]]);for(let k=0;k<8;k++)S.go();const a=compte(S,1);S.go([[13,0,mi],[13,0,mi]]);for(let k=0;k<12;k++)S.go();const b=compte(S,1);
+ verif('1 fer = 60 cases, 3 fers = 180',a[0]>50&&a[0]<=60&&b[0]>165&&b[0]<=180&&!b[1],`${a[0]} puis ${b[0]}, reste ${p.res[0]} fer`);
+ S.go([[13,1,mi]]);for(let k=0;k<8;k++)S.go();verif('le diamant remplace le fer',compte(S,2)[0]>50&&p.res[1]===1,compte(S,2)[0]);S.go([[13,0,mi]]);for(let k=0;k<8;k++)S.go();verif('le fer s\'étale autour du diamant sans l\'enlever',compte(S,2)[0]>50);
+ const e=[...S.o.keys()].find(i=>S.o[i]>1),f=p.res[0];S.go([[13,0,e],[13,2,mi],[13,0,-4]]);verif('refusé hors de chez soi',p.res[0]===f&&p.res[2]===2);
+ const v=S.P.find(q=>q&&q.vivant&&q.sorte===1&&!S.allies(1,q.id));v.rel[1]=-90;S.ev=[];S.go([[14,v.id]]);verif('1 émeraude force l\'alliance avec un pays hostile',S.allies(1,v.id)&&p.res[2]===1&&S.ev.some(e=>e.t==='allies'&&e.force),v.nom);
+ S.go([[14,v.id]]);verif('pas d\'émeraude gâchée sur un allié',p.res[2]===1);v.tr=9e6;verif('l\'allié forcé ne peut pas attaquer',S.essaiAttaque(v.id,1,1e6)===null);
+ S.pas([[S.tour+1,v.id,1,6,1,0,0]]);verif('s\'il trahit, il a la pénalité',S.estTraitre(v)&&!S.allies(1,v.id),`${(v.traitre-S.tour)/10} s`);p.res[2]=0;S.go([[14,v.id]]);verif('sans émeraude, rien',!S.allies(1,v.id))}
+// combat : combien de cases tombent pour la même armée ?
+const essai=(rang,fort)=>{const S=partie();const p=S.P[1],v=S.P.filter(q=>q&&q.vivant&&q.sorte===1&&S.touche(q.id,1)).sort((a,b)=>b.n-a.n)[0];p.ally.clear();v.ally.clear();const T=p.n*90;p.tr=T;v.tr=T*3;const n0=p.n;
+ let k=0;for(let i=0;i<S.o.length;i++)if(S.o[i]===1){if(rang){S.roc[i]=rang;S.nRoc++}if(fort&&(i%W)%12===0&&(i/W|0)%12===0){S.bat.push({id:1e6+k++,type:3,c:i,o:1,niv:1,pret:0,cd:0,paye:{}});p.nb[3]++}}
+ const a=S.essaiAttaque(v.id,1,T);let t=0;while(!a.fin&&t<900){S.avance(a);t++}let r=0;for(let i=0;i<S.o.length;i++)if(S.roc[i]&&S.o[i]!==1)r++;return{pris:n0-p.n,sec:t/10,reste:r}};
+const X={normal:essai(0),fer:essai(1),poste:essai(0,1),diamant:essai(2),netherite:essai(3),'poste + diamant':essai(2,1)};for(const k in X)console.log('      attaque sur',k.padEnd(16),X[k].pris,'cases prises en',X[k].sec,'s');
+verif('normal > fer > poste > diamant > netherite',X.normal.pris>X.fer.pris&&X.fer.pris>X.poste.pris&&X.poste.pris>X.diamant.pris&&X.diamant.pris>X.netherite.pris);verif('une case prise perd son minerai',Object.values(X).every(x=>!x.reste));
+// bombes
+const boum=(rang,type)=>{const S=partie(),p=S.P[1];let b=-1,m=1e9;const l=[...S.o.keys()].filter(i=>S.o[i]===1),cx=l.reduce((a,i)=>a+i%W,0)/l.length,cy=l.reduce((a,i)=>a+(i/W|0),0)/l.length;for(const i of l){if(rang){S.roc[i]=rang;S.nRoc++}const d=(i%W-cx)**2+((i/W|0)-cy)**2;if(d<m){m=d;b=i}}
+ S.bat=S.bat.filter(s=>s.type!==5);p.tr=5e5;S.bat.push({id:1e6,type:0,c:b,o:1,niv:1,pret:0,cd:0,paye:{}});p.nb[0]++;const n0=p.n;S.gel=1;S.mis.push({id:1e6,o:2,type,de:b,c:b,t0:S.tour,fin:S.tour+1,to:1});S.go();return n0-p.n};
+for(const[t,n]of[[7,'bombe A'],[8,'bombe H'],[9,'MIRV']]){const r=[0,1,2,3].map(g=>boum(g,t));console.log('      '+n+' : cases perdues sans rien',r[0],'| fer',r[1],'| diamant',r[2],'| netherite',r[3]);
+ verif(n,r[0]>50&&r[1]>50&&(t===7?r[2]<=5:r[2]>50)&&r[3]<=5)}
+// même partie rejouée deux fois
+const deux=()=>{const S=partie(400);S.P[1].res=[9,9,9,9];const c=S.P[1].bord[0],h=[];for(let k=0;k<600;k++){S.go(k%50===7?[[13,k%100===7?0:3,c],[14,2+k%30]]:[]);S.ev=[];if(k%100===0)h.push(S.empreinte())}return h.join()};verif('identique chez tout le monde',deux()===deux());
