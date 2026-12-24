@@ -1,15 +1,18 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:38,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:39,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
  echelle:4,                  // 1 case de notre carte = 4 cases d'une grande carte
  vitesse:.5,                 // vitesse de progression des attaques
- // Revenu par tour (×10 = par seconde) : une base, plus tes terres (racine carrée du nombre de cases), plus tes villes
- or:100, orTerres:1.5, orVille:20,
- commerce:{base:10000,case:150,allie:10000}, train:{moi:8000,allie:12000},
+ // L'or, comme dans OpenFront : 1K/s pour tout le monde (tribus 0,5K), et le reste vient du commerce, des trains et des conquêtes
+ or:100,
+ // Un cargo rapporte la même somme aux deux ports. Les trajets courts ne rapportent presque rien : courbe centrée sur « portee » (distances du vrai jeu)
+ commerce:{plein:75000,portee:300,case:50},
+ // Un train paie à chaque ville ou port où il s'arrête. Après 10 arrêts, 5K de moins par arrêt. Distances en cases
+ train:{moi:10000,autre:25000,allie:35000,mini:5000,rails:55,trajet:110},
  alliance:3000,              // 5 minutes
  demande:200,                // une demande d'alliance expire après 20 s
  traitre:150,                // 15 s de pénalité, multipliées par le nombre de trahisons
@@ -20,9 +23,9 @@ const R={
   [['or',50000,110000,25],['fer',1,3,55],['diamant',1,3,15],['emeraude',1,1,5]],
   [['or',200000,500000,30],['fer',1,3,35],['diamant',1,3,20],['emeraude',1,1,10],['netherite',1,1,5]],
   [['or',1000000,1000000,30],['fer',3,3,10],['diamant',3,3,30],['emeraude',1,1,15],['netherite',1,1,15]]],
- // Terrain renforcé. cases : ce que couvre 1 minerai. pertes et lenteur : pour l'attaquant (un poste de défense, c'est 4 et 3).
+ // Terrain renforcé. cases : ce que couvre 1 minerai. pertes et lenteur : pour l'attaquant (un poste de défense, c'est 5 et 3).
  // seul : le poste de défense n'y ajoute rien. bombe : 1 = résiste à la bombe A, 2 = à toutes. Le meilleur minerai remplace l'autre, une case prise perd son minerai.
- couche:{fer:{rang:1,cases:200,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,cases:900,pertes:4.5,lenteur:3.4,seul:true,bombe:1}, netherite:{rang:3,cases:4800,pertes:7,lenteur:5,seul:true,bombe:2}},
+ couche:{fer:{rang:1,cases:200,pertes:1.6,lenteur:1.3,bombe:0}, diamant:{rang:2,cases:1350,pertes:5.6,lenteur:3.4,seul:true,bombe:1}, netherite:{rang:3,cases:6000,pertes:8.7,lenteur:5,seul:true,bombe:2}},
  orTesteur:1e9,              // mode testeur (Alt+585 dans le salon) : réserve remplie à chaque tour
  attenteAction:150,          // 15 s entre deux actions, communes à toutes les cases (aucune attente en mode testeur)
  hate:[5,15,30,60,90],       // prix exacts en magie pour attendre 14, 13, 12, 11 puis 10 s entre deux actions (1 s de moins à chaque achat)
@@ -37,8 +40,8 @@ const R={
  dimension:{prix:100,duree:60,attaquants:3,renforts:6,mini:.05}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), bots qui attaquent au début et au plus, part du pays qu'ils laissent
  poison:{prix:200,duree:300},   // empoisonner un pays : prix exact en magie, 30 s sans gagner de troupes
  laser:{prix:20,largeur:36,duree:20}, // rayon laser : prix en diamants, largeur de la bande en cases, 2 s pour descendre toute la carte
- orDouble:40e6,              // prix en or pour doubler tout son or, une seule fois
- echange:120e6,              // prix en or pour échanger son territoire avec un adversaire
+ orDouble:10e6,              // prix en or pour doubler tout son or, une seule fois
+ echange:70e6,              // prix en or pour échanger son territoire avec un adversaire
  // Tempête : sa force va de 10 à 100 % en « monte » tours (2 min), puis reste au maximum. Les paires sont [à 0 %, à 100 %]
  tempete:{nettoyage:4, // une trace coûte 4 fois moins de troupes qu'une case libre
   monte:1200,vitesse:80, // 0,8 case par tour
@@ -51,32 +54,34 @@ const R={
  geante:{prix:20,taille:5,duree:30}, // tempête géante : prix exact en magie, diamètre ×5, 3 s à pleine taille, une fois par joueur
  bateaux:3,                  // débarquements simultanés
  ecart:8,                    // distance minimale entre deux bâtiments
- fort:{rayon:15,pertes:4,lenteur:3},
+ fort:{rayon:15,pertes:5,lenteur:3},
  sam:{rayon:35,recharge:90}, silo:{recharge:90},
  // plaine, colline, montagne, fleuve : pertes de l'attaquant et lenteur
  // Combat : pertes par case = terrain × rapport de force (0,6 à 2) × (fixe + densité de troupes du défenseur) × resistance
+ // resistance : le vrai jeu serait à 1, baissé à la demande. grand : les grands pays attaquent et se font attaquer plus facilement (moitié de l'effet à 300 000 cases du vrai jeu)
+ grand:{milieu:300000,pente:2.5,attaque:.7,defense:.3,vitesse:.73},
  resistance:.75, fixe:.463, densite:.0039, contreTribu:.7,
  pertes:[80,100,120,100], lenteur:[16.5,20,25,34],
 };
 // Facile, Normal, Difficile, Impossible
 const NIVEAU=[
- {nom:'Facile',    max:.5, pousse:.9, or:.5, depart:12500,reflexe:45,bombes:0,trahison:0},
- {nom:'Normal',    max:.75,pousse:.95,or:.75,depart:18750,reflexe:30,bombes:.15,trahison:.02},
- {nom:'Difficile', max:1,  pousse:1,  or:1,  depart:25000,reflexe:20,bombes:.4,trahison:.05},
- {nom:'Impossible',max:1.25,pousse:1.05,or:1.25,depart:31250,reflexe:12,bombes:.8,trahison:.08}];
+ {nom:'Facile',    max:.5, pousse:.9, depart:12500,reflexe:45,bombes:0,trahison:0},
+ {nom:'Normal',    max:.75,pousse:.95,depart:18750,reflexe:30,bombes:.15,trahison:.02},
+ {nom:'Difficile', max:1,  pousse:1,  depart:25000,reflexe:20,bombes:.4,trahison:.05},
+ {nom:'Impossible',max:1.25,pousse:1.05,depart:31250,reflexe:12,bombes:.8,trahison:.08}];
 // Le prix double à chaque exemplaire construit, avec un plafond de 1M. Les bâtiments capturés ne comptent pas.
 const echelleVille=n=>Math.min(1e6,125000*2**Math.min(n,3));
 const BAT=[
- {id:'ville',nom:'Ville',info:'+25K troupes au maximum et +200 or/s',cout:echelleVille,temps:20},
- {id:'usine',nom:'Usine',info:'Des trains rapportent de l\'or avec tes bâtiments proches',cout:echelleVille,temps:20},
- {id:'port',nom:'Port',info:'Commerce par mer et navires de guerre. À poser sur la côte',cout:echelleVille,temps:50},
- {id:'fort',nom:'Fort',info:'Les attaquants proches perdent 4 fois plus de troupes',cout:n=>Math.min(250000,50000*(n+1)),temps:50},
+ {id:'ville',nom:'Ville',info:'+25K troupes au maximum. Les trains s\'y arrêtent et te paient',cout:echelleVille,temps:20},
+ {id:'usine',nom:'Usine',info:'Envoie des trains : 10K d\'or à chaque ville ou port, 25K chez un autre pays, 35K chez un allié',cout:echelleVille,temps:20},
+ {id:'port',nom:'Port',info:'Commerce par mer : plus l\'autre port est loin, plus ça rapporte. À poser sur la côte',cout:echelleVille,temps:50},
+ {id:'fort',nom:'Fort',info:'Les attaquants proches perdent 5 fois plus de troupes',cout:n=>Math.min(250000,50000*(n+1)),temps:50},
  {id:'silo',nom:'Silo',info:'Nécessaire pour lancer des missiles',cout:()=>1e6,temps:100},
- {id:'sam',nom:'Antimissile',info:'Abat les missiles qui visent la zone',cout:n=>1.5e6*(n+1),temps:100},
- {id:'navire',nom:'Navire de guerre',info:'Coule les débarquements et capture le commerce. Il faut un port',cout:n=>250000*(n+1)},
+ {id:'sam',nom:'Antimissile',info:'Abat les missiles qui visent la zone',cout:n=>Math.min(3e6,1.5e6*(n+1)),temps:300},
+ {id:'navire',nom:'Navire de guerre',info:'Coule les débarquements et capture le commerce. Il faut un port',cout:n=>Math.min(1e6,250000*(n+1))},
  {id:'atome',nom:'Bombe A',info:'Petit rayon',cout:()=>750000,rayon:[6,15]},
- {id:'hydro',nom:'Bombe H',info:'Très grand rayon',cout:()=>5e6,rayon:[36,46]},
- {id:'mirv',nom:'MIRV',info:'Des dizaines d\'ogives sur tout un pays',cout:n=>25e6+n*15e6,rayon:[5,8]},
+ {id:'hydro',nom:'Bombe H',info:'Très grand rayon',cout:()=>5e6,rayon:[40,50]},
+ {id:'mirv',nom:'MIRV',info:'Des dizaines d\'ogives sur tout un pays',cout:n=>25e6+n*15e6,rayon:[6,9]},
  {id:'autel',nom:'Autel maudit',info:`Ta magie tue les troupes d'un pays, mais tu gagnes ${R.autelOr} % d'or en moins`,cout:()=>0,temps:50}]; // s'achète en magie, voir SORTS
 const VILLE=0,USINE=1,PORT=2,FORT=3,SILO=4,SAM=5,NAVIRE=6,ATOME=7,HYDRO=8,MIRV=9,AUTEL=10;
 // nom, longitude, latitude, couleur, drapeau (v/h = bandes, n = croix nordique, x = spécial)

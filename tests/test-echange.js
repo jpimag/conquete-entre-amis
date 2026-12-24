@@ -1,4 +1,4 @@
-// Or ×2 (40M) et changement de pays (120M)
+// Or ×2 (10M) et changement de pays (70M)
 const z=require('zlib');globalThis.MAPGEO=require('../carte.js');const G=require('../regles.js'),M=require('../moteur.js');M.charger(z.inflateRawSync(Buffer.from(MAPGEO.data,'base64')),MAPGEO.W,MAPGEO.H);
 const verif=(n,ok,d='')=>{console.log(ok?'ok   ':'RATÉ ',n,d);if(!ok)process.exitCode=1},D=G.ACTIONS.findIndex(a=>a.nom==='Or ×2'),E=G.ACTIONS.findIndex(a=>a.pays),W=MAPGEO.W;
 function partie(T){const S=M.creer({graine:5,niveau:1,tribus:100,joueurs:[{nom:'A',cle:'a'},{nom:'B',cle:'b'}]});let k=0;S.go=(...l)=>{S.ev=[];S.pas(l.map(q=>[S.tour+1,q[0],++k,q[1],q[2]||0,q[3]||0,0]));return S.ev};S.go([1,0,332*1000+378],[2,0,(31.6*13.5|0)*1000+(20.5*13.5|0)]);while(S.phase!==1)S.go();S.go([1,12,1],[2,12,1]);for(let i=0;i<T;i++)S.go();S.go([1,12,0],[2,12,0]);return S}
@@ -6,13 +6,13 @@ function comptes(S){const n=Array(S.P.length).fill(0),mal=[];for(let i=0;i<S.o.l
   const nb=G.BAT.map(()=>0),fa=G.BAT.map(()=>0);for(const s of S.bat)if(s.o===p.id){nb[s.type]+=s.niv;fa[s.type]+=s.paye[p.id]||0}if(nb.join()!==p.nb.join())mal.push('nb '+p.nom);if(fa.join()!==p.faits.join())mal.push('faits '+p.nom)}
  return mal}
 {const S=partie(100),T=S.copie(),p=S.P[1],r=[];for(const X of[S,T]){X.P[1].or=0}
- p.or=39.9e6;S.go([1,10,D]);verif('Or ×2 refusé sous 40M',!p.double&&p.or>39.8e6);p.or=40e6;S.go([1,10,D]);verif('acheté pour 40M',p.double===1&&p.or<1e4);
+ p.or=9.9e6;S.go([1,10,D]);verif('Or ×2 refusé sous 10M',!p.double&&p.or>9.8e6);p.or=10e6;S.go([1,10,D]);verif('acheté pour 10M',p.double===1&&p.or<1e4);
  const q=T.P[1];const a=S.P[1].rev,b=q.rev;S.go();T.pas([]);verif('or par seconde doublé',Math.abs(S.P[1].rev-2*T.P[1].rev)<=1,T.P[1].rev+' → '+S.P[1].rev);
  verif('mine et trésors doublés',G.orNet(p,1e5)===2e5&&G.orNet(q,1e5)===1e5);p.nb[G.AUTEL]=1;verif('avec un autel : ×2 puis −50 % = normal',G.orNet(p,1e5)===1e5);p.nb[G.AUTEL]=0;
  while(S.tour<p.action)S.go();p.or=9e7;S.go([1,10,D]);verif('une seule fois',p.or>=9e7)}
 for(const T of[60,600,1100]){const S=partie(T),A=S.P[1],bot=S.P.filter(q=>q&&q.vivant&&q.sorte===1&&!S.allies(1,q.id)).sort((a,b)=>b.n-a.n)[0];if(!A.vivant){verif('A vivant à '+T,false);continue}
  for(const q of[bot,S.P[2]]){if(!q.vivant)continue;A.ally.delete(q.id);q.ally.delete(1);while(S.tour<A.action)S.go();if(!A.vivant)break;
-  S.att.length&&0;const av={an:A.n,bn:q.n,atr:A.tr,btr:q.tr,anb:A.nb.join(),bnb:q.nb.join(),roc:S.nRoc},tiens=[...S.o.keys()].filter(i=>S.o[i]===q.id);A.or=119e6;S.go([1,19,q.id]);const non=A.or>=119e6;A.or=121e6;
+  S.att.length&&0;const av={an:A.n,bn:q.n,atr:A.tr,btr:q.tr,anb:A.nb.join(),bnb:q.nb.join(),roc:S.nRoc},tiens=[...S.o.keys()].filter(i=>S.o[i]===q.id);A.or=69e6;S.go([1,19,q.id]);const non=A.or>=69e6;A.or=71e6;
   tiens.length=0;for(let i=0;i<S.o.length;i++)if(S.o[i]===q.id)tiens.push(i);const n1=A.n,n2=q.n,nb1=A.nb.join(),nb2=q.nb.join(),d1=S.P[1].or;const ev=S.go([1,19,q.id]);const pris=tiens.filter(i=>S.o[i]===1).length;
   verif(`à ${T/10} s avec ${q.nom} : terres échangées`,non&&ev.some(e=>e.t==='echange')&&pris>tiens.length*.9&&A.or<5e6,`A ${n1} → ${A.n}, ${q.nom} ${n2} → ${q.n}, bâtiments A [${nb1}] → [${A.nb}]`);const c=comptes(S);verif('comptes justes juste après',!c.length,c.slice(0,4).join(' | '));
   for(let i=0;i<300;i++)S.go();const c2=comptes(S);verif('et 30 s plus tard',!c2.length&&Number.isFinite(S.empreinte()),c2.slice(0,4).join(' | '))}}

@@ -3,14 +3,19 @@
 // liste d'ordres. Donc ici : jamais de Math.random, de date, ni de dépendance à l'affichage.
 if(typeof require!=='undefined'&&typeof R==='undefined')Object.assign(globalThis,require('./regles.js'));
 const Moteur=(()=>{
-let W,H,N,terre,mer,genre,fleuve,relief,cote,nbTerre,capT,neuve; // neuve : la carte d'origine, chaque partie en a sa copie car le laser change la terre en eau
+let W,H,N,terre,mer,genre,fleuve,relief,cote,nbTerre,capT,neuve,grandA,grandD,grandV; // neuve : la carte d'origine, chaque partie en a sa copie car le laser change la terre en eau
 const HUM=0,NAT=1,TRI=2;
 function charger(octets,w,h){
  W=w;H=h;N=w*h;terre=new Uint8Array(N);mer=new Uint8Array(N);genre=new Uint8Array(N);fleuve=new Uint8Array(N);relief=new Uint8Array(N);cote=new Uint8Array(N);nbTerre=0;
  for(let i=0;i<N;i++){const b=octets[i];if(b===0)mer[i]=1;else if(b!==255){terre[i]=1;nbTerre++;fleuve[i]=b&64?1:0;relief[i]=(b&63)-1;genre[i]=fleuve[i]?3:relief[i]<10?0:relief[i]<20?1:2}}
  for(let i=0;i<N;i++)if(terre[i])v4(i,n=>{if(mer[n])cote[i]=1});
  neuve={terre,mer,cote};
- capT=new Float64Array(nbTerre+2);for(let n=0;n<capT.length;n++)capT[n]=Math.round(2*(Math.pow(n*R.echelle,.6)*1000+50000))}
+ capT=new Float64Array(nbTerre+2);for(let n=0;n<capT.length;n++)capT[n]=Math.round(2*(Math.pow(n*R.echelle,.6)*1000+50000));
+ // avantage des grands pays, arrondi pour donner le même résultat dans tous les navigateurs
+ const G=R.grand,table=prof=>Float64Array.from(capT,(_,n)=>n?Math.round(1e5*(1-prof/(1+Math.exp(-G.pente*(Math.log(n*R.echelle)-Math.log(G.milieu))))))/1e5:1);grandA=table(G.attaque);grandD=table(G.defense);grandV=table(G.vitesse)}
+// rythme des cargos et des trains (chiffres d'OpenFront) : un coup de pouce aux premiers, un frein quand il y en a trop sur la carte
+const elan=niv=>niv>0?1+.5*borne((6-niv)/5,0,1)/niv:1;
+const foule=(n,m1,p1,m2,p2)=>{const g=(m,p)=>1-1/(1+Math.exp(-Math.LN2/p*(n-m)));return Math.round(1e5*Math.max(g(m1,p1),.25*g(m2,p2)))/1e5};
 const v4=(i,f)=>{const x=i%W;if(x)f(i-1);if(x<W-1)f(i+1);if(i>=W)f(i-W);if(i<N-W)f(i+W)};
 const d2=(a,b)=>{const x=a%W-b%W,y=(a/W|0)-(b/W|0);return x*x+y*y},dist=(a,b)=>Math.sqrt(d2(a,b));
 const borne=(v,a,b)=>v<a?a:v>b?b:v;
@@ -59,7 +64,7 @@ const max=p=>Math.round(capT[p.n]*(p.sorte===TRI?1/3:p.sorte===NAT?L.max:1))+vil
 const villes=p=>{let n=0;if(p.nb[VILLE])for(const s of S.bat)if(s.o===p.id&&s.type===VILLE&&s.pret<=S.tour)n+=s.niv;return n};
 const pousse=(p,m)=>Math.round((10+Math.round(Math.pow(p.tr,.73)*.25))*(1-p.tr/m)*(p.sorte===TRI?.5:p.sorte===NAT?L.pousse:1));
 const gagner=(a,n)=>{const p=P[a];n=orNet(p,n);if(p.vivant){p.or+=n;p.var+=n}return n}; // renvoie l'or vraiment reçu
-const revenu=p=>p.sorte===TRI?R.or/2:Math.round((R.or+R.orTerres*Math.sqrt(p.n)+R.orVille*p.nb[VILLE])*(p.sorte===NAT?L.or:1));
+const revenu=p=>p.sorte===TRI?R.or/2:R.or;
 const allies=(a,b)=>a===b||P[a].ally.has(b)||(equipe&&a&&b&&P[a].sorte===HUM&&P[b].sorte===HUM);
 const estTraitre=p=>p.traitre>S.tour;
 function touche(a,b){for(const i of P[a].bord){const x=i%W;if((x&&o[i-1]===b&&terre[i-1])||(x<W-1&&o[i+1]===b&&terre[i+1])||(i>=W&&o[i-W]===b&&terre[i-W])||(i<N-W&&o[i+W]===b&&terre[i+W]))return true}return false}
@@ -90,12 +95,13 @@ function avancer(a){if(a.to&&P[a.to].blinde){P[a.f].tr+=a.tr;a.fin=1;return}
  const lar=a.tas.n+de(5);let budget=(d?1:2)*lar*R.vitesse,neuf=false;
  const tri=p.sorte===TRI;
  while(budget>0){
+  if(S.songe&&a.to===S.songe&&d.n<=S.mini)return;
   if(a.tr<1){a.fin=1;return}
   if(!a.tas.n){if(neuf||a.src&&a.vieux){p.tr+=a.tr;a.fin=1;return}neuf=true;a.vieux=1;front(a);if(!a.tas.n){p.tr+=a.tr;a.fin=1;return}}
   const i=a.tas.pop();if(o[i]!==a.to||!terre[i])continue;const x=i%W;if(!((x&&o[i-1]===a.f)||(x<W-1&&o[i+1]===a.f)||(i>=W&&o[i-W]===a.f)||(i<N-W&&o[i+W]===a.f)))continue;
-  let mal=R.pertes[genre[i]],len=R.lenteur[genre[i]],pa,use;if(S.radio[i]===1){mal*=3;len*=2}
+  let mal=R.pertes[genre[i]],len=R.lenteur[genre[i]],pa,use;if(S.radio[i]===1){const x=5-2*S.nRadio/Math.max(1,S.nTerre);mal*=x;len*=x}
   if(d){const ro=ROC[S.roc[i]],fo=!(ro&&ro.seul)&&forts(d,i);mal*=(fo?R.fort.pertes:1)+(ro?ro.pertes-1:0);len*=(fo?R.fort.lenteur:1)+(ro?ro.lenteur-1:0);const tt=estTraitre(d),ve=S.temp&&S.temp.v===d.id?S.temp.f*R.tempete.malus/1e4:0,bo=d.jeux*R.jeu.gain/100;
-   const r=d.tr/a.tr;pa=borne(r,.6,2)*mal*(R.fixe+R.densite*d.tr/(d.n*R.echelle))*R.resistance*R.echelle*(tt?.5:1)*(1-ve)*(1+bo)*(d.sorte===TRI&&!tri?R.contreTribu:1);use=borne(r,.82,7.5)*borne(r/20,1,50)/8.55*len*(tt?.8:1)*(1-ve*.4)*(1+bo*.4);d.tr=Math.max(0,d.tr-Math.floor(d.tr/d.n))}
+   const r=d.tr/a.tr;pa=borne(r,.6,2)*mal*(R.fixe*grandA[p.n]*grandD[d.n]+R.densite*d.tr/(d.n*R.echelle))*R.resistance*R.echelle*(tt?.5:1)*(1-ve)*(1+bo)*(d.sorte===TRI&&!tri?R.contreTribu:1);use=borne(r,.82,7.5)*borne(r/20,1,50)/8.55*len*(tt?.8:1)*grandV[p.n]*grandD[d.n]*(1-ve*.4)*(1+bo*.4);d.tr=Math.max(0,d.tr-Math.floor(d.tr/d.n))}
   else{pa=mal/(tri?10:5)*R.echelle;use=borne(2000*Math.max(10,len)/a.tr,5,100)}
   a.tr-=Math.round(pa);budget-=use;prendre(i,a.f);autour(a,i);
   if(d&&d.vivant&&d.n<25&&d.maxn>40){for(let y=d.bb[1];y<=d.bb[3];y++)for(let xx=d.bb[0];xx<=d.bb[2];xx++)if(o[y*W+xx]===d.id)prendre(y*W+xx,a.f)}
@@ -149,15 +155,19 @@ function souffle(c,r1,r2,par_,compte,force){ // force : 1 = bombe A, 2 = bombe H
  for(const s of S.bat.filter(s=>d2(s.c,c)<=r2*r2&&!tient(s.c))){prendre(s.c,0);if(batA.has(s.c))detruire(s)}
  cause='';tueur=0;
  S.nav=S.nav.filter(n=>d2(n.c,c)>r2*r2);S.bato=S.bato.filter(b=>d2(b.ch[Math.min(b.ch.length-1,b.k|0)],c)>r2*r2);S.com=S.com.filter(b=>d2(b.ch[Math.min(b.ch.length-1,b.k|0)],c)>r2*r2)}
+// 35 cases au niveau 1, de plus en plus loin, jamais plus de 75
+const portee=s=>75-240/(s.niv+5);
 function explose(m){
  const avant=P.map(p=>p?p.n:0),compte=new Map(),[r1,r2]=BAT[m.type].rayon;
- const garde=c=>S.bat.find(s=>s.type===SAM&&s.pret<=S.tour&&s.cd<=S.tour&&!allies(s.o,m.o)&&d2(s.c,c)<=(R.sam.rayon+(s.niv-1)*5)**2);
+ const garde=c=>S.bat.find(s=>s.type===SAM&&s.pret<=S.tour&&s.cd<=S.tour&&!allies(s.o,m.o)&&d2(s.c,c)<=portee(s)**2);
  if(m.type!==MIRV){const s=garde(m.c);if(s){s.cd=S.tour+Math.ceil(R.sam.recharge/s.niv);ev('abattu',{p:m.o,to:s.o,c:m.c});return}souffle(m.c,r1,r2,m.o,compte,m.type===ATOME?1:2);ev('boum',{c:m.c,r:r2,p:m.o})}
  else{const q=P[m.to];if(!q||!q.vivant)return;const [a,b,c,d]=q.bb;let k=0,e=0;const sams=S.bat.filter(s=>s.type===SAM&&s.o===m.to&&s.pret<=S.tour);
-  while(k<90&&e++<4000&&q.vivant){const i=(b+de(d-b+1))*W+a+de(c-a+1);if(o[i]!==m.to)continue;k++;const s=sams.find(s=>d2(s.c,i)<=R.sam.rayon**2&&(s.mirv||0)<12*s.niv);if(s){s.mirv=(s.mirv||0)+1;continue}souffle(i,r1,r2,m.o,compte,2);ev('boum',{c:i,r:r2,p:m.o})}
+  while(k<90&&e++<4000&&q.vivant){const i=(b+de(d-b+1))*W+a+de(c-a+1);if(o[i]!==m.to)continue;k++;const s=sams.find(s=>d2(s.c,i)<=portee(s)**2&&(s.mirv||0)<12*s.niv);if(s){s.mirv=(s.mirv||0)+1;continue}souffle(i,r1,r2,m.o,compte,2);ev('boum',{c:i,r:r2,p:m.o})}
   sams.forEach(s=>s.mirv=0)}
- for(const[a,n]of compte){const q=P[a];if(q.vivant)q.tr=Math.floor(q.tr*Math.max(.05,1-1.3*n/avant[a]));for(const x of S.att)if(x.f===a)x.tr=Math.floor(x.tr*Math.max(.1,1-n/avant[a]));
-  if(a!==m.o){q.rel[m.o]=-100;if(allies(a,m.o)&&!equipe&&n>8)trahir(m.o,a)}}}
+ // chaque case touchée tue 5 fois sa part de troupes ; une ogive de MIRV en tue bien plus, tant qu'il en reste plus de 3 % du maximum
+ for(const[a,n]of compte){const q=P[a],M=max(q),x=Math.max(0,1-n/avant[a]),reste=tr=>{if(m.type!==MIRV)return Math.floor(tr*x*x*x*x*x);for(let i=n*R.echelle;i>0&&tr>.03*M;i--)tr-=500*(1-Math.exp(-2*(tr-.03*M)/M));return Math.floor(tr)};
+  if(q.vivant)q.tr=reste(q.tr);for(const l of[S.att,S.bato])for(const e of l)if(e.f===a)e.tr=reste(e.tr);
+  if(a!==m.o){q.rel[m.o]=-100;if(allies(a,m.o)&&!equipe&&n>(m.type===HYDRO?250:37))trahir(m.o,a)}}}
 
 /* --- alliances --- */
 function allier(a,b,force){const fin=S.tour+R.alliance;P[a].ally.set(b,fin);P[b].ally.set(a,fin);P[a].dem.delete(b);P[b].dem.delete(a);P[a].renouv.delete(b);P[b].renouv.delete(a);P[a].rel[b]=Math.min(100,P[a].rel[b]+30);P[b].rel[a]=Math.min(100,P[b].rel[a]+30);
@@ -252,17 +262,37 @@ function encercles(p){if(p.blinde)return;const gr=[];tampon++;
 /* --- commerce, trains, navires --- */
 const routes=new Map();
 function route(a,b){const k=a<b?a*N+b:b*N+a;let r=routes.get(k);if(r===undefined){const A=eau(Math.min(a,b)),B=eau(Math.max(a,b));r=chemin(B,i=>i===A);routes.set(k,r)}return r&&(a<b?r:[...r].reverse())}
+// deux pays font affaire s'ils ne se battent pas et si aucun n'est traître
+const negocie=(a,b)=>!estTraitre(P[a])&&!estTraitre(P[b])&&!S.att.some(x=>x.f===a&&x.to===b||x.f===b&&x.to===a);
+// or d'un trajet : on compte les cases du vrai jeu, deux fois plus petites que les nôtres et sans diagonale
+function fret(ch){const C=R.commerce;let d=0;for(let k=1;k<ch.length;k++){const e=Math.abs(ch[k]-ch[k-1]);d+=e===1||e===W?2:4}return Math.round(C.plein/(1+Math.exp(-.03*(d-C.portee)))+C.case*d)}
+// un cargo toutes les 12 s environ par niveau de port, 8 s pour le premier. Chaque essai raté augmente les chances du suivant
+function chargerCargo(s){const b=elan(P[s.o].nb[PORT]),f=foule(S.com.length,165,25,400,50);for(let k=0;k<s.niv;k++){if(de(Math.max(1,Math.floor(100/(b*b)/((s.rate||0)+1)/f)))===0){s.rate=0;return true}s.rate=(s.rate||0)+1}return false}
+function naviguer(s){const loin=t=>Math.abs(t.c%W-s.c%W)+Math.abs((t.c/W|0)-(s.c/W|0)),amis=new Map(),ok=t=>{let v=amis.get(t.o);if(v===undefined){v=negocie(s.o,t.o);amis.set(t.o,v)}return v};
+ const l=S.bat.filter(t=>t.type===PORT&&t.o!==s.o&&t.pret<=S.tour&&ok(t)).sort((a,b)=>loin(a)-loin(b)||a.id-b.id),pres=Math.min(l.length,Math.max(4,l.length/3));
+ const poids=l.map((t,i)=>t.niv*(1+(loin(t)>=150?(i<pres?1:0)+(allies(s.o,t.o)?1:0):0)));let r=de(poids.reduce((a,b)=>a+b,0)||1);
+ for(let i=0;i<l.length;i++){if(r<poids[i]){const ch=route(s.c,l[i].c);if(ch&&ch.length>2)S.com.push({id:ids++,o:s.o,to:l[i].o,ch,k:0,or:fret(ch)});return}r-=poids[i]}}
+// un train toutes les 11 s pour la première usine, un peu moins vite pour chaque niveau de plus
+function chargerTrain(s){const n=P[s.o].nb[USINE],t=Math.max(1,Math.floor((n+20)*165/21/(foule(S.trains.length*7,560,100,900,150)*elan(n))));for(let k=0;k<s.niv;k++)if(de(t)===0)return true;return false}
+// il va vers une ville ou un port au hasard, en s'arrêtant à toutes les gares sur le chemin
+const rails=new Map(),voie=(a,b)=>{const k=a<b?a*N+b:b*N+a;let r=rails.get(k);if(r===undefined){r=plat(Math.min(a,b),Math.max(a,b));rails.set(k,r)}return r};
+function partir(s){const T=R.train,amis=new Map(),ok=t=>{if(t.o===s.o)return true;let v=amis.get(t.o);if(v===undefined){v=negocie(s.o,t.o);amis.set(t.o,v)}return v};
+ const l=S.bat.filter(t=>(t.type===VILLE||t.type===PORT)&&t.pret<=S.tour&&d2(t.c,s.c)<=T.trajet**2&&ok(t));
+ const buts=l.map(t=>t.c);for(let e=0;e<6&&buts.length;e++){const but=buts.splice(de(buts.length),1)[0],r=[];let c=s.c;
+  while(c!==but){let b=-1,m=T.rails**2+1;const reste=d2(c,but);for(const t of l){const d=d2(t.c,c);if(t.c!==c&&d<m&&d2(t.c,but)<reste&&voie(c,t.c)){m=d;b=t.c}}if(b<0)break;r.push(b);c=b}
+  if(r.length){s.train=S.tour+10;S.trains.push({o:s.o,a:s.c,b:r[0],l:r.slice(1),n:0,t0:S.tour,fin:S.tour+Math.ceil(dist(s.c,r[0]))});return}}}
 function marine(){
  for(const b of S.bato){b.k+=b.retour?-.75:.75;if(b.retour&&b.k<=0){P[b.f].tr+=b.tr;b.fin=1;continue}
   if(b.k>=b.ch.length-1){b.fin=1;const to=o[b.dst];if(!terre[b.dst]){P[b.f].tr+=b.tr;continue} // la plage a été rasée
    if(allies(b.f,to)&&to){P[b.f].tr+=b.tr;continue}prendre(b.dst,b.f);attaquer(b.f,to,b.tr,b.dst)}}
  S.bato=S.bato.filter(b=>!b.fin);
  for(const s of S.bat){if(s.pret>S.tour)continue;
-  if(s.type===PORT&&(S.tour+s.id*7)%Math.ceil((220+S.com.length*4)/s.niv)===0){const c=S.bat.filter(t=>t.type===PORT&&t.o!==s.o&&t.pret<=S.tour&&!estTraitre(P[t.o])&&!estTraitre(P[s.o])&&!S.att.some(a=>(a.f===s.o&&a.to===t.o)||(a.f===t.o&&a.to===s.o)));
-   if(c.length&&S.com.length<90){let t=c[de(c.length)];const am=c.filter(t=>allies(t.o,s.o));if(am.length&&alea()<.5)t=am[de(am.length)];const ch=route(s.c,t.c);if(ch&&ch.length>12)S.com.push({id:ids++,o:s.o,to:t.o,ch,k:0,or:R.commerce.base+ch.length*R.commerce.case+(allies(s.o,t.o)?R.commerce.allie:0)})}}
-  else if(s.type===USINE&&(S.tour+s.id*7)%200===0){let k=0;for(const t of S.bat){if(k>=4*s.niv)break;if(t===s||t.pret>S.tour||t.type>PORT||!(t.o===s.o||allies(t.o,s.o))||d2(t.c,s.c)>3600||!plat(s.c,t.c))continue;k++;const D=Math.round(dist(s.c,t.c)*2.2);S.trains.push({a:s.c,b:t.c,t0:S.tour,fin:S.tour+D,o:s.o,or:t.o===s.o?R.train.moi:R.train.allie})}}}
- for(const t of S.trains)if(S.tour>=t.fin&&P[t.o].vivant)ev('train',{p:t.o,or:gagner(t.o,t.or),c:t.b});S.trains=S.trains.filter(t=>S.tour<t.fin);
- for(const b of S.com){b.k+=1;if(b.k>=b.ch.length-1){b.fin=1;ev('commerce',{p:b.o,to:b.to,or:gagner(b.o,b.or),or2:gagner(b.to,b.or>>1)})}}
+  if(s.type===PORT){if((S.tour+s.id*7)%10===0&&chargerCargo(s))naviguer(s)}else if(s.type===USINE&&S.tour>=(s.train||0)&&chargerTrain(s))partir(s)}
+ for(const t of S.trains){if(S.tour<t.fin)continue;const g=S.bat.find(s=>s.c===t.b&&(s.type===VILLE||s.type===PORT));t.ok=1;if(!g||!P[t.o].vivant)continue;
+  const T=R.train,or=Math.max(T.mini,(g.o===t.o?T.moi:P[t.o].ally.has(g.o)?T.allie:T.autre)-5000*Math.max(0,t.n-9));t.n++;ev('train',{p:t.o,or:gagner(t.o,or),c:t.b});if(g.o!==t.o)ev('train',{p:g.o,or:gagner(g.o,or),c:t.b});
+  if(t.l.length){t.ok=0;t.a=t.b;t.b=t.l.shift();t.t0=S.tour;t.fin=S.tour+Math.ceil(dist(t.a,t.b))}}
+ S.trains=S.trains.filter(t=>!t.ok);
+ for(const b of S.com){b.k+=1;if(b.k>=b.ch.length-1){b.fin=1;ev('commerce',{p:b.o,to:b.to,or:gagner(b.o,b.or),or2:gagner(b.to,b.or)})}}
  for(const n of S.nav){
   if(n.ch){n.k+=.6;if(n.k>=n.ch.length-1){n.c=n.ch[n.ch.length-1];n.ch=null}else n.c=n.ch[n.k|0]}
   else if((S.tour+n.id)%25===0){const c=n.ronde+de(31)-15+(de(31)-15)*W;if(c>=0&&c<N&&mer[c]&&Math.abs(c%W-n.ronde%W)<20){const ch=chemin(c,i=>i===n.c,6000);if(ch){n.ch=ch;n.k=0}}}
@@ -322,7 +352,7 @@ function raser(){for(const z of S.lasers){const y1=Math.min(H,Math.ceil(H*++z.t/
    if(batA.has(i))detruire(batA.get(i));if(S.radio[i]){S.radio[i]=0;S.nRadio--}if(S.roc[i]){S.roc[i]=0;S.nRoc--}S.mele[i]=0;
    if(terre[i]){terre[i]=0;S.nTerre--;S.vide--}mer[i]=1;cote[i]=0;S.sale.push(i);v4(i,n=>{if(terre[n])cote[n]=1})}
   cause='';tueur=0;for(const q of vus)if(P[q].vivant)P[q].rel[z.p]=-100;if(z.l>=H){z.fin=1;ev('rase',{p:z.p,x:z.x})}}
- S.lasers=S.lasers.filter(z=>!z.fin);routes.clear()} // la mer a changé : les routes des cargos aussi
+ S.lasers=S.lasers.filter(z=>!z.fin);routes.clear();rails.clear()} // la mer a changé : les routes des cargos aussi
 // une action : gratuite et sans attente tant qu'il en reste au fantôme
 const servir=p=>{if(p.libre>0)p.libre--;else p.action=S.tour+(p.testeur?0:attente(p))};
 // deuxième dimension : un autre vrai joueur, présent, qui n'y est pas déjà
@@ -440,6 +470,6 @@ function hanter(){const v=S.songe,q=P[v],t=S.tour-S.songeT,k=Math.min(1,t/R.dime
  const retard=q.n>S.mini*1.15+20;if(retard&&t>=10&&t%10<5&&S.hantent.length<R.dimension.renforts){const p=voisins(v)[0];if(p){S.hantent.push(p.id);hante(p,force(p,q));return}}
  for(const i of S.hantent){const p=P[i];if(p.vivant&&touche(i,v)&&(retard||!S.att.some(a=>a.f===i&&a.to===v&&!a.fin)))hante(p,force(p,q))}}
 S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8^S.nRadio<<4^Math.imul(S.roi*7919+S.roiT+S.chutes,31)^Math.imul(S.nTerre,40503);if(S.temp)h=Math.imul(h^S.temp.x,16777619)^S.temp.y;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.poison,p.mine,p.multi,p.hate,p.double,p.geante,p.jeux,p.libre,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
-return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,envoyable,empoisonnable,echangeable,peutRevenir,estRoi,regne,traces,quota,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>Math.max(1,S.nTerre-S.nRadio)})}
+return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,envoyable,empoisonnable,echangeable,peutRevenir,estRoi,regne,traces,quota,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,fret,portee,total:()=>Math.max(1,S.nTerre-S.nRadio)})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
 if(typeof module!=='undefined')module.exports=Moteur;

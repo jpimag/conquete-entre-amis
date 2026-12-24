@@ -109,7 +109,7 @@ function image(){
  for(const s of S.bat){const x=ex(s.c),y=ey(s.c);if(!vu(x,y))continue;const n=BAT[s.type].id;if(z<1.300&&s.o!==moi){continue}const r=borne(z*2.200,7,17),pr=s.pret>S.tour;c.globalAlpha=pr?.55:1;c.fillStyle=s.o===moi?'#fff':'#17202ecc';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle=coul(S.P[s.o]);c.beginPath();c.arc(x,y,r-1.800,0,7);c.fill();pic(c,n,x,y,r*1.250,'#17202e');c.globalAlpha=1;
   if(pr){c.strokeStyle='#ffd23f';c.lineWidth=3;c.beginPath();c.arc(x,y,r+3,-1.570,-1.570+6.283*(1-(s.pret-S.tour)/BAT[s.type].temps));c.stroke()}
   if(s.niv>1&&r>8){c.font='700 13px Overpass,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#17202e';c.fillStyle='#fff';c.strokeText(s.niv,x+r,y-r+6);c.fillText(s.niv,x+r,y-r+6)}
-  if((pose===FORT&&s.type===FORT||pose===SAM&&s.type===SAM)&&s.o===moi||pose>=ATOME&&s.type===SAM&&!S.allies(s.o,moi)){c.strokeStyle='#17202e88';c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.arc(x,y,(s.type===FORT?R.fort.rayon:R.sam.rayon+(s.niv-1)*5)*z,0,7);c.stroke();c.setLineDash([])}}
+  if((pose===FORT&&s.type===FORT||pose===SAM&&s.type===SAM)&&s.o===moi||pose>=ATOME&&s.type===SAM&&!S.allies(s.o,moi)){c.strokeStyle='#17202e88';c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.arc(x,y,(s.type===FORT?R.fort.rayon:S.portee(s))*z,0,7);c.stroke();c.setLineDash([])}}
  const chiffre=tornade(z,now,f);aspirer(z);
  // noms
  let roi=0;for(let i=1;i<S.P.length;i++)if(S.P[i].vivant&&S.P[i].n>(roi?S.P[roi].n:0))roi=i;c.textAlign='center';c.lineJoin='round';
@@ -387,7 +387,7 @@ $('reprendre').onclick=()=>{const e=Net.lire();if(e){err();Net.reprendre(e)}};
 const regler=()=>{Net.cfg={niveau:+$('niveau').value,tribus:+$('tribus').value,nations:+$('nations').value,equipe:Net.net?+$('mode').value:0};if(!Net.cfg.nations&&!Net.cfg.tribus)Net.cfg.tribus=50;Net.publier();ecrans()};for(const i of['niveau','nations','tribus','mode'])$(i).onchange=regler;
 $('lancer').onclick=()=>{regler();Net.lancer();tout()};$('copier').onclick=async()=>{const u=location.href.split('#')[0]+'#'+Net.code;try{await navigator.clipboard.writeText(u);$('copier').textContent='Lien copié'}catch{$('copier').textContent=u}setTimeout(()=>$('copier').textContent='Copier le lien d\'invitation',4000)};$('encore').onclick=()=>Net.salon();$('regarder').onclick=()=>{vuFin=true;ecrans()};$('retour').onclick=$('sortir').onclick=()=>Net.sortir();
 let surQ=0;$('quitter').onclick=()=>{if(Date.now()-surQ<3000){$('quitter').textContent='Quitter';surQ=0;Net.sortir()}else{surQ=Date.now();$('quitter').textContent='Sûr ?';setTimeout(()=>$('quitter').textContent='Quitter',3000)}};
-$('or').onclick=()=>{const p=S&&moi&&S.P[moi];if(p)dire(`Or par seconde : base ${nb(orNet(p,R.or*10))}, terres ${nb(orNet(p,R.orTerres*10*Math.sqrt(p.n)))}, villes ${nb(orNet(p,p.nb[VILLE]*R.orVille*10))}, commerce et trains ${nb(p.moy)}${p.double?' (×2 acheté)':''}${p.nb[AUTEL]?` (−${R.autelOr} % avec l'autel maudit)`:''}`,5000)};$('vit').onclick=()=>Net.vitesse=Net.vitesse%3+1;$('pause').onclick=()=>Net.pause=!Net.pause;$('moi').onclick=centrer;$('pct').oninput=()=>tHud=0;
+$('or').onclick=()=>{const p=S&&moi&&S.P[moi];if(p)dire(`Or par seconde : base ${nb(orNet(p,R.or*10))}, commerce et trains ${nb(p.moy)}${p.double?' (×2 acheté)':''}${p.nb[AUTEL]?` (−${R.autelOr} % avec l'autel maudit)`:''}`,5000)};$('vit').onclick=()=>Net.vitesse=Net.vitesse%3+1;$('pause').onclick=()=>Net.pause=!Net.pause;$('moi').onclick=centrer;$('pct').oninput=()=>tHud=0;
 
 /* --- téléphone --- */
 // ce que j'ai en main ; « ' ' » : l'autel maudit a déjà son propre panneau

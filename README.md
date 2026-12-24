@@ -21,6 +21,7 @@ Jeu de conquête en temps réel sur une carte de l'Europe, seul contre des bots 
 
 ## Tester
 `node tests/test-equilibre.js 1 5 9000` fait jouer les bots entre eux.
+`node tests/test-openfront.js` vérifie que les prix, l'or, les cargos, les trains et les bombes suivent OpenFront.
 
 ## Crédits
 Règles inspirées d'OpenFront, code écrit pour ce projet. Carte : Natural Earth (domaine public) et Terrain Tiles. Liaison : PeerJS (licence MIT). Police du tchat : dérivée de Monocraft (licence OFL).
