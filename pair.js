@@ -5,7 +5,7 @@ const Pair=(()=>{
 const PREFIXE='conquete-entre-amis-',moi=Math.random().toString(36).slice(2,14),salons=new Set();
 const charger=()=>window.Peer?Promise.resolve():new Promise((ok,non)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=ok;s.onerror=()=>non(new Error('PeerJS absent'));document.head.append(s)});
 function salon(nom){
- let mien={},sale=false,fini=false,peer=null,relais=false,lien=null,ok=false,essai=0,vuR=0,envoi=0;const autres=new Map(),liens=new Map(),id=PREFIXE+nom;
+ let mien={},sale=false,fini=false,peer=null,relais=false,lien=null,ok=false,essai=0,vuR=0,envoi=0,tTic=0;const autres=new Map(),liens=new Map(),id=PREFIXE+nom;
  const envoyer=(c,m)=>{try{if(c&&c.open)c.send(m)}catch{}},tous=(m,sauf)=>{for(const c of liens.keys())if(c!==sauf)envoyer(c,m)};
  const fermer=()=>{ok=false;relais=false;lien=null;liens.clear();const p=peer;peer=null;if(p)try{p.destroy()}catch{}};
  const recommencer=n=>{if(fini||n!==essai)return;fermer();autres.clear();const k=++essai;setTimeout(()=>{if(!fini&&k===essai)rejoindre()},400+Math.random()*900)};
@@ -24,7 +24,8 @@ function salon(nom){
  const S={name:nom,presence(o){const m={...mien};for(const k in o)o[k]===null?delete m[k]:m[k]=o[k];mien=JSON.parse(JSON.stringify(m));sale=true;return Promise.resolve()},
   peers:()=>[{peer:moi,sameTab:true,isMe:true,presence:mien},...[...autres].map(([peer,presence])=>({peer,sameTab:false,isMe:false,presence}))],connected:()=>ok,
   leave(){fini=true;essai++;salons.delete(S);if(lien)try{lien.close()}catch{}fermer();return Promise.resolve()},
-  tic(){const t=Date.now();if(ok&&(sale||t-envoi>1000)){sale=false;envoi=t;const m={i:moi,p:mien};relais?tous(m):envoyer(lien,m)}
+  tic(){const t=Date.now(),dort=tTic&&t-tTic>9000;tTic=t;if(dort&&!fini)return recommencer(essai); // page endormie (téléphone en veille) : les autres nous ont oublié, même si on était le relais
+   if(ok&&(sale||t-envoi>1000)){sale=false;envoi=t;const m={i:moi,p:mien};relais?tous(m):envoyer(lien,m)}
    if(ok&&!relais&&t-vuR>5000)recommencer(essai);if(relais)for(const[c,l]of[...liens])if(t-l.t>12000){perdre(c);try{c.close()}catch{}}}};
  addEventListener('pagehide',()=>{if(relais)tous({z:1});if(lien)try{lien.close()}catch{}});
  salons.add(S);rejoindre();return S}
