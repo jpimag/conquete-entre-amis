@@ -1,0 +1,27 @@
+// Outils du panneau testeur (ordre 23)
+
+export const OUTIL = {
+  TERRES: 1,
+  TROUPES: 2,
+  OR: 3,
+  MINERAIS: 4,
+  MAGIE: 5,
+  MINE: 6,
+  BOOST: 7,
+  INVINCIBLE: 8,
+  CHANTIERS: 9,
+  ALLIER: 10,
+  ATTAQUER: 11,
+  ECHANGER: 12,
+  TUER: 13,
+  PEINDRE: 14,
+  BOMBE: 15,
+  TEMPETE: 16,
+  FORCE: 17,
+  IMMOBILE: 18,
+  GEANTE: 19,
+  CHRONO: 20,
+  REGNE: 21,
+  GELER: 22,
+  NETTOYER: 23,
+};

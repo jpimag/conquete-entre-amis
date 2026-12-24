@@ -1,7 +1,6 @@
 node_modules/
-peerjs.min.js
-carte.js
-tests/
-outils/
-*.md
+/peerjs.min.js
+/src/donnees/carte-europe.js
+/outils/
 package-lock.json
+/tests/captures/

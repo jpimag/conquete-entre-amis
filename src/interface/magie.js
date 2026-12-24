@@ -1,0 +1,330 @@
+// Étage magie, autel maudit, changement de pays et sorts à viser
+import { SORTS, R } from '../regles/index.js';
+import { Net } from '../reseau/net.js';
+import { Testeur } from './panneau-testeur.js';
+import { Telephone } from './telephone.js';
+import { etat } from './etat.js';
+import { $, el, set } from './dom.js';
+import { W } from './camera.js';
+import { tr } from './format.js';
+import { svg } from './icones.js';
+import { S, moi } from './terrain.js';
+import { poser } from './construction.js';
+import { dire } from './messages.js';
+import { dessin, choisir } from './ressources.js';
+import { viser } from './actions.js';
+import { boite } from './tchat.js';
+import { peut } from './commandes.js';
+
+/* --- étage magie --- */
+const sorts = Array.from({ length: 10 }, (_, i) => {
+  const s = SORTS[i];
+  if (!s) {
+    $('magies').append(el('i'));
+    return;
+  }
+  const e = el('button');
+  const t = el('b');
+  const p = el('small');
+  const h = el('span');
+  e.type = 'button';
+  h.append(svg(s.icone), t);
+  e.t = t;
+  e.p = el('span');
+  p.append(dessin(s.res === 1 ? 'diamant' : 'magie'), e.p);
+  e.append(h, el('small', 'nom', s.nom), p);
+  e.onclick = () => {
+    if (!peut()) {
+      return;
+    }
+    const m = S.P[moi];
+    const c = s.prix(m);
+    if (s.bat && m.nb[s.bat]) {
+      return S.autel(moi) ? maudire(vise < 0) : dire('Autel maudit encore en construction');
+    }
+    if (c === undefined) {
+      return dire(`${s.nom} : déjà au maximum`);
+    }
+    if (m.res[s.res ?? 4] < c) {
+      return dire(manque(s, m));
+    }
+    if (s.pays || s.laser) {
+      return jeter(i);
+    }
+    if (s.cible) {
+      return viser(true, s.cible, (q) => {
+        if ((q.dimFin || 0) > S.tour) {
+          return dire(`${q.nom} y est déjà`);
+        }
+        Net.ordre(16, i, q.id);
+      });
+    }
+    if (s.bat) {
+      return poser(etat.pose === s.bat ? -1 : s.bat);
+    }
+    Net.ordre(16, i);
+  };
+  $('magies').append(e);
+  return e;
+});
+export function boutique(p) {
+  sorts.forEach((e, i) => {
+    if (!e) {
+      return;
+    }
+    const s = SORTS[i];
+    const c = s.prix(p);
+    set(e.t, s.texte(p));
+    const pose_ = s.bat && p.nb[s.bat];
+    const pret = pose_ && S.autel(moi);
+    set(e.p, pose_ ? (pret ? 'Viser' : '5 s') : c === undefined ? s.fini || 'Max' : c);
+    e.classList.toggle('pose', !!pose_);
+    e.classList.toggle('pris', (!!s.bat && (etat.pose === s.bat || vise >= 0)) || lance === i);
+    e.title = s.info(p);
+    e.setAttribute(
+      'aria-label',
+      `${s.nom} ${s.texte(p)}, ${c === undefined ? 'maximum atteint' : c + (s.res === 1 ? ' diamants' : ' de magie')}`,
+    );
+    e.classList.toggle('cher', pose_ ? !pret : c === undefined || p.res[s.res ?? 4] < c);
+  });
+  malediction(p);
+}
+/* --- effets en cours, en bas à droite --- */
+export const malusT = el('b');
+{
+  const t = el('span');
+  t.append(malusT, el('small', '', 'La tempête est sur ton pays'));
+  $('effetT').append(svg('tempete'), t);
+}
+{
+  const t = el('span');
+  t.append(
+    el('b', '', `−${R.autelOr} % d'or gagné`),
+    el('small', '', 'Effet de ton autel maudit, mine comprise'),
+  );
+  const b = el('button', '', 'Détruire');
+  b.type = 'button';
+  b.title = 'Détruit ton autel maudit : tu retrouves tout ton or, la magie dépensée est perdue';
+  let sur = 0;
+  let h;
+  const fin = () => {
+    sur = 0;
+    b.textContent = 'Détruire';
+    b.classList.remove('sur');
+  };
+  b.onclick = () => {
+    if (!peut()) {
+      return;
+    }
+    clearTimeout(h);
+    if (sur) {
+      fin();
+      Net.ordre(18);
+    } else {
+      sur = 1;
+      b.textContent = 'Sûr ?';
+      b.classList.add('sur');
+      h = setTimeout(fin, 3000);
+    }
+  };
+  $('effets').append(svg('autel'), t, b);
+}
+/* --- autel maudit : on choisit un pays, puis on dépense autant de magie qu'on veut --- */
+export let vise = -1; // -1 fermé, 0 choix du pays, sinon numéro du pays
+const paliers = [1, 5, 10, 0].map((n) => {
+  const b = el('button');
+  b.type = 'button';
+  b.t = el('span');
+  b.p = el('small');
+  b.append(b.t, dessin('magie'), b.p);
+  b.onclick = () => {
+    if (!peut() || vise < 1) {
+      return;
+    }
+    const m = S.P[moi].res[4];
+    const k = n || m;
+    if (!k || m < k) {
+      return dire('Pas assez de magie');
+    }
+    Net.ordre(17, vise, k);
+  };
+  return b;
+});
+const mTitre = el('b');
+const mFin = el('button', '', 'Fermer');
+mFin.type = 'button';
+mFin.onclick = () => maudire(false);
+{
+  const r = el('div');
+  r.append(...paliers, mFin);
+  $('maudit').append(mTitre, r);
+}
+/* --- changer de pays : on clique sur un adversaire et l'échange se fait aussitôt --- */
+export let troque = false;
+/* --- sorts qui se visent sur la carte : poison (un pays) et laser (une bande) --- */
+export let lance = -1;
+export let bandeX = -1; // sort en main, et bande déjà choisie sur téléphone
+function jeter(k) {
+  const v = lance !== k;
+  Testeur.arreter();
+  poser(-1);
+  if (etat.enduit >= 0) {
+    choisir(-1);
+  }
+  maudire(false);
+  etat.sel = 0;
+  if (v) {
+    lance = k;
+    dire(
+      SORTS[k].laser ? 'Rayon laser : clique là où il doit passer' : 'Empoisonner : clique sur un pays',
+      4000,
+    );
+  }
+}
+export function viserSort(i) {
+  const k = lance;
+  const s = SORTS[k];
+  const p = S.P[moi];
+  const r = s.res ?? 4;
+  if (p.res[r] < s.prix(p)) {
+    maudire(false);
+    return dire(manque(s, p));
+  }
+  if (s.laser) {
+    const X = i % W;
+    if ((Telephone.actif && Math.abs(X - bandeX) > R.laser.largeur / 2) || (Telephone.actif && bandeX < 0)) {
+      bandeX = X;
+      return dire('Touche encore la bande rouge pour tirer', 4000);
+    }
+    Net.ordre(16, k, bandeX >= 0 ? bandeX : X);
+    dire('Feu !', 1500);
+    return maudire(false);
+  }
+  const to = S.o[i];
+  if (!to) {
+    return dire('Clique sur un pays');
+  }
+  if (to === moi) {
+    return dire('Tu ne peux pas empoisonner ton propre pays');
+  }
+  if (S.allies(moi, to)) {
+    return dire(`${S.P[to].nom} est ton allié`);
+  }
+  if (!S.empoisonnable(moi, to)) {
+    return dire(`${S.P[to].nom} est déjà empoisonné`);
+  }
+  Net.ordre(16, k, to);
+  maudire(false);
+}
+function manque(s, p) {
+  return s.res === 1
+    ? `Il te faut ${s.prix(p)} diamants, tu en as ${p.res[1]}`
+    : `Il te faut ${s.prix(p)} de magie, tu en as ${p.res[4]}`;
+}
+export function troquer(v) {
+  if (v) {
+    Testeur.arreter();
+    poser(-1);
+    if (etat.enduit >= 0) {
+      choisir(-1);
+    }
+    maudire(false);
+    etat.sel = 0;
+    troque = true;
+    dire('Changer de pays : clique sur le pays que tu veux', 4000);
+  } else {
+    troque = false;
+  }
+  etat.tHud = 0;
+}
+export function proposer(to) {
+  if (!to) {
+    return dire('Clique sur un pays');
+  }
+  if (to === moi) {
+    return dire("C'est déjà ton pays");
+  }
+  if (S.allies(moi, to)) {
+    return dire(`${S.P[to].nom} est ton allié`);
+  }
+  troquer(false);
+  const p = S.P[moi];
+  if (!S.echangeable(moi, to)) {
+    return dire('Échange impossible');
+  }
+  if (p.or < R.echange) {
+    return dire("Pas assez d'or");
+  }
+  if (S.tour < p.action) {
+    return dire('Attends la fin du temps de recharge');
+  }
+  Net.ordre(19, to);
+}
+export function maudire(v) {
+  lance = bandeX = -1;
+  troque = false;
+  if (v) {
+    Testeur.arreter();
+    poser(-1);
+    if (etat.enduit >= 0) {
+      choisir(-1);
+    }
+    etat.sel = 0;
+    vise = 0;
+    dire('Autel maudit : clique sur un pays', 3200);
+  } else {
+    vise = -1;
+  }
+  $('maudit').hidden = vise < 0;
+  boite.classList.toggle('monte', vise >= 0);
+  etat.tHud = 0;
+}
+export function cibler(to) {
+  if (!to) {
+    return dire('Clique sur un pays');
+  }
+  if (to === moi) {
+    return dire('Tu ne peux pas maudire ton propre pays');
+  }
+  if (S.allies(moi, to)) {
+    return dire(`${S.P[to].nom} est ton allié`);
+  }
+  vise = to;
+  etat.tHud = 0;
+}
+function malediction(p) {
+  if (vise < 0) {
+    return;
+  }
+  if (!S.autel(moi)) {
+    return maudire(false);
+  }
+  if (vise && !S.maudissable(moi, vise)) {
+    vise = 0;
+  }
+  const q = S.P[vise];
+  const K = R.malediction;
+  const m = p.res[4];
+  const reste = q ? S.quota(q) : 0;
+  const tout = Math.min(m, Math.ceil(reste / K));
+  const mini = q ? Math.ceil(((q.cap || S.max(q)) * R.mauditMin) / 100) : 0;
+  $('maudit').hidden = false;
+  set(
+    mTitre,
+    q
+      ? reste
+        ? `Maudire ${q.nom} : ${tr(q.tr)} troupes, minimum ${tr(mini)}`
+        : `${q.nom} est déjà au minimum : ${R.mauditMin} % de son maximum (${tr(mini)})`
+      : 'Clique sur le pays à maudire',
+  );
+  paliers.forEach((b, i) => {
+    const n = [1, 5, 10, tout][i];
+    set(
+      b.t,
+      `${i === 3 ? 'Tout ' : ''}−${tr(i === 3 ? Math.min(n * K, reste) : n * K).replace(/,0+(?=\D)/, '')}`,
+    );
+    set(b.p, n);
+    b.setAttribute('aria-label', `Tuer ${tr(n * K)} troupes pour ${n} de magie`);
+    b.disabled = !q || !n || n > tout;
+  });
+}

@@ -1,9 +1,0 @@
-// Mini-jeux : +0,2 de résistance par jeu fini, délai minimal, vraie différence au combat, même résultat chez tout le monde
-const z=require('zlib');globalThis.MAPGEO=require('../carte.js');const G=require('../regles.js'),M=require('../moteur.js');M.charger(z.inflateRawSync(Buffer.from(MAPGEO.data,'base64')),MAPGEO.W,MAPGEO.H);
-const verif=(n,ok,d='')=>{console.log(ok?'ok   ':'RATÉ ',n,d);if(!ok)process.exitCode=1},HU=332*1000+378;
-const creer=()=>{const S=M.creer({graine:5,niveau:1,tribus:100,joueurs:[{nom:'A',cle:'a'}]});S.seq=1;S.go=(n=1)=>{for(let i=0;i<n;i++){S.ev=[];S.pas([])}};S.ordre=(...o)=>{S.ev=[];S.pas([[S.tour+1,1,++S.seq,...o,0,0,0].slice(0,7)]);return S.ev};S.ordre(0,HU);while(S.phase!==1)S.go();return S};
-{const S=creer(),p=S.P[1];verif('×1,0 au début',p.jeux===0);const ev=S.ordre(21);verif('un jeu fini : +1, annoncé',p.jeux===1&&ev.some(e=>e.t==='jeu'&&e.p===1));S.ordre(21);verif('pas deux dans les 6 s',p.jeux===1);S.go(60);S.ordre(21);verif('le suivant compte',p.jeux===2);
- const S2=creer(),q=S2.P[1];S2.ordre(21);S2.ordre(21);S2.go(60);S2.ordre(21);verif('identique chez tout le monde',S.empreinte()===S2.empreinte());const e=S.empreinte();p.jeux++;verif('compté dans l\'empreinte',S.empreinte()!==e);p.jeux--}
-// même attaque, même défenseur : ce que coûte chaque case à l'attaquant
-{const prises=k=>{const S=creer();S.go(600);const V=S.P.filter(p=>p&&p.vivant&&p.sorte===1);let A,d;for(const a of V)for(const b of V)if(!d&&a!==b&&b.n>600&&S.touche(a.id,b.id)){A=a;d=b.id}const D=S.P[d],n0=D.n;S.temp.v=0;D.jeux=k;S.att.length=0;A.ally.delete(d);D.ally.delete(A.id);A.tr=2e6;D.tr=2e5;S.essaiAttaque(A.id,d,1.5e5);const a=S.att.at(-1);let t=0;while(a&&!a.fin&&t++<400){D.tr=2e5;S.avance(a)}return n0-D.n},x=[0,1,5,10].map(prises);
- verif('plus on joue, moins on perd de terres',x.every((v,i)=>!i||v<x[i-1])&&x[3]>0,'×1,0 ×1,2 ×2,0 ×3,0 : '+x.join(', ')+' cases perdues')}

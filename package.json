@@ -3,12 +3,19 @@
   "private": true,
   "description": "OPEN ~what? : jeu de conquête multijoueur entre amis, dans le navigateur",
   "scripts": {
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "lint": "eslint . && prettier --check .",
+    "test": "node tests/lancer.js moteur",
+    "test:navigateur": "node tests/lancer.js navigateur",
+    "start": "node outils/servir.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
+    "peer": "^1.0.2",
+    "playwright": "^1.63.0",
     "prettier": "^3.10.3"
-  }
+  },
+  "type": "module"
 }
