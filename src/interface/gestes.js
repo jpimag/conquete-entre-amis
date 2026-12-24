@@ -1,7 +1,7 @@
 // Souris, doigts et clavier
 import { Testeur } from './panneaux/testeur.js';
 import { Net } from '../reseau/net.js';
-import { Pub } from './panneaux/pub.js';
+import { Pub } from './panneaux/reclame.js';
 import { etat } from './etat.js';
 import { $ } from './dom.js';
 import { borne } from '../commun/nombres.js';

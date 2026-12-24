@@ -404,9 +404,72 @@ Net.salon = () => {
   publier();
   Net.change();
 };
+// Ajoute au journal des ordres ceux que l'hôte publie : w = [numéro du premier, ordre, ordre, …]
+function integrer(w) {
+  if (!Array.isArray(w) || !entierEntre(w[0], 0, 1e6)) {
+    return;
+  }
+  for (let k = 1; k < w.length; k++) {
+    const i = w[0] + k - 1;
+    const e = w[k];
+    if (!Array.isArray(e) || e.length !== 7 || !e.every(Number.isInteger)) {
+      return;
+    }
+    if (i === Net.log.length) {
+      Net.log.push(e);
+    } else if (i < Net.log.length && Net.log[i].join() !== e.join()) {
+      // l'hôte a raison : on repart de cet ordre
+      Net.log.length = i;
+      Net.log.push(e);
+      if (Net.lu > i) {
+        refaire();
+      }
+    }
+  }
+}
+// Oublie mes ordres que l'hôte a bien reçus
+function acquitter() {
+  const recu = Net.log.reduceRight((m, e) => m || (e[1] === Net.siege && e[2] ? e[2] : 0), 0);
+  if (Net.attente.length && Net.attente[0][0] <= recu) {
+    Net.attente = Net.attente.filter((o) => o[0] > recu);
+    dire({ o: Net.attente });
+  }
+  if (Net.seq < recu) {
+    Net.seq = recu;
+  }
+}
+// L'hôte est au salon : j'y retourne
+function suivreSalon() {
+  if (Net.mode !== 'salon' || Net.partie) {
+    Net.partie = null;
+    Net.log = [];
+    Net.mode = 'salon';
+  }
+  Net.change();
+}
+function rejoindrePartie(s) {
+  const suite = Net.graine === s.g && Net.log.length;
+  Net.graine = s.g;
+  Net.J = s.J.map((j) => [String(j[0]).slice(0, 12), String(j[1]).slice(0, 14), j[2] ? 1 : 0]);
+  if (!suite) {
+    Net.log = [];
+    Net.attente = [];
+  }
+  Net.creerPartie();
+  Net.mode = 'jeu';
+  Net.change();
+}
+const partieValide = (s) =>
+  Array.isArray(s.J) &&
+  s.J.length > 0 &&
+  s.J.length <= REGLES.maxHumains &&
+  entierEntre(s.t, 0, 1e7) &&
+  entierEntre(s.n, 0, 1e6);
+
+// Un joueur suit l'hôte. s : ce que l'hôte publie (voir publier). Tout est vérifié, un message peut être faux
 function suivre(s) {
-  // un joueur suit l'hôte
   if (s.e !== Net.epoque) {
+    // nouvel hôte : je jette les ordres qu'il n'a pas
     Net.epoque = s.e;
     if (Net.log.length > s.n) {
       Net.log.length = Math.max(0, s.n | 0);
@@ -415,74 +478,24 @@ function suivre(s) {
       }
     }
   }
-  const c = cfgL(s.c);
-  if (c) {
-    Net.cfg = c;
-  }
+  Net.cfg = cfgL(s.c) || Net.cfg;
   if (!Number.isInteger(s.g)) {
-    if (Net.mode !== 'salon' || Net.partie) {
-      Net.partie = null;
-      Net.log = [];
-      Net.mode = 'salon';
-    }
-    Net.change();
+    suivreSalon();
     return;
   }
-  if (
-    !Array.isArray(s.J) ||
-    !s.J.length ||
-    s.J.length > REGLES.maxHumains ||
-    !entierEntre(s.t, 0, 1e7) ||
-    !entierEntre(s.n, 0, 1e6)
-  ) {
+  if (!partieValide(s)) {
     return;
   }
   if (!Net.partie || Net.graine !== s.g) {
-    const suite = Net.graine === s.g && Net.log.length;
-    Net.graine = s.g;
-    Net.J = s.J.map((j) => [String(j[0]).slice(0, 12), String(j[1]).slice(0, 14), j[2] ? 1 : 0]);
-    if (!suite) {
-      Net.log = [];
-      Net.attente = [];
-    }
-    Net.creerPartie();
-    Net.mode = 'jeu';
-    Net.change();
+    rejoindrePartie(s);
   }
-  for (const w of [s.r, s.w]) {
-    if (!Array.isArray(w) || !entierEntre(w[0], 0, 1e6)) {
-      continue;
-    }
-    for (let k = 1; k < w.length; k++) {
-      const i = w[0] + k - 1;
-      const e = w[k];
-      if (!Array.isArray(e) || e.length !== 7 || !e.every(Number.isInteger)) {
-        break;
-      }
-      if (i < Net.log.length) {
-        if (Net.log[i].join() !== e.join()) {
-          Net.log.length = i;
-          Net.log.push(e);
-          if (Net.lu > i) {
-            refaire();
-          }
-        }
-      } else if (i === Net.log.length) {
-        Net.log.push(e);
-      }
-    }
-  }
+  integrer(s.r);
+  integrer(s.w);
   if (Net.log.length >= s.n) {
     Net.cible = s.t;
   }
-  const mx = Net.log.reduceRight((m, e) => m || (e[1] === Net.siege && e[2] ? e[2] : 0), 0);
-  if (Net.attente.length && Net.attente[0][0] <= mx) {
-    Net.attente = Net.attente.filter((o) => o[0] > mx);
-    dire({ o: Net.attente });
-  }
-  if (Net.seq < mx) {
-    Net.seq = mx;
-  }
+  acquitter();
+  // empreintes différentes au même tour : ma partie a dérapé, je la recalcule
   if (Array.isArray(s.h) && emp.has(s.h[0]) && emp.get(s.h[0]) !== s.h[1] && refait < 4) {
     refaire();
   }

@@ -1,6 +1,6 @@
 // Accueil, salon et fin de partie
 import { Net } from '../../reseau/net.js';
-import { Aspirateur } from './screamer.js';
+import { Aspirateur } from './aspirateur.js';
 import { MiniJeux } from './mini-jeux.js';
 import { REGLES, NIVEAU, orNet, AUTEL } from '../../regles/index.js';
 import { Telephone } from '../telephone.js';

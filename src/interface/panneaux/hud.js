@@ -1,7 +1,7 @@
 // Bandeaux et compteurs, mis à jour plusieurs fois par seconde
 import { Net } from '../../reseau/net.js';
 import { Telephone } from '../telephone.js';
-import { Pub } from './pub.js';
+import { Pub } from './reclame.js';
 import { Testeur } from './testeur.js';
 import { MiniJeux } from './mini-jeux.js';
 import { AUTEL, REGLES, BATIMENTS, NAVIRE, ORDRE, MAGIE } from '../../regles/index.js';

@@ -1,8 +1,8 @@
-// ===== PANNEAU TESTEUR ===== visible seulement en mode testeur (Alt+585 dans le salon). Chaque bouton envoie l'ordre 23 : [outil, pays ou case, valeur]
+// ===== PANNEAU TESTEUR ===== visible seulement en mode testeur (Alt+585 dans le salon). Chaque bouton envoie ORDRE.TESTER : [outil, pays ou case, valeur]
 // Les outils eux-mêmes sont dans moteur/testeur.js, leurs numéros dans regles/testeur.js (OUTIL).
 import { el } from '../dom.js';
 import { ATOME, HYDRO, MIRV, OUTIL, ORDRE } from '../../regles/index.js';
-import { Pub } from './pub.js';
+import { Pub } from './reclame.js';
 const T = [2, 8, 20];
 const BOMBES = { atome: ATOME, hydro: HYDRO, mirv: MIRV };
 let J = null;
@@ -70,42 +70,20 @@ function choisir(m) {
     );
   }
 }
+// Les boutons du panneau, section par section. val : l'outil agit sur le pays visé
 function val(o, z) {
   return () => ordre(o, cible(), z);
 }
-function construire() {
-  liste = el('select');
-  liste.setAttribute('aria-label', 'Pays visé');
-  liste.onchange = () => {
-    vise = +liste.value === moi() ? 0 : +liste.value;
-  };
-  const tete = el('header');
-  const plier = bouton('Fermer', () => montrer(false));
-  tete.append(el('b', '', 'Mode testeur'), plier);
-  const qui = el('div', 'tq');
-  qui.append(liste, surCarte('viser', 'Viser', 'Choisir le pays en cliquant dessus'));
-  boite.append(
-    tete,
-    ligne(
-      'Pub',
-      bouton('Lancer la pub', () => Pub.lancer(J.dire), 'Seulement sur ton écran'),
-    ),
-    el('h4', '', 'Pays visé'),
-    qui,
-    ligne(
-      'Terres',
-      ...[1, 10, 40, 69, 75].map((z) =>
-        bouton(
-          z + ' %',
-          val(OUTIL.TERRES, z),
-          z === 75
-            ? 'Assez pour devenir Roi'
-            : z === 69
-              ? 'Juste sous la couronne'
-              : 'Donne cette part de la carte au pays visé',
-        ),
-      ),
-    ),
+const pourCent = (z) =>
+  ({ 75: 'Assez pour devenir Roi', 69: 'Juste sous la couronne' })[z] ||
+  'Donne cette part de la carte au pays visé';
+const viseA = (f) => () => {
+  const p = partie().pays[cible()];
+  return !!p && f(p);
+};
+function sectionPays() {
+  return [
+    ligne('Terres', ...[1, 10, 40, 69, 75].map((z) => bouton(z + ' %', val(OUTIL.TERRES, z), pourCent(z)))),
     ligne('Troupes', bouton('Vider', val(OUTIL.TROUPES, 0)), bouton('Remplir', val(OUTIL.TROUPES, 1))),
     ligne(
       'Or',
@@ -122,10 +100,12 @@ function construire() {
     ligne(
       'Mine',
       ...[1, 2, 3, 4].map((z) =>
-        bouton(String(z), val(OUTIL.MINE, z - 1), 'Niveau ' + z, () => {
-          const p = partie().pays[cible()];
-          return !!p && p.mine === z - 1;
-        }),
+        bouton(
+          String(z),
+          val(OUTIL.MINE, z - 1),
+          'Niveau ' + z,
+          viseA((p) => p.mine === z - 1),
+        ),
       ),
     ),
     ligne(
@@ -136,10 +116,12 @@ function construire() {
     ),
     ligne(
       'Pouvoirs',
-      bouton('Invincible', val(OUTIL.INVINCIBLE, 0), 'Personne ne peut lui prendre de terre', () => {
-        const p = partie().pays[cible()];
-        return !!p && !!p.blinde;
-      }),
+      bouton(
+        'Invincible',
+        val(OUTIL.INVINCIBLE, 0),
+        'Personne ne peut lui prendre de terre',
+        viseA((p) => !!p.blinde),
+      ),
       bouton('Chantiers finis', val(OUTIL.CHANTIERS, 0), 'Ses bâtiments sont prêts et rechargés'),
     ),
     ligne(
@@ -152,7 +134,10 @@ function construire() {
       'Éliminer',
       bouton('Tuer ce pays', val(OUTIL.TUER, 0), 'Sur toi : pour essayer le retour en fantôme'),
     ),
-    el('h4', '', 'Clic sur la carte'),
+  ];
+}
+function sectionCarte() {
+  return [
     ligne(
       'Peindre',
       surCarte('donner', 'Donner', "Donne des terres au pays visé, même s'il est mort"),
@@ -172,34 +157,18 @@ function construire() {
       surCarte('hydro', 'H'),
       surCarte('mirv', 'MIRV', 'Vise tout le pays cliqué'),
     ),
-    el('h4', '', 'Tempête'),
-    ligne(
-      'Puissance',
-      bouton(
-        'I',
-        () => ordre(OUTIL.FORCE, 0, 10),
-        '',
-        () => partie().tempete && partie().tempete.fixe === 10,
-      ),
-      bouton(
-        'IV',
-        () => ordre(OUTIL.FORCE, 0, 50),
-        '',
-        () => partie().tempete && partie().tempete.fixe === 50,
-      ),
-      bouton(
-        'VIII',
-        () => ordre(OUTIL.FORCE, 0, 100),
-        '',
-        () => partie().tempete && partie().tempete.fixe === 100,
-      ),
-      bouton(
-        'Normale',
-        () => ordre(OUTIL.FORCE, 0, 0),
-        '',
-        () => partie().tempete && !partie().tempete.fixe,
-      ),
-    ),
+  ];
+}
+function sectionTempete() {
+  const force = (nom, f) =>
+    bouton(
+      nom,
+      () => ordre(OUTIL.FORCE, 0, f),
+      '',
+      () => partie().tempete && (partie().tempete.fixe || 0) === f,
+    );
+  return [
+    ligne('Puissance', force('I', 10), force('IV', 50), force('VIII', 100), force('Normale', 0)),
     ligne(
       'Place',
       surCarte('tempete', 'Amener ici'),
@@ -211,7 +180,10 @@ function construire() {
       ),
       bouton('Géante', () => ordre(OUTIL.GEANTE)),
     ),
-    el('h4', '', 'Partie'),
+  ];
+}
+function sectionPartie() {
+  return [
     ligne(
       'Chrono',
       bouton(
@@ -240,8 +212,10 @@ function construire() {
       ),
       bouton('Nettoyer la carte', () => ordre(OUTIL.NETTOYER), 'Enlève la poussière et les radiations'),
     ),
-  );
-  const v = ligne(
+  ];
+}
+function ligneVitesse() {
+  return ligne(
     'Vitesse',
     ...[1, 3, 10].map((z) =>
       bouton(
@@ -254,8 +228,39 @@ function construire() {
       ),
     ),
   );
-  v.id = 'tvite';
-  boite.append(v);
+}
+function construire() {
+  liste = el('select');
+  liste.setAttribute('aria-label', 'Pays visé');
+  liste.onchange = () => {
+    vise = +liste.value === moi() ? 0 : +liste.value;
+  };
+  const tete = el('header');
+  tete.append(
+    el('b', '', 'Mode testeur'),
+    bouton('Fermer', () => montrer(false)),
+  );
+  const qui = el('div', 'tq');
+  qui.append(liste, surCarte('viser', 'Viser', 'Choisir le pays en cliquant dessus'));
+  const vitesse = ligneVitesse();
+  vitesse.id = 'tvite';
+  boite.append(
+    tete,
+    ligne(
+      'Pub',
+      bouton('Lancer la pub', () => Pub.lancer(J.dire), 'Seulement sur ton écran'),
+    ),
+    el('h4', '', 'Pays visé'),
+    qui,
+    ...sectionPays(),
+    el('h4', '', 'Clic sur la carte'),
+    ...sectionCarte(),
+    el('h4', '', 'Tempête'),
+    ...sectionTempete(),
+    el('h4', '', 'Partie'),
+    ...sectionPartie(),
+    vitesse,
+  );
 }
 function autre(o) {
   return () => {

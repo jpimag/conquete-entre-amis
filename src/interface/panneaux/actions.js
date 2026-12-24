@@ -1,5 +1,5 @@
 // Panneau Actions
-import { Pub } from './pub.js';
+import { Pub } from './reclame.js';
 import { MiniJeux } from './mini-jeux.js';
 import { Net } from '../../reseau/net.js';
 import { ACTIONS, attente, REGLES, ORDRE, DIAMANT } from '../../regles/index.js';

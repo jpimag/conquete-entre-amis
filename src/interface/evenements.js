@@ -284,7 +284,7 @@ export function evenements(evs) {
   // pas 0 : dans les événements, le pays 0 veut dire « terres libres »
   const m = Net.siege || SPECTATEUR;
   for (const e of evs) {
-    raconter(e, Net.siege, partie.pays);
+    raconter(e, Net.siege);
     if (Object.hasOwn(REACTIONS, e.t)) {
       REACTIONS[e.t](e, m);
     }
