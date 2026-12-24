@@ -6,6 +6,7 @@ import { exposer } from './exposer.js';
 export function installerTerritoire(jeu) {
   const { partie, terre, proprio, pays, rangBord, batimentSur, annoncer } = jeu;
 
+  // Donne au pays p un petit rond de terres autour de c
   function poser(p, c) {
     couvre(c, 6, (i) => {
       if (terre[i] && !proprio[i]) {
@@ -16,6 +17,7 @@ export function installerTerritoire(jeu) {
   }
 
   /* --- cases et frontières --- */
+  // Met à jour pays.bord pour cette case. rangBord donne sa place dans la liste, pour l'ôter sans chercher
   function bordure(i) {
     const p = proprio[i];
     let b = false;
@@ -35,6 +37,23 @@ export function installerTerritoire(jeu) {
       }
     } else if (rangBord[i] >= 0 && p) {
       oter(i, p);
+    }
+  }
+  // l'ordre compte : il décide de la place des cases dans pays.bord, donc des tirages au hasard
+  function revoirFrontiere(i) {
+    const x = i % LARGEUR;
+    bordure(i);
+    if (x) {
+      bordure(i - 1);
+    }
+    if (x < LARGEUR - 1) {
+      bordure(i + 1);
+    }
+    if (i >= LARGEUR) {
+      bordure(i - LARGEUR);
+    }
+    if (i < NB_CASES - LARGEUR) {
+      bordure(i + LARGEUR);
     }
   }
   function oter(i, p) {
@@ -58,6 +77,39 @@ export function installerTerritoire(jeu) {
       (i < NB_CASES - LARGEUR && proprio[i + LARGEUR] === id)
     );
   }
+  // agrandit au besoin le rectangle qui contient le pays
+  function agrandirCadre(q, i) {
+    const x = i % LARGEUR;
+    const y = (i / LARGEUR) | 0;
+    const b = q.cadre;
+    if (x < b[0]) {
+      b[0] = x;
+    }
+    if (y < b[1]) {
+      b[1] = y;
+    }
+    if (x > b[2]) {
+      b[2] = x;
+    }
+    if (y > b[3]) {
+      b[3] = y;
+    }
+  }
+  // le bâtiment de la case change de main, sauf les forts qui s'écroulent
+  function conquerirBatiment(s, p) {
+    if (s.proprio) {
+      pays[s.proprio].nbBatiments[s.type] -= s.niv;
+      pays[s.proprio].faits[s.type] -= s.paye[s.proprio] || 0;
+    }
+    if (!p || s.type === FORT) {
+      detruire(s, true);
+    } else {
+      s.proprio = p;
+      pays[p].nbBatiments[s.type] += s.niv;
+      pays[p].faits[s.type] += s.paye[p] || 0;
+    }
+  }
+  // La case i passe au pays p (0 : elle devient libre). Toute conquête du jeu passe par ici
   function prendre(i, p) {
     const a = proprio[i];
     if (a === p || (a && pays[a].blinde && !jeu.divin)) {
@@ -82,24 +134,8 @@ export function installerTerritoire(jeu) {
     if (p) {
       const q = pays[p];
       q.cases++;
-      if (q.cases > q.maxCases) {
-        q.maxCases = q.cases;
-      }
-      const x = i % LARGEUR;
-      const y = (i / LARGEUR) | 0;
-      const b = q.cadre;
-      if (x < b[0]) {
-        b[0] = x;
-      }
-      if (y < b[1]) {
-        b[1] = y;
-      }
-      if (x > b[2]) {
-        b[2] = x;
-      }
-      if (y > b[3]) {
-        b[3] = y;
-      }
+      q.maxCases = Math.max(q.maxCases, q.cases);
+      agrandirCadre(q, i);
       if (partie.radio[i]) {
         partie.radio[i] = 0;
         partie.nbRadio--;
@@ -107,38 +143,16 @@ export function installerTerritoire(jeu) {
     } else {
       partie.vide++;
     }
-    bordure(i);
-    const x = i % LARGEUR;
-    if (x) {
-      bordure(i - 1);
-    }
-    if (x < LARGEUR - 1) {
-      bordure(i + 1);
-    }
-    if (i >= LARGEUR) {
-      bordure(i - LARGEUR);
-    }
-    if (i < NB_CASES - LARGEUR) {
-      bordure(i + LARGEUR);
-    }
+    revoirFrontiere(i);
     const s = batimentSur.get(i);
     if (s) {
-      if (s.proprio) {
-        pays[s.proprio].nbBatiments[s.type] -= s.niv;
-        pays[s.proprio].faits[s.type] -= s.paye[s.proprio] || 0;
-      }
-      if (!p || s.type === FORT) {
-        detruire(s, true);
-      } else {
-        s.proprio = p;
-        pays[p].nbBatiments[s.type] += s.niv;
-        pays[p].faits[s.type] += s.paye[p] || 0;
-      }
+      conquerirBatiment(s, p);
     }
     if (a && !pays[a].cases) {
       mort(a, p);
     }
   }
+  // compte : les compteurs du propriétaire sont déjà à jour
   function detruire(s, compte) {
     if (!compte) {
       pays[s.proprio].nbBatiments[s.type] -= s.niv;
@@ -158,6 +172,7 @@ export function installerTerritoire(jeu) {
     }
     clore(a);
   }
+  // Le pays a disparaît : plus d'armée, plus d'alliances
   function clore(a) {
     const q = pays[a];
     q.vivant = false;
@@ -171,7 +186,8 @@ export function installerTerritoire(jeu) {
     partie.bateaux = partie.bateaux.filter((x) => x.f !== a);
     partie.navires = partie.navires.filter((x) => x.proprio !== a);
   }
-  function prendre0(i) {
+  // Rend une case libre sans rien d'autre : un joueur change de départ avant le début
+  function liberer(i) {
     const a = proprio[i];
     if (rangBord[i] >= 0) {
       oter(i, a);
@@ -182,5 +198,5 @@ export function installerTerritoire(jeu) {
     partie.casesModifiees.push(i);
     voisines(i, bordure);
   }
-  exposer(jeu, { poser, borde, prendre, detruire, clore, prendre0 });
+  exposer(jeu, { poser, borde, prendre, detruire, clore, liberer });
 }

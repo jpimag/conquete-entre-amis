@@ -45,7 +45,7 @@ export default [
         {
           object: 'Math',
           property: 'random',
-          message: 'Utiliser de(n) : la partie doit être la même chez tous.',
+          message: 'Utiliser tirer(n) : la partie doit être la même chez tous.',
         },
       ],
       'no-restricted-globals': ['error', 'Date', 'performance', 'window', 'document', 'setTimeout'],

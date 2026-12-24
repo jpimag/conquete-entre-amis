@@ -1,4 +1,5 @@
 // La carte et la géométrie des cases, communes à toutes les parties
+import { HUMAIN, NATION, TRIBU } from '../regles/nations.js';
 import { borne } from '../commun/nombres.js';
 import { REGLES } from '../regles/index.js';
 
@@ -17,9 +18,6 @@ let neuve; // la carte d'origine, chaque partie en a sa copie car le laser chang
 let grandA;
 let grandD;
 let grandV;
-const HUMAIN = 0;
-const NATION = 1;
-const TRIBU = 2;
 function charger(octets, w, h) {
   LARGEUR = w;
   HAUTEUR = h;
@@ -131,9 +129,6 @@ export {
   grandA,
   grandD,
   grandV,
-  HUMAIN,
-  NATION,
-  TRIBU,
   charger,
   elan,
   foule,
@@ -142,3 +137,5 @@ export {
   distance,
   couvre,
 };
+
+export { HUMAIN, NATION, TRIBU };

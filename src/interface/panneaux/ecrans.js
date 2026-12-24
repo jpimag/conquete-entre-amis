@@ -2,7 +2,7 @@
 import { Net } from '../../reseau/net.js';
 import { Aspirateur } from './aspirateur.js';
 import { MiniJeux } from './mini-jeux.js';
-import { REGLES, NIVEAU, orNet, AUTEL } from '../../regles/index.js';
+import { REGLES, NIVEAU, orNet, AUTEL, HUMAIN } from '../../regles/index.js';
 import { Telephone } from '../telephone.js';
 import { etat } from '../etat.js';
 import { $, el } from '../dom.js';
@@ -83,7 +83,7 @@ export function ecrans() {
   }
   if (m === 'fin' && Net.partie) {
     const w = Net.partie.pays[Net.partie.gagnant];
-    const eq = Net.cfg.equipe && Net.siege && w && w.sorte === 0;
+    const eq = Net.cfg.equipe && Net.siege && w && w.sorte === HUMAIN;
     const g = w && (w.id === Net.siege || eq);
     $('ftitre').textContent = g ? 'Victoire !' : (w ? w.nom : 'Personne') + ' gagne';
     $('ftexte').textContent = g

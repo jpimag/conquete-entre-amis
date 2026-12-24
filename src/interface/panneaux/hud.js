@@ -4,7 +4,7 @@ import { Telephone } from '../telephone.js';
 import { Pub } from './reclame.js';
 import { Testeur } from './testeur.js';
 import { MiniJeux } from './mini-jeux.js';
-import { AUTEL, REGLES, BATIMENTS, NAVIRE, ORDRE, MAGIE } from '../../regles/index.js';
+import { AUTEL, REGLES, BATIMENTS, NAVIRE, ORDRE, MAGIE, HUMAIN, NATION, TRIBU } from '../../regles/index.js';
 import { etat } from '../etat.js';
 import { $, el, set } from '../dom.js';
 import { borne } from '../../commun/nombres.js';
@@ -123,8 +123,8 @@ function afficherClassement(p) {
     .replaceChildren(...rangs.filter((k) => r[k]).map((k) => ligneClassement(r[k], k, classe(k))));
   // téléphone : ma place parmi les pays et les joueurs (sans les petites tribus, sauf s'il n'y a qu'elles)
   if (Telephone.actif) {
-    const avecPays = partie.pays.some((q) => q && q.sorte === 1);
-    const l = avecPays ? r.filter((q) => q.sorte !== 2) : r;
+    const avecPays = partie.pays.some((q) => q && q.sorte === NATION);
+    const l = avecPays ? r.filter((q) => q.sorte !== TRIBU) : r;
     set($('rangN'), p && p.vivant ? `${l.indexOf(p) + 1}/${l.length}` : `${l.length} pays`);
     set($('rangT'), $('temps').textContent);
   }
@@ -147,7 +147,7 @@ function lienAvecMoi(p, q) {
     const reste = Math.floor(Math.max(0, fin - partie.tour) / 10);
     return el('b', 'a', fin ? `Allié, encore ${duree(reste)}` : 'Coéquipier');
   }
-  return q.sorte ? el('span', '', humeur(q)) : null;
+  return q.sorte === HUMAIN ? null : el('span', '', humeur(q));
 }
 
 // Le bandeau du pays survolé
@@ -159,7 +159,7 @@ function afficherSurvol(p) {
     return;
   }
   const n = el('b');
-  if (q.sorte === 1) {
+  if (q.sorte === NATION) {
     const f = el('img');
     f.src = DRAPEAUX[q.ni].url;
     f.alt = '';

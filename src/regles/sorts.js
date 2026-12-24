@@ -4,7 +4,7 @@ import { AUTEL, BATIMENTS } from './batiments.js';
 import { DIAMANT } from './ressources.js';
 import { attente } from './actions.js';
 
-// Étage magie, sous les bâtiments : s'achète avec de la magie (ordre 16), sans attente. 10 cases au maximum.
+// Étage magie, sous les bâtiments : s'achète avec de la magie, sans attente. 10 cases au maximum.
 // prix renvoie undefined quand il n'y a plus rien à acheter ; texte et info sont affichés dans la case.
 export const prixMagie = (n) => (n === undefined ? undefined : Math.ceil(n * REGLES.magieCher));
 export const SORTS = [

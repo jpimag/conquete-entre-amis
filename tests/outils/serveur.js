@@ -13,7 +13,7 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
-export async function servir() {
+export async function servir(port = 0) {
   const serveur = createServer(async (demande, reponse) => {
     const chemin = decodeURIComponent(demande.url.split(/[?#]/)[0]);
     try {
@@ -25,6 +25,6 @@ export async function servir() {
       reponse.writeHead(404).end();
     }
   });
-  await new Promise((pret) => serveur.listen(0, pret));
+  await new Promise((pret) => serveur.listen(port, pret));
   return { url: `http://localhost:${serveur.address().port}/`, fermer: () => serveur.close() };
 }

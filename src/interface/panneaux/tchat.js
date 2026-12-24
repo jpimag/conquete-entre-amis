@@ -1,6 +1,6 @@
 // Tchat
 import { Net } from '../../reseau/net.js';
-import { AUTEL, OUTIL, BATIMENTS, SORTS, MONSTRES, HYDRO, ORDRE } from '../../regles/index.js';
+import { AUTEL, OUTIL, BATIMENTS, SORTS, MONSTRES, HYDRO, ORDRE, HUMAIN, TRIBU } from '../../regles/index.js';
 import { $, el } from '../dom.js';
 import { nombre, nbTroupes } from '../format.js';
 import { partie } from '../carte/terrain.js';
@@ -86,9 +86,9 @@ const NOMOUTIL = {
   [OUTIL.GELER]: 'bots gelés ou dégelés',
   [OUTIL.NETTOYER]: 'carte nettoyée',
 };
-const nom = (i) => (partie.pays[i].sorte === 0 ? violet(partie.pays[i].nom) : partie.pays[i].nom);
-const estJoueur = (i) => !!i && partie.pays[i].sorte === 0;
-const estTribu = (i) => partie.pays[i].sorte === 2;
+const nom = (i) => (partie.pays[i].sorte === HUMAIN ? violet(partie.pays[i].nom) : partie.pays[i].nom);
+const estJoueur = (i) => !!i && partie.pays[i].sorte === HUMAIN;
+const estTribu = (i) => partie.pays[i].sorte === TRIBU;
 const objet = (texte, teinte = 'violet') => el('span', teinte, `[${texte}]`);
 
 function commentMort(e) {
@@ -117,7 +117,7 @@ function commentMort(e) {
 const RECITS = {
   debut() {
     const presents = partie.pays.filter(Boolean);
-    for (const p of presents.filter((p) => p.sorte === 0)) {
+    for (const p of presents.filter((p) => p.sorte === HUMAIN)) {
       ligne(`${violet(p.nom)} a rejoint la partie`, 'jaune');
     }
     for (const p of presents.filter((p) => p.testeur)) {
@@ -259,8 +259,8 @@ export function maudits(e, m, pays) {
   clearTimeout(o.t);
   o.t = setTimeout(() => {
     cumul.delete(k);
-    if (pays[e.to].sorte !== 2) {
-      const N = (i) => (pays[i].sorte === 0 ? violet(pays[i].nom) : pays[i].nom);
+    if (pays[e.to].sorte !== TRIBU) {
+      const N = (i) => (pays[i].sorte === HUMAIN ? violet(pays[i].nom) : pays[i].nom);
       ligne(`${N(e.p)} a maudit ${N(e.to)} : ${nbTroupes(o.troupes)} troupes en moins`);
     }
     if (e.to === m) {

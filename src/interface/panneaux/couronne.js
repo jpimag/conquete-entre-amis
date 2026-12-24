@@ -1,4 +1,5 @@
 // Bandeau de la couronne
+import { HUMAIN } from '../../regles/index.js';
 import { $, el, set } from '../dom.js';
 import { svg } from '../carte/icones.js';
 import { partie, moi } from '../carte/terrain.js';
@@ -22,7 +23,7 @@ export function regner() {
   }
   const r = Math.max(0, Math.ceil((partie.regne() - (partie.tour - partie.debutRegne)) / 10));
   const mien = moi > 0 && partie.estRoi(moi);
-  const eq = partie.equipe && partie.pays[partie.roi].sorte === 0;
+  const eq = partie.equipe && partie.pays[partie.roi].sorte === HUMAIN;
   set(
     kQui,
     mien ? (eq ? 'Votre équipe règne' : 'Tu es le Roi') : `${partie.pays[partie.roi].nom} est le Roi`,

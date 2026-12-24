@@ -1,5 +1,11 @@
 // Noms et places des pays, noms des tribus, couleurs des joueurs
 
+// Les trois sortes de pays (p.sorte)
+export const HUMAIN = 0; // un ami
+export const NATION = 1; // un vrai pays, joué par un bot
+export const TRIBU = 2; // un petit bot sans bâtiment
+
+// [nom, longitude, latitude, couleur, drapeau]
 export const NATIONS = [
   ['Islande', -19, 64.9, '#6d8fd6', 'n:#02529c,#fff,#dc1e35'],
   ['Norvège', 9, 61.2, '#d9e06a', 'n:#ba0c2f,#fff,#00205b'],

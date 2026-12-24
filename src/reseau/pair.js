@@ -1,6 +1,8 @@
 // ===== LIAISON SANS COMPTE (hors de Claude) =====
 // Les navigateurs se parlent directement (WebRTC, bibliothèque PeerJS). Un joueur sert de relais :
 // il porte l'identifiant du salon. S'il s'en va, un autre reprend cet identifiant tout seul.
+//
+// Messages : { i, p } présence p du joueur i ; { i, x: 1 } il est parti ; { z: 1 } le relais s'en va.
 
 const PREFIXE = 'conquete-entre-amis-';
 const moi = Math.random().toString(36).slice(2, 14);
@@ -16,6 +18,8 @@ function charger() {
         document.head.append(s);
       });
 }
+// Un salon : on tente d'abord de rejoindre le relais ; s'il n'y en a pas, on le devient.
+// Tout échec passe par recommencer(). `essai` change à chaque tentative : les réponses tardives d'une ancienne sont ignorées
 function salon(nom) {
   let mien = {};
   let sale = false;

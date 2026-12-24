@@ -53,7 +53,7 @@ export function installerOrdres(jeu) {
     maudissable,
     quota,
     tester,
-    prendre0,
+    liberer,
   } = jeu;
 
   const estPays = (x) => entierEntre(x, 1, nbPays - 1);
@@ -68,7 +68,7 @@ export function installerOrdres(jeu) {
     // il peut changer d'avis : on efface son premier choix
     couvre(p.depart ?? x, 9, (i) => {
       if (proprio[i] === p.id) {
-        prendre0(i);
+        liberer(i);
       }
     });
     poser(p, x);

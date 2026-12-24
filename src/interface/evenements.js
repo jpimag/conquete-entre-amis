@@ -1,7 +1,7 @@
 // Réactions aux événements du moteur : sons, notes, effets.
 // Le moteur les nomme (e.t). Champs habituels : p = celui qui agit, to = sa cible, a et b = les deux pays, c = la case
 import { Net } from '../reseau/net.js';
-import { REGLES, BATIMENTS, HYDRO, ACTIONS, SORTS, MONSTRES, PORT, ORDRE } from '../regles/index.js';
+import { REGLES, BATIMENTS, HYDRO, ACTIONS, SORTS, MONSTRES, PORT, ORDRE, TRIBU } from '../regles/index.js';
 import { Screamer } from './panneaux/screamer.js';
 import { $ } from './dom.js';
 import { borne } from '../commun/nombres.js';
@@ -37,7 +37,7 @@ function proposerDeProlonger(m, e, texte) {
 const REACTIONS = {
   // --- combats et missiles ---
   attaque(e, m) {
-    if (e.to === m && e.troupes > partie.pays[m].troupes * 0.25 && partie.pays[e.f].sorte !== 2) {
+    if (e.to === m && e.troupes > partie.pays[m].troupes * 0.25 && partie.pays[e.f].sorte !== TRIBU) {
       note(`${nom(e.f)} t'attaque avec ${nbTroupes(e.troupes)} troupes !`, 'mal');
     }
   },

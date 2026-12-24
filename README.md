@@ -2,28 +2,40 @@
 
 Jeu de conquête en temps réel sur une carte de l'Europe, seul contre des bots ou à 4 avec un code de salon. Aucun compte, aucun serveur à installer.
 
+**Jouer : <https://jpimag.github.io/conquete-entre-amis/>** (ordinateur et téléphone)
+
 ## Modifier le jeu
 
-| Fichier                                   | Rôle                                                                                                                                                 |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `regles.js`                               | Prix, durées, niveaux des bots, pays. À modifier en premier                                                                                          |
-| `moteur.js`                               | Calcul de la partie. Pas de `Math.random` ici : tous les joueurs doivent obtenir le même résultat                                                    |
-| `interface.js`, `style.css`, `index.html` | Affichage et commandes                                                                                                                               |
-| `reseau.js`                               | Salon, ordres, reprise si l'hôte part                                                                                                                |
-| `pair.js`                                 | Liaison directe entre navigateurs (PeerJS)                                                                                                           |
-| `pub.js`                                  | La pub YouTube qui passe devant l'écran au hasard. Si YouTube est bloqué, une pub maison la remplace (liste des vidéos et délais en haut du fichier) |
-| `telephone.js`                            | Petits écrans : onglets, menu, bouton Annuler, clavier, écran qui ne s'éteint pas                                                                    |
-| `testeur.js`                              | Panneau « Test » du mode testeur (Alt+585 dans le salon)                                                                                             |
-| `jeux.js`                                 | Les deux mini-jeux qui donnent de la résistance                                                                                                      |
-| `tchat.woff2`, `chiffres.woff2`           | Polices du tchat et des chiffres du mini-jeu                                                                                                         |
-| `carte.js`                                | Carte, produite par `tests/fabriquer-carte.py`                                                                                                       |
-| `screamer.js`, `screamer/`                | Screamers : une planche d'images et un cri par animatronique                                                                                         |
-| `outils/screamer/`                        | Fabrique la planche à partir d'un modèle 3D (`npm i three`, puis `node scene.js foxy`)                                                               |
+| Je veux changer…                     | Fichier                                                           |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| un prix, une durée, une chance       | `src/regles/reglages.js`, à regarder en premier                   |
+| un bâtiment, une action, un sort     | `src/regles/batiments.js`, `actions.js`, `sorts.js`               |
+| les pays, les tribus, leurs couleurs | `src/regles/nations.js`                                           |
+| le calcul de la partie, les bots     | `src/moteur/`                                                     |
+| le dessin de la carte                | `src/interface/carte/`                                            |
+| un panneau, le tchat, un mini-jeu    | `src/interface/panneaux/`                                         |
+| les pubs (vidéos, fréquence, délais) | `src/interface/panneaux/reclame.js`, en haut du fichier           |
+| les phrases du tchat, les annonces   | `src/interface/panneaux/tchat.js`, `src/interface/evenements.js`  |
+| la mise en page                      | `index.html`, `style.css`                                         |
+| la carte                             | `outils/carte/fabriquer-carte.py` la fabrique                     |
+| un screamer                          | `outils/screamer/` en fabrique les images à partir d'un modèle 3D |
 
-## Tester
+Quand une règle change, augmenter `version` dans `reglages.js`. [ARCHITECTURE.md](ARCHITECTURE.md) explique comment tout s'assemble.
 
-`node tests/test-equilibre.js 1 5 9000` fait jouer les bots entre eux.
-`node tests/test-openfront.js` vérifie que les prix, l'or, les cargos, les trains et les bombes suivent OpenFront.
+## Lancer et tester sur son ordinateur
+
+Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
+
+```bash
+npm install                  # une seule fois
+npm start                    # ouvre le jeu sur http://localhost:8080
+npm test                     # tests du moteur (1 à 2 min)
+npm run test:navigateur      # tests dans un vrai navigateur (une fois avant : npx playwright install chromium)
+npm run lint                 # vérifie le style du code
+npm run format               # remet le code en forme
+```
+
+GitHub lance tous ces tests à chaque envoi (onglet **Actions**).
 
 ## Crédits
 

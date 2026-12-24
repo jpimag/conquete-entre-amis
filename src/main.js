@@ -27,21 +27,25 @@ import { ecrans } from './interface/panneaux/ecrans.js';
 /* --- téléphone --- */
 // ce que j'ai en main ; « ' ' » : l'autel maudit a déjà son propre panneau
 function enMain() {
-  return etat.pose >= 0
-    ? BATIMENTS[etat.pose].nom
-    : etat.enduit >= 0
-      ? OBJET[RESSOURCES[etat.enduit]][0]
-      : troque
-        ? 'Changer de pays'
-        : lance >= 0
-          ? SORTS[lance].nom
-          : vise >= 0
-            ? ' '
-            : etat.sel
-              ? 'Navire de guerre'
-              : Testeur.actif
-                ? 'Mode testeur'
-                : '';
+  if (etat.pose >= 0) {
+    return BATIMENTS[etat.pose].nom;
+  }
+  if (etat.enduit >= 0) {
+    return OBJET[RESSOURCES[etat.enduit]][0];
+  }
+  if (troque) {
+    return 'Changer de pays';
+  }
+  if (lance >= 0) {
+    return SORTS[lance].nom;
+  }
+  if (vise >= 0) {
+    return ' ';
+  }
+  if (etat.sel) {
+    return 'Navire de guerre';
+  }
+  return Testeur.actif ? 'Mode testeur' : '';
 }
 Telephone.init({
   dire,

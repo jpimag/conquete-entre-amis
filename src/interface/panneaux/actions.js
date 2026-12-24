@@ -2,7 +2,7 @@
 import { Pub } from './reclame.js';
 import { MiniJeux } from './mini-jeux.js';
 import { Net } from '../../reseau/net.js';
-import { ACTIONS, attente, REGLES, ORDRE, DIAMANT } from '../../regles/index.js';
+import { ACTIONS, attente, REGLES, ORDRE, DIAMANT, HUMAIN } from '../../regles/index.js';
 import { Telephone } from '../telephone.js';
 import { etat } from '../etat.js';
 import { $, el, set } from '../dom.js';
@@ -69,7 +69,7 @@ const cases = ACTIONS.map((a, i) => {
 // Screamer : on choisit un vrai joueur, encore en vie et connecté
 function effrayables() {
   return partie.pays.filter(
-    (q) => q && q.sorte === 0 && q.vivant && !q.absent && (q.id !== moi || q.testeur),
+    (q) => q && q.sorte === HUMAIN && q.vivant && !q.absent && (q.id !== moi || q.testeur),
   );
 }
 export function viser(v, titre = 'À qui faire peur ?', agir = (q) => Net.ordre(ORDRE.EFFRAYER, q.id)) {

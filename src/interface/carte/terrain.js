@@ -1,4 +1,5 @@
 // La partie affichée et les couleurs de chaque case
+import { TRIBU } from '../../regles/index.js';
 import * as Moteur from '../../moteur/index.js';
 import { Net } from '../../reseau/net.js';
 import { Testeur } from '../panneaux/testeur.js';
@@ -125,7 +126,7 @@ function teinte(i) {
       g = q[1];
       u = q[2];
     } else {
-      const a = Moteur.fleuve[i] ? 0.22 : partie.pays[p].sorte === 2 ? 0.56 : 0.62;
+      const a = Moteur.fleuve[i] ? 0.22 : partie.pays[p].sorte === TRIBU ? 0.56 : 0.62;
       r += (c[0] - r) * a;
       g += (c[1] - g) * a;
       u += (c[2] - u) * a;
@@ -224,7 +225,7 @@ export function adopter(s) {
   partie = s;
   moi = s === etat.demo ? 0 : Net.siege;
   rgb = partie.pays.map((p) => (p ? lire(couleur(p)) : 0));
-  nuit = rgb.map((c, i) => c && (partie.pays[i].sorte === 2 ? [172, 166, 156] : c.map((v) => v * 0.62)));
+  nuit = rgb.map((c, i) => c && (partie.pays[i].sorte === TRIBU ? [172, 166, 156] : c.map((v) => v * 0.62)));
   noms = [];
   plein = true;
   sigAl = '';

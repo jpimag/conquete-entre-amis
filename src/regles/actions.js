@@ -7,7 +7,7 @@ export const attente = (p) => REGLES.attenteAction - 10 * p.hate; // en tours (1
 // Avec « prix », l'action s'achète. Toutes les actions partagent la même attente (attenteAction).
 // « cher » : jamais compris dans les actions gratuites d'un fantôme.
 // Avec « pays », on choisit un adversaire sur la carte.
-// Avec « cible », on choisit d'abord un vrai joueur (ordre 15 du moteur).
+// Avec « cible », on choisit d'abord un vrai joueur.
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
 export const ACTIONS = [
   { nom: 'Miner', icone: 'pioche', info: 'Miner', effet: miner },

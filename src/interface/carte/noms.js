@@ -1,4 +1,5 @@
 // Noms des pays : drapeau, troupes et petites icônes au-dessus
+import { NATION, TRIBU } from '../../regles/index.js';
 import { nbTroupes } from '../format.js';
 import { cam, ctx } from './camera.js';
 import { DRAPEAUX } from './drapeaux.js';
@@ -67,12 +68,12 @@ export function dessinerNoms({ z }) {
     if (!visible(x, y, 200)) {
       continue;
     }
-    ctx.font = `${p.sorte === 2 ? 600 : 700} ${T}px ${POLICE}`;
+    ctx.font = `${p.sorte === TRIBU ? 600 : 700} ${T}px ${POLICE}`;
     ctx.fillStyle = encre(p);
     ctx.lineWidth = T * 0.14;
-    ctx.strokeStyle = p.sorte === 2 ? '#ffffff55' : '#ffffff80';
+    ctx.strokeStyle = p.sorte === TRIBU ? '#ffffff55' : '#ffffff80';
     texte(p.nom, x, y);
-    if (p.sorte === 1) {
+    if (p.sorte === NATION) {
       const w = ctx.measureText(p.nom).width;
       const h = T * 0.72;
       ctx.drawImage(DRAPEAUX[p.ni], x - w / 2 - h * 1.5 - T * 0.25, y - h * 0.95, h * 1.5, h);

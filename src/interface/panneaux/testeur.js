@@ -1,7 +1,7 @@
 // ===== PANNEAU TESTEUR ===== visible seulement en mode testeur (Alt+585 dans le salon). Chaque bouton envoie ORDRE.TESTER : [outil, pays ou case, valeur]
 // Les outils eux-mêmes sont dans moteur/testeur.js, leurs numéros dans regles/testeur.js (OUTIL).
 import { el } from '../dom.js';
-import { ATOME, HYDRO, MIRV, OUTIL, ORDRE } from '../../regles/index.js';
+import { ATOME, HYDRO, MIRV, OUTIL, ORDRE, HUMAIN } from '../../regles/index.js';
 import { Pub } from './reclame.js';
 const T = [2, 8, 20];
 const BOMBES = { atome: ATOME, hydro: HYDRO, mirv: MIRV };
@@ -306,7 +306,7 @@ export const Testeur = {
       vise = 0;
     }
     const l = partie()
-      .pays.filter((q) => q && (q.vivant || q.sorte === 0 || q.id === vise))
+      .pays.filter((q) => q && (q.vivant || q.sorte === HUMAIN || q.id === vise))
       .sort(
         (a, b) =>
           (b.id === moi()) - (a.id === moi()) || a.sorte - b.sorte || a.nom.localeCompare(b.nom, 'fr'),
