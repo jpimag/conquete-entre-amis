@@ -14,6 +14,13 @@ function clavier(){const v=window.visualViewport;corps.style.setProperty('--clav
 // l'écran ne doit pas s'éteindre pendant une partie : la connexion avec les amis serait coupée
 async function eveil(v){if(!navigator.wakeLock||document.hidden)return;if(!v){demande=false;if(veille){veille.release().catch(()=>{});veille=null}return}
  if(demande||veille&&!veille.released)return;demande=true;try{veille=await navigator.wakeLock.request('screen')}catch{veille=null}setTimeout(()=>demande=false,5000)}
+// après un glisser rapide, le navigateur avale parfois le toucher suivant : le doigt arrive, mais pas le clic. On le déclenche alors nous-mêmes, une seule fois
+function rattraper(){let d=null,t=0,fait=null,quand=0;const lache=()=>{clearTimeout(t);d=null};
+ addEventListener('touchstart',e=>{lache();const b=e.target.closest&&e.target.closest('button'),p=e.touches[0];if(b&&e.touches.length===1)d={b,x:p.clientX,y:p.clientY,t:e.timeStamp}},{capture:true,passive:true});
+ addEventListener('touchcancel',lache,true);
+ addEventListener('touchend',e=>{const p=e.changedTouches[0],k=d;d=null;if(!k||Math.hypot(p.clientX-k.x,p.clientY-k.y)>10||e.timeStamp-k.t>600)return;
+  t=setTimeout(()=>{if(!k.b.isConnected||k.b.disabled||!k.b.getClientRects().length)return;fait=k.b;quand=performance.now();k.b.click()},350)},{capture:true,passive:true});
+ addEventListener('click',e=>{if(!e.isTrusted)return;clearTimeout(t);if(fait&&fait.contains(e.target)&&performance.now()-quand<1000){e.stopImmediatePropagation();e.preventDefault()}fait=null},true)}
 return{
 get actif(){return petit.matches},
 // J : change() après un changement de taille, outil() donne le nom de l'outil en main, annuler() le lâche, tester() active le mode testeur
@@ -25,7 +32,7 @@ init(j){J=j;for(const b of $('onglets').children)b.onclick=()=>{if(b.dataset.f==
  let coups=[];$('stitre').addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;coups=[...coups.filter(t=>e.timeStamp-t<4000),e.timeStamp];if(coups.length>=5){coups=[];J.tester()}});
  addEventListener('gesturestart',e=>e.preventDefault());$('tmsg').addEventListener('blur',()=>scrollTo(0,0));
  if(window.visualViewport)for(const t of['resize','scroll'])visualViewport.addEventListener(t,clavier);
- addEventListener('resize',mesurer);petit.addEventListener('change',mesurer);ouvrir('');mesurer();clavier()},
+ addEventListener('resize',mesurer);petit.addEventListener('change',mesurer);ouvrir('');mesurer();clavier();rattraper()},
 ouvrir,basculer:f=>ouvrir(feuille===f?'':f),fermer(){if(corps.classList.contains('menu'))menu(false);if(corps.classList.contains('rang'))rang(false)},
 // appelé à chaque rafraîchissement de l'affichage ; p : mon pays, ou rien
 suivre(enJeu,p,infos){eveil(enJeu);const o=enJeu?J.outil():'';corps.classList.toggle('outil',!!o);$('pose').hidden=!o||o===' ';if(o)set($('poseT'),o);if(!p||!petit.matches)return;

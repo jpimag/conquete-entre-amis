@@ -151,7 +151,7 @@ const kQui=el('span'),kT=el('b'),kQuoi=el('small');{const d=el('div');d.append(k
 function regner(){const v=!!S.roi&&S.phase===1;$('couronne').hidden=!v;document.body.classList.toggle('regne',v);if(!v)return;
  const r=Math.max(0,Math.ceil((S.regne()-(S.tour-S.roiT))/10)),mien=moi>0&&S.estRoi(moi),eq=S.equipe&&S.P[S.roi].sorte===0;
  set(kQui,mien?eq?'Votre équipe règne':'Tu es le Roi':`${S.P[S.roi].nom} est le Roi`);set(kQuoi,mien?'Garde ta couronne encore':'Temps pour l\'arrêter');set(kT,duree(r));$('couronne').classList.toggle('mien',mien);$('couronne').classList.toggle('urgent',r<=15)}
-const boost=p=>'×'+(1+p.jeux*R.jeu.gain/100).toFixed(1).replace('.',',');$('jouer').onclick=()=>{const p=moi&&S.P[moi];if(p&&!MiniJeux.ouvert)MiniJeux.ouvrir($('mjeu'),MiniJeux.tirer(),()=>Net.ordre(21))};
+const boost=p=>'×'+(1+p.jeux*R.jeu.gain/100).toFixed(1).replace('.',',');$('jouer').onclick=()=>{const p=moi&&S.P[moi];if(Pub.attente)return dire(`Regarde d'abord la pub : encore ${Pub.attente} s`,1500);if(p&&!MiniJeux.ouvert)MiniJeux.ouvrir($('mjeu'),MiniJeux.tirer(),()=>Net.ordre(21))};
 let tDire=0;function dire(t,d=1800){$('annonce').textContent=Telephone.texte(t);$('annonce').hidden=false;tDire=performance.now()+d}
 function tableau(){
  const now=performance.now(),jeu=Net.mode==='jeu'||Net.mode==='fin',p=moi?S.P[moi]:null;for(const e of document.querySelectorAll('.jeu'))e.hidden=!jeu;
@@ -159,7 +159,7 @@ function tableau(){
  if(Net.rattrape)dire('Rattrapage de la partie… '+Math.floor(S.tour/Math.max(1,Net.cible)*100)+' %',500);
  else if(S.phase===0&&p){const r=Math.ceil((S.finChoix-S.tour)/10);dire(p.depart===undefined?'Choisis ton emplacement de départ'+(Net.net?` (${r} s)`:''):`Départ choisi. Tu peux encore changer (${r} s)`,500)}
  hanter(p);regner();Testeur.suivre(p);if(Telephone.actif&&(survol===moi||now-tVu>6000))survol=0;
- Pub.suivre(Net.mode==='jeu');Telephone.suivre(Net.mode==='jeu',p&&p.vivant&&S.phase===1?p:null,p?{bats:`${boutons.filter((b,t)=>p.testeur||p.or>=S.cout(p,t)).length} dispo`,magies:String(p.res[4]),actions:p.libre?`${p.libre} gratuites`:p.action>S.tour?`${Math.ceil((p.action-S.tour)/10)} s`:'Prêt',jouer:boost(p),tchat:'Écrire'}:{});$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
+ Pub.suivre(Net.mode==='jeu');Telephone.suivre(Net.mode==='jeu',p&&p.vivant&&S.phase===1?p:null,p?{bats:`${boutons.filter((b,t)=>p.testeur||p.or>=S.cout(p,t)).length} dispo`,magies:String(p.res[4]),actions:p.libre?`${p.libre} gratuites`:p.action>S.tour?`${Math.ceil((p.action-S.tour)/10)} s`:'Prêt',jouer:boost(p),tchat:'Écrire'}:{});$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert&&!Telephone.actif}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
  const s=S.phase?Math.max(0,(S.tour-S.debut)/10|0):0;set($('temps'),String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));$('vit').hidden=$('pause').hidden=!!Net.net;set($('vit'),'×'+Net.vitesse);set($('pause'),Net.pause?'Reprendre':'Pause');$('moi').hidden=!p;
  // classement
  const tot=S.total(),r=S.P.filter(q=>q&&q.vivant).sort((a,b)=>b.n-a.n),m=p?r.indexOf(p):-1,idx=[0,1,2,3,4];if(m>4)for(const k of[m-1,m,m+1])if(k>4&&k<r.length)idx.push(k);
@@ -395,7 +395,7 @@ const enMain=()=>pose>=0?BAT[pose].nom:enduit>=0?OBJET[RESSOURCES[enduit]][0]:tr
 Telephone.init({dire,outil:enMain,annuler(){Testeur.arreter();poser(-1);if(enduit>=0)choisir(-1);maudire(false);sel=0;tDire=0;tHud=0},tester(){if(Net.mode==='salon')Net.tester()},change(){tiroir(ouvert);if(Net.mode==='salon')ecrans()}});
 
 /* --- pub --- */
-Pub.init({libre:()=>!MiniJeux.ouvert&&!Net.faux&&!Net.rattrape&&!Net.pause&&S&&S.phase===1&&$('mort').hidden});
+Pub.init({libre:()=>!MiniJeux.ouvert&&!Net.faux&&!Net.rattrape&&S&&S.phase===1&&$('mort').hidden,pause:()=>Net.pause});
 
 /* --- démarrage --- */
 function battre(){Pair.tic();Net.battre();if(demo&&Net.mode!=='jeu'&&Net.mode!=='fin'){for(let k=0;k<2;k++)demo.pas([]);demo.ev.length=0;if(demo.phase===2)creerDemo()}

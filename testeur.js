@@ -16,7 +16,7 @@ function construire(){
  liste=h('select');liste.setAttribute('aria-label','Pays visé');liste.onchange=()=>{vise=+liste.value===moi()?0:+liste.value};
  const tete=h('header'),plier=bouton('Fermer',()=>montrer(false));tete.append(h('b','','Mode testeur'),plier);
  const qui=h('div','tq');qui.append(liste,surCarte('viser','Viser','Choisir le pays en cliquant dessus'));
- boite.append(tete,h('h4','','Pays visé'),qui,
+ boite.append(tete,ligne('Pub',bouton('Lancer la pub',()=>Pub.lancer(J.dire),'Seulement sur ton écran')),h('h4','','Pays visé'),qui,
   ligne('Terres',...[1,10,40,69,75].map(z=>bouton(z+' %',val(OUTIL.TERRES,z),z===75?'Assez pour devenir Roi':z===69?'Juste sous la couronne':'Donne cette part de la carte au pays visé'))),
   ligne('Troupes',bouton('Vider',val(OUTIL.TROUPES,0)),bouton('Remplir',val(OUTIL.TROUPES,1))),
   ligne('Or',bouton('Zéro',val(OUTIL.OR,0)),bouton('+1M',val(OUTIL.OR,1)),bouton('+100M',val(OUTIL.OR,100))),
@@ -36,8 +36,7 @@ function construire(){
   h('h4','','Partie'),
   ligne('Chrono',bouton('Zéro',()=>ordre(OUTIL.CHRONO,0,0),'Remet le chrono à 0:00 (force de la tempête, 5 minutes du fantôme)'),bouton('+1 min',()=>ordre(OUTIL.CHRONO,0,60)),bouton('+5 min',()=>ordre(OUTIL.CHRONO,0,300))),
   ligne('Règne',bouton('−1 min',()=>S().roi?ordre(OUTIL.REGNE,0,60):J.dire('Personne n\'est Roi'),'Avance le compte à rebours du Roi')),
-  ligne('Bots',bouton('Geler',()=>ordre(OUTIL.GELER),'Les bots ne font plus rien',()=>!!S().fige),bouton('Nettoyer la carte',()=>ordre(OUTIL.NETTOYER),'Enlève la poussière et les radiations')),
-  ligne('Pub',bouton('Lancer la pub',()=>Pub.lancer(J.dire),'Seulement sur ton écran')));
+  ligne('Bots',bouton('Geler',()=>ordre(OUTIL.GELER),'Les bots ne font plus rien',()=>!!S().fige),bouton('Nettoyer la carte',()=>ordre(OUTIL.NETTOYER),'Enlève la poussière et les radiations')));
  const v=ligne('Vitesse',...[1,3,10].map(z=>bouton('×'+z,()=>{J.Net.vitesse=z},'',()=>J.Net.vitesse===z)));v.id='tvite';boite.append(v)}
 const autre=o=>()=>{const c=cible();if(c===moi())return J.dire('Choisis d\'abord un autre pays');if(o===OUTIL.ATTAQUER&&!S().touche(c,moi()))return J.dire(`${nom(c)} ne touche pas ton pays`);ordre(o,c)};
 function montrer(v){ouvert=v;boite.hidden=!v;if(!v)mode=null;J.garde('cq-testeur',v?'1':'0')}

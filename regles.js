@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:37,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:38,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -36,7 +36,7 @@ const R={
  autelOr:50,                 // % d'or gagné en moins, de toutes les sources, pour qui possède un autel maudit
  dimension:{prix:100,duree:60,attaquants:3,renforts:6,mini:.05}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), bots qui attaquent au début et au plus, part du pays qu'ils laissent
  poison:{prix:200,duree:300},   // empoisonner un pays : prix exact en magie, 30 s sans gagner de troupes
- laser:{prix:20,largeur:24,duree:20}, // rayon laser : prix en diamants, largeur de la bande en cases, 2 s pour descendre toute la carte
+ laser:{prix:20,largeur:36,duree:20}, // rayon laser : prix en diamants, largeur de la bande en cases, 2 s pour descendre toute la carte
  orDouble:40e6,              // prix en or pour doubler tout son or, une seule fois
  echange:120e6,              // prix en or pour échanger son territoire avec un adversaire
  // Tempête : sa force va de 10 à 100 % en « monte » tours (2 min), puis reste au maximum. Les paires sont [à 0 %, à 100 %]
