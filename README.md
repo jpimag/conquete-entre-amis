@@ -10,6 +10,7 @@ Jeu de conquête en temps réel sur une carte de l'Europe, seul contre des bots 
 | `interface.js`, `style.css`, `index.html` | Affichage et commandes |
 | `reseau.js` | Salon, ordres, reprise si l'hôte part |
 | `pair.js` | Liaison directe entre navigateurs (PeerJS) |
+| `pub.js` | La pub YouTube qui passe devant l'écran au hasard (liste des vidéos et délais en haut du fichier) |
 | `telephone.js` | Petits écrans : onglets, menu, bouton Annuler, clavier, écran qui ne s'éteint pas |
 | `testeur.js` | Panneau « Test » du mode testeur (Alt+585 dans le salon) |
 | `jeux.js` | Les deux mini-jeux qui donnent de la résistance |

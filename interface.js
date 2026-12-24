@@ -146,11 +146,11 @@ const boost=p=>'×'+(1+p.jeux*R.jeu.gain/100).toFixed(1).replace('.',',');$('jou
 let tDire=0;function dire(t,d=1800){$('annonce').textContent=Telephone.texte(t);$('annonce').hidden=false;tDire=performance.now()+d}
 function tableau(){
  const now=performance.now(),jeu=Net.mode==='jeu'||Net.mode==='fin',p=moi?S.P[moi]:null;for(const e of document.querySelectorAll('.jeu'))e.hidden=!jeu;
- if(!jeu){document.body.classList.remove('regne','teste');Telephone.suivre(false);$('annonce').hidden=now>tDire;return}
+ if(!jeu){document.body.classList.remove('regne','teste');Telephone.suivre(false);Pub.suivre(false);$('annonce').hidden=now>tDire;return}
  if(Net.rattrape)dire('Rattrapage de la partie… '+Math.floor(S.tour/Math.max(1,Net.cible)*100)+' %',500);
  else if(S.phase===0&&p){const r=Math.ceil((S.finChoix-S.tour)/10);dire(p.depart===undefined?'Choisis ton emplacement de départ'+(Net.net?` (${r} s)`:''):`Départ choisi. Tu peux encore changer (${r} s)`,500)}
  hanter(p);regner();Testeur.suivre(p);if(Telephone.actif&&(survol===moi||now-tVu>6000))survol=0;
- Telephone.suivre(Net.mode==='jeu',p&&p.vivant&&S.phase===1?p:null,p?{bats:`${boutons.filter((b,t)=>p.testeur||p.or>=S.cout(p,t)).length} dispo`,magies:String(p.res[4]),actions:p.libre?`${p.libre} gratuites`:p.action>S.tour?`${Math.ceil((p.action-S.tour)/10)} s`:'Prêt',jouer:boost(p)}:{});$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
+ Pub.suivre(Net.mode==='jeu');Telephone.suivre(Net.mode==='jeu',p&&p.vivant&&S.phase===1?p:null,p?{bats:`${boutons.filter((b,t)=>p.testeur||p.or>=S.cout(p,t)).length} dispo`,magies:String(p.res[4]),actions:p.libre?`${p.libre} gratuites`:p.action>S.tour?`${Math.ceil((p.action-S.tour)/10)} s`:'Prêt',jouer:boost(p)}:{});$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
  const s=S.phase?Math.max(0,(S.tour-S.debut)/10|0):0;set($('temps'),String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));$('vit').hidden=$('pause').hidden=!!Net.net;set($('vit'),'×'+Net.vitesse);set($('pause'),Net.pause?'Reprendre':'Pause');$('moi').hidden=!p;
  // classement
  const tot=S.total(),r=S.P.filter(q=>q&&q.vivant).sort((a,b)=>b.n-a.n),m=p?r.indexOf(p):-1,idx=[0,1,2,3,4];if(m>4)for(const k of[m-1,m,m+1])if(k>4&&k<r.length)idx.push(k);
@@ -340,7 +340,7 @@ cv.addEventListener('pointerup',e=>{clearTimeout(appui);if(!doigts.delete(e.poin
 cv.addEventListener('pointercancel',e=>{clearTimeout(appui);doigts.delete(e.pointerId)});cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();fermer();zoomer(Math.exp(-borne(e.deltaY,-120,120)*.0022),e.clientX,e.clientY)},{passive:false});
 const centrer=()=>{const n=noms[moi];if(n)vers(n.X,n.Y,Math.max(cam.z,3))};
-addEventListener('keydown',e=>{maj=e.shiftKey;if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range'||Net.mode!=='jeu')return;const k=/^(Digit|Numpad)(\d)$/.exec(e.code);if(k&&peut()){const t=(+k[2]+9)%10;poser(pose===t?-1:t)}else if((e.key==='t'||e.key==='T'||(e.key==='Enter'&&e.target.tagName!=='BUTTON'))&&!e.ctrlKey&&!e.metaKey){e.preventDefault();ecrire(true)}else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey)$('tiroir').click();else if(e.key==='Escape'){Testeur.arreter();$('mort').hidden=true;poser(-1);maudire(false);sel=0;fermer()}else if(e.code==='Space'){e.preventDefault();centrer()}
+addEventListener('keydown',e=>{maj=e.shiftKey;if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range'||Net.mode!=='jeu')return;const k=/^(Digit|Numpad)(\d)$/.exec(e.code);if(k&&peut()){const t=(+k[2]+9)%10;poser(pose===t?-1:t)}else if((e.key==='t'||e.key==='T'||(e.key==='Enter'&&e.target.tagName!=='BUTTON'))&&!e.ctrlKey&&!e.metaKey){e.preventDefault();ecrire(true)}else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey)$('tiroir').click();else if(e.key==='Escape'){Pub.fermer();Testeur.arreter();$('mort').hidden=true;poser(-1);maudire(false);sel=0;fermer()}else if(e.code==='Space'){e.preventDefault();centrer()}
  const a={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key];if(a&&e.target.type!=='range'){cam.x+=a[0];cam.y+=a[1];caler()}});addEventListener('keyup',e=>maj=e.shiftKey);
 
 // Alt+585 dans le salon : mode testeur (pavé numérique ou chiffres du haut)
@@ -369,6 +369,9 @@ $('or').onclick=()=>{const p=S&&moi&&S.P[moi];if(p)dire(`Or par seconde : base $
 // ce que j'ai en main ; « ' ' » : l'autel maudit a déjà son propre panneau
 const enMain=()=>pose>=0?BAT[pose].nom:enduit>=0?OBJET[RESSOURCES[enduit]][0]:troque?'Changer de pays':vise>=0?' ':sel?'Navire de guerre':Testeur.actif?'Mode testeur':'';
 Telephone.init({dire,outil:enMain,annuler(){Testeur.arreter();poser(-1);if(enduit>=0)choisir(-1);maudire(false);sel=0;tDire=0;tHud=0},tester(){if(Net.mode==='salon')Net.tester()},change(){tiroir(ouvert);if(Net.mode==='salon')ecrans()}});
+
+/* --- pub --- */
+Pub.init({libre:()=>!MiniJeux.ouvert&&!Net.faux&&!Net.rattrape&&!Net.pause&&S&&S.phase===1&&$('mort').hidden});
 
 /* --- démarrage --- */
 function battre(){Pair.tic();Net.battre();if(demo&&Net.mode!=='jeu'&&Net.mode!=='fin'){for(let k=0;k<2;k++)demo.pas([]);demo.ev.length=0;if(demo.phase===2)creerDemo()}
