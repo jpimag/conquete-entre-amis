@@ -9,7 +9,7 @@
 <div id="haut" class="jeu" hidden>
  <section id="classement" class="pan" aria-label="Classement"><table><thead><tr><th>#</th><th>Joueur</th><th>Terres</th><th>Or</th><th>Max</th></tr></thead><tbody></tbody></table></section>
  <div id="milieu"><section id="couronne" class="pan" aria-label="Couronne" hidden></section><section id="res" class="pan" aria-label="Mes ressources" hidden></section><section id="info" class="pan" hidden></section></div>
- <section id="chrono" class="pan"><b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button><button id="pause" title="Pause">Pause</button><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button><button id="btchat" title="Écrire dans le tchat (T)">Tchat</button><button id="quitter" title="Quitter la partie">Quitter</button></section>
+ <section id="chrono" class="pan"><b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button><button id="pause" title="Pause">Pause</button><button id="btest" title="Ouvrir ou fermer le panneau testeur" hidden>Test</button><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button><button id="btchat" title="Écrire dans le tchat (T)">Tchat</button><button id="quitter" title="Quitter la partie">Quitter</button></section>
 </div>
 <div id="blanc" aria-hidden="true"></div>
 <div id="annonce" class="pan" role="status" hidden></div>
@@ -25,6 +25,7 @@
  </section>
 </div>
 <div id="mini" class="jeu" hidden><section id="mjeu" class="pan" aria-label="Mini-jeu" hidden></section><button id="jouer" title="Chaque mini-jeu fini rend ton pays plus dur à attaquer"><span>Joue pour de la résistance</span><b id="boost">×1,0</b></button></div>
+<section id="ptest" class="pan" aria-label="Mode testeur" hidden></section>
 <button id="fantome" class="fantome" hidden></button>
 <div id="roue" hidden></div>
 <aside id="actions" class="jeu" hidden>
@@ -52,7 +53,7 @@
  <label>Pays<select id="nations"><option value="39">Les 39 pays</option><option value="20">20 pays</option><option value="0">Aucun</option></select></label>
  <label>Petites tribus<select id="tribus"><option>0</option><option>50</option><option selected>100</option><option>150</option></select></label>
  <label>Mode<select id="mode"><option value="0">Chacun pour soi</option><option value="1">Amis contre bots</option></select></label></div>
- <p id="testeur" role="status" hidden>Mode testeur activé : or illimité, actions sans attente</p>
+ <p id="testeur" role="status" hidden>Mode testeur activé : or illimité, actions sans attente, et un panneau « Test » pour tout modifier pendant la partie</p>
  <p class="petit" id="avis">Attention : un joueur peut t'envoyer un screamer (monstre et cri soudains). Baisse le son si tu joues au casque.</p>
  <button class="fort" id="lancer">Lancer la partie</button><button id="retour">Quitter</button><p id="attente" class="petit"></p>
 </div></section>
@@ -63,5 +64,5 @@
  <div class="mbas"><button id="mquit">Quitter la partie</button><button id="mvoir">Regarder</button><button id="mpart" aria-label="Partager" title="Copier mon score et le lien du jeu"></button></div>
 </div></section>
 <section class="ecran" id="fin" hidden><div class="carte pan"><h2 id="ftitre"></h2><p id="ftexte"></p><button class="fort" id="encore">Nouvelle partie</button><button id="regarder">Regarder la carte</button><button id="sortir">Quitter</button></div></section>
-<script src="carte.js"></script><script src="regles.js"></script><script src="moteur.js"></script><script src="pair.js"></script><script src="reseau.js"></script><script src="screamer.js"></script><script src="jeux.js"></script><script src="interface.js"></script>
+<script src="carte.js"></script><script src="regles.js"></script><script src="moteur.js"></script><script src="pair.js"></script><script src="reseau.js"></script><script src="screamer.js"></script><script src="jeux.js"></script><script src="testeur.js"></script><script src="interface.js"></script>
 </body></html>

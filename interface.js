@@ -61,7 +61,7 @@ function peindre(){
  const s=S.sale;if(!s.length)return;let y0=H,y1=0;for(const i of s){const x=i%W,y=i/W|0;if(y<y0)y0=y;if(y>y1)y1=y;teinte(i);if(x)teinte(i-1);if(x<W-1)teinte(i+1);if(y)teinte(i-W);if(y<H-1)teinte(i+W)}
  y0=Math.max(0,y0-1);y1=Math.min(H-1,y1+1);tx.putImageData(img,0,0,0,y0,W,y1-y0+1);s.length=0}
 function adopter(s){if(S&&(s.source===S||S.source===s)&&Net.siege===moi){S=s;plein=true;sigAl='';tHud=0;fermer();return} // vers la deuxième dimension ou retour : rien ne doit clignoter
- S=s;moi=s===demo?0:Net.siege;rgb=S.P.map(p=>p?lire(coul(p)):0);nuit=rgb.map((c,i)=>c&&(S.P[i].sorte===2?[172,166,156]:c.map(v=>v*.62)));noms=[];plein=true;sigAl='';sel=0;poser(-1)}
+ S=s;moi=s===demo?0:Net.siege;rgb=S.P.map(p=>p?lire(coul(p)):0);nuit=rgb.map((c,i)=>c&&(S.P[i].sorte===2?[172,166,156]:c.map(v=>v*.62)));noms=[];plein=true;sigAl='';sel=0;poser(-1);Testeur.nouvelle();vuTest.clear()}
 const DP=new Uint8Array(NC);
 function nommer(){const o=S.o,m=S.P.map(()=>[0,0]);for(let i=0;i<NC;i++){const p=o[i];if(!p){DP[i]=0;continue}const x=i%W;let v=1;if(x&&i>=W){const a=o[i-1]===p?DP[i-1]:0,b=o[i-W]===p?DP[i-W]:0,c=o[i-W-1]===p?DP[i-W-1]:0;v=1+Math.min(a,b,c);if(v>250)v=250}DP[i]=v;if(v>m[p][0])m[p]=[v,i]}
  m.forEach(([d,i],p)=>{if(!d||p===0){noms[p]=null;return}const X=i%W+1-d/2,Y=(i/W|0)+1-d/2,a=noms[p];noms[p]={x:a?a.x:X,y:a?a.y:Y,d:a?a.d:d,X,Y,D:d}})}
@@ -114,6 +114,7 @@ function image(){
   c.font=`600 ${T*.62}px Overpass,sans-serif`;c.strokeText(tr(p.tr),x,y+T*.68);c.fillText(tr(p.tr),x,y+T*.68);
   let X=x;const hy=y-T*1.250,ic=[];if(i===roi&&S.phase)ic.push(['roi','#ffd23f']);if(moi&&i!==moi&&S.allies(moi,i))ic.push(['main','#0d7a35']);if(S.estTraitre(p))ic.push(['traitre','#d8233c']);if(moi&&S.P[moi].dem.has(i))ic.push(['main','#1e62d8']);X-=(ic.length-1)*T*.5;const s=Math.max(12,T*.85);for(const[n,q]of ic){const g=n==='roi'&&S.roi===i?2.2:1;pic(c,n,X,hy-(g-1)*s*.45,s*g,q);X+=s*1.100}}
  if(chiffre)chiffre(); // par-dessus les noms
+ {const r=Testeur.rayon();if(r&&souris[0]>0){c.strokeStyle='#fff';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.arc(souris[0],souris[1],r*z,0,7);c.stroke();c.setLineDash([])}}
  // troupes sur les frontières : bleu = j'attaque, rouge = on m'attaque
  if(now>tLutte){tLutte=now+250;reperer()}
  for(const{a,q}of luttes){if(a.fin)continue;q.x+=(q.X-q.x)*.15;q.y+=(q.Y-q.y)*.15;const x=cam.x+q.x*z,y=cam.y+q.y*z;if(!vu(x,y))continue;c.font=`900 ${borne(z*2.600,14,20)}px Overpass,sans-serif`;c.textAlign='center';c.lineWidth=5;c.strokeStyle='#0b1220';c.fillStyle=a.to===moi?'#ff5a5a':'#5bb7ff';const t=tr(a.tr);c.strokeText(t,x,y+5);c.fillText(t,x,y+5)}
@@ -134,7 +135,7 @@ function image(){
 const orDe=p=>p.testeur&&!p.absent?'∞':nb(p.or);
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const boutons=BAT.slice(0,10).map((b,t)=>{const e=el('button');e.type='button';e.title=`${b.nom} : ${b.info}`;e.setAttribute('aria-label',b.nom);const k=el('kbd','',(t+1)%10),n=el('em','','0'),p=el('span','','');e.append(k,n,svg(b.id),p);e.n=n;e.p=p;e.onclick=()=>poser(pose===t?-1:t);$('bats').append(e);return e});
-function poser(t){pose=t;boutons.forEach((b,i)=>b.classList.toggle('pris',i===t));if(enduit>=0)choisir(-1);if(t>=0){maudire(false);sel=0;dire(`${BAT[t].nom} : ${BAT[t].info}.`,2600)}}
+function poser(t){if(t>=0)Testeur.arreter();pose=t;boutons.forEach((b,i)=>b.classList.toggle('pris',i===t));if(enduit>=0)choisir(-1);if(t>=0){maudire(false);sel=0;dire(`${BAT[t].nom} : ${BAT[t].info}.`,2600)}}
 const duree=r=>`${r/60|0}:${String(r%60).padStart(2,'0')}`;
 // Couronne : qui règne, et combien de temps il reste. Vu par tout le monde
 const kQui=el('span'),kT=el('b'),kQuoi=el('small');{const d=el('div');d.append(kQui,kQuoi);$('couronne').append(svg('roi'),d,kT)}
@@ -145,10 +146,10 @@ const boost=p=>'×'+(1+p.jeux*R.jeu.gain/100).toFixed(1).replace('.',',');$('jou
 let tDire=0;function dire(t,d=1800){$('annonce').textContent=t;$('annonce').hidden=false;tDire=performance.now()+d}
 function tableau(){
  const now=performance.now(),jeu=Net.mode==='jeu'||Net.mode==='fin',p=moi?S.P[moi]:null;for(const e of document.querySelectorAll('.jeu'))e.hidden=!jeu;
- if(!jeu){document.body.classList.remove('regne');$('annonce').hidden=now>tDire;return}
+ if(!jeu){document.body.classList.remove('regne','teste');$('annonce').hidden=now>tDire;return}
  if(Net.rattrape)dire('Rattrapage de la partie… '+Math.floor(S.tour/Math.max(1,Net.cible)*100)+' %',500);
  else if(S.phase===0&&p){const r=Math.ceil((S.finChoix-S.tour)/10);dire(p.depart===undefined?'Choisis ton emplacement de départ'+(Net.net?` (${r} s)`:''):`Départ choisi. Tu peux encore changer (${r} s)`,500)}
- hanter(p);regner();$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
+ hanter(p);regner();Testeur.suivre(p);$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
  const s=S.phase?Math.max(0,(S.tour-S.debut)/10|0):0;set($('temps'),String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));$('vit').hidden=$('pause').hidden=!!Net.net;set($('vit'),'×'+Net.vitesse);set($('pause'),Net.pause?'Reprendre':'Pause');$('moi').hidden=!p;
  // classement
  const tot=S.total(),r=S.P.filter(q=>q&&q.vivant).sort((a,b)=>b.n-a.n),m=p?r.indexOf(p):-1,idx=[0,1,2,3,4];if(m>4)for(const k of[m-1,m,m+1])if(k>4&&k<r.length)idx.push(k);
@@ -176,7 +177,7 @@ const LINGOT=['....########','...#llllllm#','..#lmmmmmmd#','.#lmmmmmmdd#','#####
 function dessin(k){const[,m,l,c,d,b]=OBJET[k],v=document.createElement('canvas');v.width=12;v.height=m.length;const x=v.getContext('2d');m.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='.'){x.fillStyle=q==='l'?l:q==='m'?c:q==='d'?d:b;x.fillRect(i,j,1,1)}}));return v}
 const USAGE={fer:'petite résistance aux attaques',diamant:'résiste un peu mieux qu\'un poste de défense, et totalement à la bombe A',netherite:'la meilleure résistance aux attaques, et invulnérable à toutes les bombes',emeraude:'force un pays à devenir ton allié',magie:'gagnée avec l\'action Magie'};
 const resD=RESSOURCES.map(dessin),resN=RESSOURCES.map((k,i)=>{const e=el('button'),b=el('b','','0');e.type='button';e.title=`${OBJET[k][0]} : ${USAGE[k]}${R.couche[k]?`. 1 clic = ${R.couche[k].cases} cases`:''}`;e.setAttribute('aria-pressed','false');e.append(dessin(k),b);e.onclick=()=>{if(!peut())return;if(k==='magie')return dire(S.P[moi].res[i]?'Dépense ta magie dans les cases violettes, sous les bâtiments':'Tu n\'as pas de magie : utilise l\'action Magie');if(enduit===i)return choisir(-1);if(!S.P[moi].res[i])return dire(`Tu n'as pas ${k==='emeraude'?'d\'':'de '}${OBJET[k][0].toLowerCase()} : mine pour en trouver`);choisir(i)};$('res').append(e);return b});
-function choisir(k){if(k>=0){maudire(false);poser(-1);sel=0;dire(k===2?'Émeraude : clique sur un pays pour forcer une alliance':`${OBJET[RESSOURCES[k]][0]} : clique sur ton territoire, plusieurs fois pour l'étaler`,3200)}else if(/ : clique sur/.test($('annonce').textContent))tDire=0;enduit=k;resN.forEach((b,i)=>{b.parentNode.classList.toggle('pris',i===k);b.parentNode.setAttribute('aria-pressed',i===k)})}
+function choisir(k){if(k>=0){Testeur.arreter();maudire(false);poser(-1);sel=0;dire(k===2?'Émeraude : clique sur un pays pour forcer une alliance':`${OBJET[RESSOURCES[k]][0]} : clique sur ton territoire, plusieurs fois pour l'étaler`,3200)}else if(/ : clique sur/.test($('annonce').textContent))tDire=0;enduit=k;resN.forEach((b,i)=>{b.parentNode.classList.toggle('pris',i===k);b.parentNode.setAttribute('aria-pressed',i===k)})}
 function forcer(to){const q=S.P[to];if(!to||to===moi)return dire('Clique sur un pays ennemi');if(S.allies(moi,to))return dire(`${q.nom} est déjà ton allié`);Net.ordre(14,to);choisir(-1)}
 function enduire(i){if(S.o[i]!==moi)return dire('Clique sur ton territoire');if(!S.couvrable(moi,enduit,i))return dire('Tout ce territoire est déjà renforcé');Net.ordre(13,enduit,i)}
 const chances=n=>`Niveau ${n+1} : `+R.filons[n].map(([k,a,b,c])=>`${OBJET[k][0].toLowerCase()} ${a===b?nb(a):`${nb(a)} à ${nb(b)}`} (${c} %)`).join(', ');
@@ -193,10 +194,10 @@ let vise=-1; // -1 fermé, 0 choix du pays, sinon numéro du pays
 const paliers=[1,5,10,0].map(n=>{const b=el('button');b.type='button';b.t=el('span');b.p=el('small');b.append(b.t,dessin('magie'),b.p);b.onclick=()=>{if(!peut()||vise<1)return;const m=S.P[moi].res[4],k=n||m;if(!k||m<k)return dire('Pas assez de magie');Net.ordre(17,vise,k)};return b}),mTitre=el('b'),mFin=el('button','','Fermer');mFin.type='button';mFin.onclick=()=>maudire(false);{const r=el('div');r.append(...paliers,mFin);$('maudit').append(mTitre,r)}
 /* --- changer de pays : on clique sur un adversaire et l'échange se fait aussitôt --- */
 let troque=false;
-function troquer(v){if(v){poser(-1);if(enduit>=0)choisir(-1);maudire(false);sel=0;troque=true;dire('Changer de pays : clique sur le pays que tu veux',4000)}else troque=false;tHud=0}
+function troquer(v){if(v){Testeur.arreter();poser(-1);if(enduit>=0)choisir(-1);maudire(false);sel=0;troque=true;dire('Changer de pays : clique sur le pays que tu veux',4000)}else troque=false;tHud=0}
 function proposer(to){if(!to)return dire('Clique sur un pays');if(to===moi)return dire('C\'est déjà ton pays');if(S.allies(moi,to))return dire(`${S.P[to].nom} est ton allié`);troquer(false);
  const p=S.P[moi];if(!S.echangeable(moi,to))return dire('Échange impossible');if(p.or<R.echange)return dire('Pas assez d\'or');if(S.tour<p.action)return dire('Attends la fin du temps de recharge');Net.ordre(19,to)}
-function maudire(v){troque=false;if(v){poser(-1);if(enduit>=0)choisir(-1);sel=0;vise=0;dire('Autel maudit : clique sur un pays',3200)}else vise=-1;$('maudit').hidden=vise<0;boite.classList.toggle('monte',vise>=0);tHud=0}
+function maudire(v){troque=false;if(v){Testeur.arreter();poser(-1);if(enduit>=0)choisir(-1);sel=0;vise=0;dire('Autel maudit : clique sur un pays',3200)}else vise=-1;$('maudit').hidden=vise<0;boite.classList.toggle('monte',vise>=0);tHud=0}
 function cibler(to){if(!to)return dire('Clique sur un pays');if(to===moi)return dire('Tu ne peux pas maudire ton propre pays');if(S.allies(moi,to))return dire(`${S.P[to].nom} est ton allié`);vise=to;tHud=0}
 function malediction(p){if(vise<0)return;if(!S.autel(moi))return maudire(false);if(vise&&!S.maudissable(moi,vise))vise=0;const q=S.P[vise],K=R.malediction,m=p.res[4],reste=q?S.quota(q):0,tout=Math.min(m,Math.ceil(reste/K)),mini=q?Math.ceil((q.cap||S.max(q))*R.mauditMin/100):0;$('maudit').hidden=false;
  set(mTitre,q?reste?`Maudire ${q.nom} : ${tr(q.tr)} troupes, minimum ${tr(mini)}`:`${q.nom} est déjà au minimum : ${R.mauditMin} % de son maximum (${tr(mini)})`:'Clique sur le pays à maudire');paliers.forEach((b,i)=>{const n=[1,5,10,tout][i];set(b.t,`${i===3?'Tout ':''}−${tr(i===3?Math.min(n*K,reste):n*K).replace(/,0+(?=\D)/,'')}`);set(b.p,n);b.setAttribute('aria-label',`Tuer ${tr(n*K)} troupes pour ${n} de magie`);b.disabled=!q||!n||n>tout})}
@@ -226,12 +227,15 @@ function ligne(parts,cl=''){const e=el('div',cl);if(enSonge)e.classList.add('rev
 function ecrire(v){boite.classList.toggle('ouvert',v);$('tform').hidden=!v;if(v)$('tmsg').focus();else{$('tmsg').value='';$('tmsg').blur()}$('tlignes').scrollTop=1e6}
 $('btchat').onclick=()=>ecrire($('tform').hidden);$('tform').onsubmit=e=>{e.preventDefault();Net.parler($('tmsg').value);ecrire(false)};$('tmsg').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')ecrire(false)};
 Net.tchat=(n,t)=>ligne(`<${violet(n)}> ${t.replaceAll('\u0001','')}`);
+const vuTest=new Map(); // les autres joueurs voient ce que fait le testeur, au plus une ligne par outil toutes les 20 s
+const NOMOUTIL=['','terres','troupes','or','minerais','magie','mine','résistance','invincible','chantiers','alliance','attaque','échange','élimination','pinceau','bombe','tempête déplacée','force de la tempête','tempête immobile','tempête géante','chrono','règne du Roi','bots gelés ou dégelés','carte nettoyée'];
 function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i=>i&&P[i].sorte===0,gros=i=>P[i].sorte!==2;
  if(e.t==='debut'){for(const p of P)if(p&&p.sorte===0)ligne(`${violet(p.nom)} a rejoint la partie`,'jaune');for(const p of P)if(p&&p.testeur)ligne(`${violet(p.nom)} est en mode testeur : or illimité, actions sans attente`,'gris')}
  else if(e.t==='mort'&&gros(e.a)){const a=N(e.a),k=e.p?N(e.p):'';ligne((!k?`${a} est mort(e)`:e.c==='siege'?`${a} a suffoqué, encerclé(e) par ${k}`:e.c==='bombe'?(e.p===e.a?`${a} s'est fait exploser`:`${a} a été réduit(e) en cendres par ${k}`):`${a} est mort(e), éradiqué(e) par ${k}`)+(e.p===m&&e.or?` (+${nb(e.or)} or)`:''))}
  else if(e.t==='action'&&e.r&&e.r[0]==='netherite')ligne([`${N(e.p)} a trouvé de la `,el('span','violet','[Netherite]'),' !']);
  else if(e.t==='bati'&&e.type===AUTEL)ligne([`${N(e.p)} a construit un `,el('span','violet','[Autel maudit]')]);
  else if(e.t==='retour')ligne([`${N(e.p)} a envoyé ${e.p===e.to?'son propre esprit':N(e.to)} dans la `,el('span','violet','[Deuxième dimension]')]);
+ else if(e.t==='test'){if(!Net.net||e.p===m||S.tour<(vuTest.get(e.x)||0))return;vuTest.set(e.x,S.tour+200);const c=e.y>0&&e.y<P.length&&e.x<=OUTIL.TUER?P[e.y].nom:'';ligne(`[Test] ${N(e.p)} : ${NOMOUTIL[e.x]}${c?` (${c})`:''}`,'gris')}
  else if(e.t==='roi')ligne([`${N(e.p)} est couronné : `,el('span','violet','[Roi d\'Europe]'),' Tous les bots l\'attaquent !']);
  else if(e.t==='chute')ligne(`${N(e.p)} a perdu sa couronne`);
  else if(e.t==='fantome')ligne([`${N(e.p)} revient en fantôme et prend possession de : `,el('span','violet',`[${N(e.q)}]`)]);
@@ -304,7 +308,8 @@ const pct=()=>+$('pct').value,peut=()=>moi&&S.P[moi].vivant&&S.phase===1&&S===vu
 function frapper(i){const to=S.o[i];if(!Moteur.terre[i])return dire('C\'est de l\'eau : vise une terre');if(to===moi)return;if(!to&&S.radio[i]&&S.traces(moi,i).length){Net.ordre(20,pct(),i);return dire('Ton armée nettoie toutes les traces')}if(to&&S.allies(moi,to))return dire(`${S.P[to].nom} est ton allié`);if(S.touche(moi,to)&&(to||pres(i)))return Net.ordre(1,to,pct(),i);naviguer(i)}
 const pres=i=>{const t=[i],v=new Set(t);for(let k=0;k<t.length&&k<9000;k++){const n=t[k],x=n%W;for(const j of[x?n-1:-1,x<W-1?n+1:-1,n-W,n+W])if(j>=0&&j<NC&&!v.has(j)){if(S.o[j]===moi)return true;if(Moteur.terre[j]&&!S.o[j]){v.add(j);t.push(j)}}}return t.length>=9000}; // terre libre reliée à moi ?
 function naviguer(i){const r=S.trajet(moi,i);if(typeof r==='string')return dire({max:`${R.bateaux} débarquements au maximum`,loin:'Pas de côte assez proche de ce point',mer:'Aucun passage par la mer',allie:'C\'est ton allié'}[r]||'Impossible');Net.ordre(2,i,pct());dire('Débarquement en route')}
-function clic(x,y){fermer();const i=caseA(x,y);if(i<0||!moi||Net.rattrape)return;survol=S.o[i];
+Testeur.init({Net,S:()=>S,moi:()=>moi,dire,garde:Net.garde,libre(){poser(-1);if(enduit>=0)choisir(-1);maudire(false);sel=0}});
+function clic(x,y){fermer();const i=caseA(x,y);if(i<0||!moi||Net.rattrape)return;survol=S.o[i];if(S.phase===1&&S===vueS()&&Testeur.clic(i))return;
  if(S.phase===0){if(!Moteur.terre[i])return dire('Choisis une terre');if(S.o[i]&&S.o[i]!==moi)return dire('Cette place est prise');return Net.ordre(0,i)}
  if(!peut())return;
  if(troque)return proposer(S.o[i]);
@@ -330,11 +335,11 @@ const doigts=new Map();let bouge=0,appui=0,maj=false,long=false;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!doigts.size){bouge=0;long=false}doigts.set(e.pointerId,[e.clientX,e.clientY]);souris=[e.clientX,e.clientY];clearTimeout(appui);if(e.pointerType!=='mouse'&&doigts.size===1&&pose<0)appui=setTimeout(()=>{if(bouge<10&&doigts.size===1){long=true;roue(e.clientX,e.clientY)}},450)});
 cv.addEventListener('pointermove',e=>{souris=[e.clientX,e.clientY];const o=doigts.get(e.pointerId);if(!o){const i=caseA(...souris);if(S&&e.pointerType==='mouse')survol=i>=0?S.o[i]:0;return}const n=[e.clientX,e.clientY],dx=n[0]-o[0],dy=n[1]-o[1];bouge+=Math.hypot(dx,dy);
  if(doigts.size===2){bouge=99;const q=[...doigts].find(d=>d[0]!==e.pointerId)[1],h=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);zoomer(h(n,q)/Math.max(1,h(o,q)),(n[0]+q[0])/2,(n[1]+q[1])/2)}else if(bouge>7){cam.x+=dx;cam.y+=dy;caler();fermer()}doigts.set(e.pointerId,n)});
-cv.addEventListener('pointerup',e=>{clearTimeout(appui);if(!doigts.delete(e.pointerId)||bouge>7||long)return;if(e.button===2){if(pose>=0)poser(-1);else if(enduit>=0)choisir(-1);else if(vise>=0||troque)maudire(false);else roue(e.clientX,e.clientY)}else if(e.button===0)clic(e.clientX,e.clientY)});
+cv.addEventListener('pointerup',e=>{clearTimeout(appui);if(!doigts.delete(e.pointerId)||bouge>7||long)return;if(e.button===2){if(Testeur.arreter())dire('Terminé');else if(pose>=0)poser(-1);else if(enduit>=0)choisir(-1);else if(vise>=0||troque)maudire(false);else roue(e.clientX,e.clientY)}else if(e.button===0)clic(e.clientX,e.clientY)});
 cv.addEventListener('pointercancel',e=>{clearTimeout(appui);doigts.delete(e.pointerId)});cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();fermer();zoomer(Math.exp(-borne(e.deltaY,-120,120)*.0022),e.clientX,e.clientY)},{passive:false});
 const centrer=()=>{const n=noms[moi];if(n)vers(n.X,n.Y,Math.max(cam.z,3))};
-addEventListener('keydown',e=>{maj=e.shiftKey;if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range'||Net.mode!=='jeu')return;const k=/^(Digit|Numpad)(\d)$/.exec(e.code);if(k&&peut()){const t=(+k[2]+9)%10;poser(pose===t?-1:t)}else if((e.key==='t'||e.key==='T'||(e.key==='Enter'&&e.target.tagName!=='BUTTON'))&&!e.ctrlKey&&!e.metaKey){e.preventDefault();ecrire(true)}else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey)$('tiroir').click();else if(e.key==='Escape'){$('mort').hidden=true;poser(-1);maudire(false);sel=0;fermer()}else if(e.code==='Space'){e.preventDefault();centrer()}
+addEventListener('keydown',e=>{maj=e.shiftKey;if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range'||Net.mode!=='jeu')return;const k=/^(Digit|Numpad)(\d)$/.exec(e.code);if(k&&peut()){const t=(+k[2]+9)%10;poser(pose===t?-1:t)}else if((e.key==='t'||e.key==='T'||(e.key==='Enter'&&e.target.tagName!=='BUTTON'))&&!e.ctrlKey&&!e.metaKey){e.preventDefault();ecrire(true)}else if((e.key==='a'||e.key==='A')&&!e.ctrlKey&&!e.metaKey)$('tiroir').click();else if(e.key==='Escape'){Testeur.arreter();$('mort').hidden=true;poser(-1);maudire(false);sel=0;fermer()}else if(e.code==='Space'){e.preventDefault();centrer()}
  const a={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key];if(a&&e.target.type!=='range'){cam.x+=a[0];cam.y+=a[1];caler()}});addEventListener('keyup',e=>maj=e.shiftKey);
 
 // Alt+585 dans le salon : mode testeur (pavé numérique ou chiffres du haut)

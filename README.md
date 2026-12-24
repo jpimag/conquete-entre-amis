@@ -10,6 +10,7 @@ Jeu de conquête en temps réel sur une carte de l'Europe, seul contre des bots 
 | `interface.js`, `style.css`, `index.html` | Affichage et commandes |
 | `reseau.js` | Salon, ordres, reprise si l'hôte part |
 | `pair.js` | Liaison directe entre navigateurs (PeerJS) |
+| `testeur.js` | Panneau « Test » du mode testeur (Alt+585 dans le salon) |
 | `jeux.js` | Les deux mini-jeux qui donnent de la résistance |
 | `tchat.woff2`, `chiffres.woff2` | Polices du tchat et des chiffres du mini-jeu |
 | `carte.js` | Carte, produite par `tests/fabriquer-carte.py` |

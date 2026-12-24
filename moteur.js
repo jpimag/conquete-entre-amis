@@ -17,7 +17,7 @@ const borne=(v,a,b)=>v<a?a:v>b?b:v;
 // photo : état d'une partie en cours, pour en faire une copie indépendante (voir S.copie)
 function creer(cfg,photo){
 const{graine,niveau=1,tribus=100,nations=NATIONS.length,equipe=false,joueurs}=cfg;
-const S=photo?photo.S:{tour:0,phase:0,gagnant:0,niveau,equipe,o:new Uint8Array(N),radio:new Uint8Array(N),mele:new Uint8Array(N),nets:[],P:[null],att:[],bat:[],bato:[],com:[],nav:[],mis:[],trains:[],coulees:[],roc:new Uint8Array(N),nRoc:0,ev:[],sale:[],mirvs:0,roi:0,roiT:0,roiBas:0,chutes:0,finChoix:joueurs.length>1?R.choixDepart:joueurs.length?3000:1,vide:nbTerre,nRadio:0};
+const S=photo?photo.S:{tour:0,phase:0,gagnant:0,niveau,equipe,o:new Uint8Array(N),radio:new Uint8Array(N),mele:new Uint8Array(N),nets:[],P:[null],att:[],bat:[],bato:[],com:[],nav:[],mis:[],trains:[],coulees:[],roc:new Uint8Array(N),nRoc:0,ev:[],sale:[],mirvs:0,roi:0,roiT:0,roiBas:0,chutes:0,fige:0,finChoix:joueurs.length>1?R.choixDepart:joueurs.length?3000:1,vide:nbTerre,nRadio:0};
 let g=photo?photo.g:graine|0,ids=photo?photo.ids:1;const o=S.o,P=S.P,L=NIVEAU[niveau];
 const alea=()=>{g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},de=n=>Math.floor(alea()*n);
 const pos=photo?photo.pos:new Int32Array(N).fill(-1),batA=photo?photo.batA:new Map(),ev=(t,d)=>S.ev.push({t,...d});
@@ -25,7 +25,7 @@ const pos=photo?photo.pos:new Int32Array(N).fill(-1),batA=photo?photo.batA:new M
 const ROC=[null,R.couche.fer,R.couche.diamant,R.couche.netherite];
 let cause='',tueur=0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
 /* --- joueurs --- */
-const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,multi:1,hate:0,double:0,geante:0,jeux:0,jeuT:0,libre:0,res:RESSOURCES.map(()=>0),nb:BAT.map(()=>0),faits:BAT.map(()=>0),rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,dimFin:0,dimPar:0,...x};P.push(p);return p};
+const ajouter=(sorte,nom,x)=>{const p={id:P.length,sorte,nom,tr:sorte===HUM?R.troupesDepart:sorte===NAT?L.depart:10000,or:0,n:0,bord:[],ally:new Map(),dem:new Map(),renouv:new Set(),traitre:0,trahisons:0,vivant:true,absent:false,rel:null,action:0,mine:0,multi:1,hate:0,double:0,geante:0,jeux:0,jeuT:0,libre:0,blinde:0,res:RESSOURCES.map(()=>0),nb:BAT.map(()=>0),faits:BAT.map(()=>0),rev:0,var:0,moy:0,bb:[W,H,0,0],perdu:0,maxn:0,dimFin:0,dimPar:0,...x};P.push(p);return p};
 if(!photo)joueurs.forEach((j,k)=>ajouter(HUM,j.nom,{cle:j.cle,ci:k,testeur:!!j.testeur}));
 const couvre=(p,c,r2,f)=>{const r=Math.ceil(Math.sqrt(r2)),x=c%W,y=c/W|0;for(let b=Math.max(0,y-r);b<=Math.min(H-1,y+r);b++)for(let a=Math.max(0,x-r);a<=Math.min(W-1,x+r);a++){const d=(a-x)**2+(b-y)**2;if(d<=r2)f(b*W+a,d)}};
 const poser=(p,c)=>{couvre(p,c,6,i=>{if(terre[i]&&!o[i])prendre(i,p.id)});p.depart=c};
@@ -41,7 +41,8 @@ const NP=P.length;if(!photo)for(let i=1;i<NP;i++)P[i].rel=new Int16Array(NP);
 function bordure(i){const p=o[i];let b=false;if(p){const x=i%W;b=(x>0&&o[i-1]!==p)||(x<W-1&&o[i+1]!==p)||(i>=W&&o[i-W]!==p)||(i<N-W&&o[i+W]!==p)}
  if(b){if(pos[i]<0){const t=P[p].bord;pos[i]=t.length;t.push(i)}}else if(pos[i]>=0&&p){oter(i,p)}}
 function oter(i,p){const t=P[p].bord,k=pos[i],z=t.pop();if(z!==i){t[k]=z;pos[z]=k}pos[i]=-1}
-function prendre(i,p){const a=o[i];if(a===p)return;
+let divin=false; // le panneau testeur passe outre l'invincibilité
+function prendre(i,p){const a=o[i];if(a===p||a&&P[a].blinde&&!divin)return;
  if(a){if(pos[i]>=0)oter(i,a);P[a].n--;P[a].perdu=1}else S.vide--;
  o[i]=p;S.mele[i]=0;S.sale.push(i);if(S.roc[i]){S.roc[i]=0;S.nRoc--}
  if(p){const q=P[p];q.n++;if(q.n>q.maxn)q.maxn=q.n;const x=i%W,y=i/W|0,b=q.bb;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;if(S.radio[i]){S.radio[i]=0;S.nRadio--}}else S.vide++;
@@ -79,7 +80,7 @@ function attaquer(f,to,tr,src){
  if(a){a.tr+=tr;return a}
  a={id:ids++,f,to,tr,src:src!==undefined,c:src||0};if(a.src){a.tas=new Tas();autour(a,src)}else front(a);S.att.push(a);return a}
 const forts=(d,i)=>{if(d.nb[FORT])for(const s of S.bat)if(s.type===FORT&&s.o===d.id&&s.pret<=S.tour&&d2(s.c,i)<=R.fort.rayon**2)return true;return false};
-function avancer(a){
+function avancer(a){if(a.to&&P[a.to].blinde){P[a.f].tr+=a.tr;a.fin=1;return}
  const p=P[a.f],d=a.to?P[a.to]:null;
  if(a.repli){if(S.tour>=a.repli){p.tr+=Math.floor(a.tr*(d?.75:1));a.fin=1}return}
  if(S.songe&&a.to===S.songe&&d.n<=S.mini)return; // le pays fond peu à peu, sans jamais mourir
@@ -140,7 +141,7 @@ function construire(p,t,c){
 
 /* --- missiles --- */
 function souffle(c,r1,r2,par_,compte,force){ // force : 1 = bombe A, 2 = bombe H et MIRV
- const tient=i=>S.roc[i]&&ROC[S.roc[i]].bombe>=force;
+ const tient=i=>S.roc[i]&&ROC[S.roc[i]].bombe>=force||o[i]&&P[o[i]].blinde;
  cause='bombe';tueur=par_;
  couvre(null,c,r2*r2,(i,d)=>{if(!terre[i]||(d>r1*r1&&alea()<.5)||tient(i))return;const a=o[i];if(a)compte.set(a,(compte.get(a)||0)+1);if(!S.radio[i]){S.radio[i]=1;S.nRadio++;S.sale.push(i)}if(a){prendre(i,0)}});
  for(const s of S.bat.filter(s=>d2(s.c,c)<=r2*r2&&!tient(s.c))){prendre(s.c,0);if(batA.has(s.c))detruire(s)}
@@ -235,7 +236,7 @@ function bati(p,vois){
 
 /* --- territoires encerclés --- */
 const vue=new Int32Array(N);let tampon=0;
-function encercles(p){const gr=[];tampon++;
+function encercles(p){if(p.blinde)return;const gr=[];tampon++;
  for(const b of [...p.bord]){if(vue[b]===tampon)continue;const l=[b];vue[b]=tampon;let ennemi=-1,ok=true;
   for(let k=0;k<l.length;k++){const i=l[k],x=i%W;if(!x||x===W-1||i<W||i>=N-W)ok=false;v4(i,n=>{if(o[n]===p.id){if(vue[n]!==tampon){vue[n]=tampon;l.push(n)}}else if(terre[n]){if(!o[n])ok=false;else if(ennemi<0)ennemi=o[n];else if(ennemi!==o[n])ok=false}else if(mer[n])ok=false})}
   gr.push({l,e:ok?ennemi:-1})}
@@ -283,13 +284,13 @@ function nettoyer(){for(const e of S.nets){const p=P[e.p];let k=Math.max(12,Math
   if(e.k>=e.l.length){p.tr+=e.tr;e.fin=1}}S.nets=S.nets.filter(e=>!e.fin)}
 const caseTerre=()=>{let c;do c=de(N);while(!terre[c]);return c};
 const sousTempete=i=>{const t=S.temp;return!!t&&(i%W-t.x/100)**2+((i/W|0)-t.y/100)**2<=(t.r+2)**2};
-function tempeter(){const t=S.temp,c=R.tempete;if(!t)return;t.f=Math.min(100,10+Math.floor((S.tour-S.debut)*90/c.monte));t.g=S.tour<t.gros?Math.min(R.geante.taille,t.g+.8):Math.max(1,t.g-.8);t.r=(c.rayon[0]+(c.rayon[1]-c.rayon[0])*t.f/100)*t.g;
+function tempeter(){const t=S.temp,c=R.tempete;if(!t)return;t.f=t.fixe||borne(10+Math.floor((S.tour-S.debut)*90/c.monte),10,100);t.g=S.tour<t.gros?Math.min(R.geante.taille,t.g+.8):Math.max(1,t.g-.8);t.r=(c.rayon[0]+(c.rayon[1]-c.rayon[0])*t.f/100)*t.g;
  const dx=t.but%W*100-t.x,dy=(t.but/W|0)*100-t.y,d=Math.sqrt(dx*dx+dy*dy);if(d<800)t.but=caseTerre();else{t.vx+=Math.round((dx/d*c.vitesse-t.vx)/15);t.vy+=Math.round((dy/d*c.vitesse-t.vy)/15)}
- t.x=borne(t.x+t.vx,0,(W-1)*100);t.y=borne(t.y+t.vy,0,(H-1)*100);
+ if(!t.fige)t.x=borne(t.x+t.vx,0,(W-1)*100);if(!t.fige)t.y=borne(t.y+t.vy,0,(H-1)*100);
  const r=Math.ceil(t.r),cx=Math.round(t.x/100),cy=Math.round(t.y/100);
  // une case au hasard sous la tempête : ni bâtiment, ni diamant, ni netherite, ni très petit pays
  const tire=(X,Y,e)=>{const x=X+de(2*e+1)-e,y=Y+de(2*e+1)-e;if((x-cx)**2+(y-cy)**2>t.r*t.r||x<0||y<0||x>=W||y>=H)return-1;const i=y*W+x;return!terre[i]||batA.has(i)||S.roc[i]>1||o[i]&&P[o[i]].n<30?-1:i};
- for(let k=Math.round(c.melange[0]+(c.melange[1]-c.melange[0])*t.f/100)*t.g*t.g;k>0;k--){const i=tire(cx,cy,r);if(i<0)continue;const j=tire(i%W,i/W|0,Math.min(r,20));if(j<0||o[i]===o[j])continue;const a=o[i],b=o[j];prendre(i,b);prendre(j,a);for(const n of[i,j]){S.mele[n]=1;v4(n,m=>{if(terre[m])S.mele[m]=1});if(!o[n])ternir(n)}}
+ for(let k=Math.round(c.melange[0]+(c.melange[1]-c.melange[0])*t.f/100)*t.g*t.g;k>0;k--){const i=tire(cx,cy,r);if(i<0)continue;const j=tire(i%W,i/W|0,Math.min(r,20));if(j<0||o[i]===o[j]||P[o[i]]&&P[o[i]].blinde||P[o[j]]&&P[o[j]].blinde)continue;const a=o[i],b=o[j];prendre(i,b);prendre(j,a);for(const n of[i,j]){S.mele[n]=1;v4(n,m=>{if(terre[m])S.mele[m]=1});if(!o[n])ternir(n)}}
  if(S.tour%5===0){const n=new Map();couvre(null,cy*W+cx,t.r*t.r,i=>{const p=o[i];if(p)n.set(p,(n.get(p)||0)+1)});let v=0,m=0;for(const[p,k]of n)if(k>m||k===m&&p<v){m=k;v=p}t.v=v}
  if(S.tour%10===0)for(const s of S.bat.filter(s=>sousTempete(s.c)&&!(S.roc[s.c]>1)))if(de(100000)<c.casse*t.f){ev('ravage',{p:s.o,type:s.type,c:s.c});detruire(s)}}
 // changement de pays : deux adversaires échangent leurs terres, avec bâtiments et minerais. Troupes, or et améliorations restent à chacun
@@ -319,9 +320,41 @@ const autel=p=>S.bat.find(s=>s.type===AUTEL&&s.o===p&&s.pret<=S.tour);
 const maudissable=(p,x)=>!!autel(p)&&x!==p&&!!P[x]&&P[x].vivant&&!allies(p,x);
 // troupes qu'on peut encore tuer dans ce pays : jamais sous R.mauditMin % de son maximum
 const quota=q=>Math.max(0,q.tr-Math.ceil(max(q)*R.mauditMin/100));
+/* --- panneau testeur : ordre 23, ignoré pour un joueur qui n'est pas testeur --- */
+// donne à q cette part des terres : il grandit depuis ses frontières (les autres vrais joueurs en dernier), ou ne garde que le tour de son centre
+function etendre(q,pct){const but=borne(Math.round((nbTerre-S.nRadio)*pct/100),1,nbTerre-1);marque++;let a=0,z=0;const voir=n=>{if(vu[n]!==marque&&terre[n]){vu[n]=marque;file[z++]=n}};
+ if(q.n<but){const ami=i=>o[i]!==q.id&&o[i]&&P[o[i]].sorte===HUM;for(const i of[...q.bord])voir(i);while(a<z&&q.n<but){const i=file[a++];if(ami(i))continue;prendre(i,q.id);v4(i,voir)}
+  for(const tous of[0,1])for(let i=0;i<N&&q.n<but;i++)if(terre[i]&&(tous||!ami(i)))prendre(i,q.id);return}
+ const X=(q.bb[0]+q.bb[2])/2,Y=(q.bb[1]+q.bb[3])/2;let c=-1,m=1e9;for(let i=0;i<N;i++)if(o[i]===q.id){const d=(i%W-X)**2+((i/W|0)-Y)**2;if(d<m){m=d;c=i}}
+ voir(c);while(a<z&&z<but)v4(file[a++],n=>{if(o[n]===q.id&&z<but)voir(n)});for(let i=0;i<N;i++)if(o[i]===q.id&&vu[i]!==marque)prendre(i,0)}
+function tester(p,x,y,z){const T=OUTIL,q=ent(y,1,NP-1)?P[y]:null,vif=q&&q.vivant,la=ent(y,0,N-1),t=S.temp;
+ if(x===T.TERRES&&vif&&ent(z,1,99))etendre(q,z);
+ else if(x===T.TROUPES&&vif)q.tr=z?max(q):1;
+ else if(x===T.OR&&vif&&ent(z,0,1000))q.or=z?q.or+z*1e6:0;
+ else if(x===T.MINERAIS&&vif&&ent(z,0,1000))q.res=q.res.map((n,i)=>i===4?n:z?n+z:0);
+ else if(x===T.MAGIE&&vif&&ent(z,0,1000))q.res[4]=z?q.res[4]+z:0;
+ else if(x===T.MINE&&vif&&ent(z,0,R.mine.length))q.mine=z;
+ else if(x===T.BOOST&&vif&&ent(z,0,100))q.jeux=z?q.jeux+z:0;
+ else if(x===T.INVINCIBLE&&vif)q.blinde=q.blinde?0:1;
+ else if(x===T.CHANTIERS&&vif){for(const s of S.bat)if(s.o===y){s.pret=Math.min(s.pret,S.tour);s.cd=0}}
+ else if(x===T.ALLIER&&vif&&p.vivant&&!allies(p.id,y))allier(p.id,y,1);
+ else if(x===T.ATTAQUER&&vif&&p.vivant&&y!==p.id&&touche(y,p.id)){if(p.ally.has(y)){p.ally.delete(y);q.ally.delete(p.id)}if(q.rel)q.rel[p.id]=-100;attaquer(y,p.id,q.tr*.6)}
+ else if(x===T.ECHANGER&&vif&&p.vivant&&y!==p.id)echanger(p.id,y);
+ else if(x===T.TUER&&vif){q.blinde=0;for(let i=0;i<N;i++)if(o[i]===y)prendre(i,0)}
+ else if(x===T.PEINDRE&&la&&ent(z,0,NP*100)){const a=z/100|0,r=z%100,g=P[a];if(a&&!g)return;let n=0;couvre(null,y,r*r,i=>{if(terre[i]&&o[i]!==a){prendre(i,a);n++}});if(g&&!g.vivant&&n){g.vivant=true;g.tr=Math.max(g.tr,1e5);g.action=0}}
+ else if(x===T.BOMBE&&la&&terre[y]&&ent(z,ATOME,MIRV)&&(z!==MIRV||o[y]))S.mis.push({id:ids++,o:p.id,type:z,de:y,c:y,t0:S.tour,fin:S.tour+4,to:o[y]});
+ else if(x===T.TEMPETE&&la&&t)Object.assign(t,{x:y%W*100,y:(y/W|0)*100,vx:0,vy:0,but:y});
+ else if(x===T.FORCE&&t&&ent(z,0,100))t.fixe=z;
+ else if(x===T.IMMOBILE&&t)t.fige=t.fige?0:1;
+ else if(x===T.GEANTE&&t)t.gros=S.tour+R.geante.duree+5;
+ else if(x===T.CHRONO&&ent(z,0,3600))S.debut=z?S.debut-z*10:S.tour;
+ else if(x===T.REGNE&&S.roi&&ent(z,0,3600))S.roiT-=z*10;
+ else if(x===T.GELER)S.fige=S.fige?0:1;
+ else if(x===T.NETTOYER){for(let i=0;i<N;i++)if(S.radio[i]){S.radio[i]=0;S.sale.push(i)}S.nRadio=0}
+ else return;ev('test',{p:p.id,x,y,z})}
 /* --- ordres des joueurs --- */
 const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
-function ordre(siege,t,x,y,z){const p=P[siege];if(t===22){if(peutRevenir(p))revenir(p);return}if(!p||!p.vivant&&S.phase)return;
+function ordre(siege,t,x,y,z){const p=P[siege];if(t===22){if(peutRevenir(p))revenir(p);return}if(t===23){if(p&&p.testeur&&!p.absent&&S.phase===1){divin=true;try{tester(p,x,y,z)}finally{divin=false}}return}if(!p||!p.vivant&&S.phase)return;
  if(t===0){if(S.phase===0&&ent(x,0,N-1)&&terre[x]&&!o[x]){couvre(null,p.depart??x,9,i=>{if(o[i]===p.id)prendre0(i)});poser(p,x);if(P.every(q=>!q||q.sorte!==HUM||q.absent||q.depart!==undefined))S.finChoix=Math.min(S.finChoix,S.tour+(joueurs.length>1?50:20))}return}
  if(t===12){p.absent=!!x;if(x&&p.testeur)p.or=0;ev('absent',{p:siege,x});return}
  if(S.phase!==1)return;const pct=v=>borne(v,1,100);
@@ -364,7 +397,7 @@ S.pas=ordres=>{
  marine();if(S.coulees.length)couler();
  for(const m of S.mis)if(T>=m.fin){explose(m);m.ok=1}S.mis=S.mis.filter(m=>!m.ok);
  for(let i=1;i<NP;i++){const p=P[i];if(!p.vivant)continue;
-  if(p.sorte!==HUM||p.absent){if((T+i*7)%(p.sorte===TRI?20:L.reflexe)===0)penser(p)}
+  if(p.sorte!==HUM||p.absent){if(!S.fige&&(T+i*7)%(p.sorte===TRI?20:L.reflexe)===0)penser(p)}
   if((T+i)%20===0&&p.vivant&&p.bord.length&&(p.perdu||p.n<3000)){p.perdu=0;encercles(p)}
   if((T+i)%100===0)for(let k=1;k<NP;k++)if(p.rel[k])p.rel[k]+=p.rel[k]>0?-1:p.rel[k]<-60?1:2;
   if((T+i)%5===0){for(const[a,f]of p.dem)if(T>f)p.dem.delete(a);for(const[a,f]of p.ally)if(T>f){p.ally.delete(a);P[a].ally.delete(i);p.renouv.delete(a);P[a].renouv.delete(i);ev('fini',{a:i,b:a})}else if(i<a&&f-T<=300&&f-T>295)ev('bientot',{a:i,b:a})}}

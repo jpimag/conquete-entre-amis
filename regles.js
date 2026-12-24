@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:34,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:35,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -98,6 +98,8 @@ const TRIBU2=['Vikings','Lombards','Saxons','Romanov','Habsbourg','Bretons','Fra
 // Avec « prix », l'action s'achète. Toutes les actions partagent la même attente (attenteAction).
 // Avec « cible », on choisit d'abord un vrai joueur (ordre 15 du moteur).
 // L'effet est calculé par tous les joueurs : pas de Math.random dedans, utiliser S.de(n) (nombre de 0 à n-1).
+// Outils du panneau testeur (ordre 23)
+const OUTIL={TERRES:1,TROUPES:2,OR:3,MINERAIS:4,MAGIE:5,MINE:6,BOOST:7,INVINCIBLE:8,CHANTIERS:9,ALLIER:10,ATTAQUER:11,ECHANGER:12,TUER:13,PEINDRE:14,BOMBE:15,TEMPETE:16,FORCE:17,IMMOBILE:18,GEANTE:19,CHRONO:20,REGNE:21,GELER:22,NETTOYER:23};
 const RESSOURCES=['fer','diamant','emeraude','netherite','magie'];
 // Or réellement gagné : « Or ×2 » le double, l'autel maudit en retire la moitié
 const orNet=(p,n)=>{if(p.double)n*=2;return p.nb[AUTEL]?Math.round(n*(100-R.autelOr)/100):n};
@@ -129,4 +131,4 @@ const SORTS=[
  {nom:'Tempête géante',icone:'tempete',prix:p=>p.geante?undefined:R.geante.prix,texte:()=>'×'+R.geante.taille,fini:'Fait',info:p=>p.geante?'Déjà utilisée : une seule fois par partie':`La tempête devient ${R.geante.taille} fois plus large pendant ${R.geante.duree/10} s. Une seule fois par partie`,
   effet:(S,p)=>{p.geante=1;S.temp.gros=S.tour+R.geante.duree+5},fait:()=>'La tempête devient géante !'}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
-if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,attente,ACTIONS,RESSOURCES,MONSTRES,SORTS};
+if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,attente,ACTIONS,OUTIL,RESSOURCES,MONSTRES,SORTS};
