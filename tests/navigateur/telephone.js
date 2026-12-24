@@ -24,7 +24,6 @@ await Promise.all(
     const err = [];
     await c.addInitScript(exposerModules);
     g.on('pageerror', (e) => err.push(e.message));
-    await c.route(/googleapis|gstatic/, (r) => r.abort());
     try {
       const cdp = await c.newCDPSession(g);
       const doigt = (type, ...l) =>

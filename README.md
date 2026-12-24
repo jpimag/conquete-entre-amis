@@ -39,7 +39,7 @@ GitHub lance tous ces tests à chaque envoi (onglet **Actions**).
 
 ## Crédits
 
-Règles inspirées d'OpenFront, code écrit pour ce projet. Carte : Natural Earth (domaine public) et Terrain Tiles. Liaison : PeerJS (licence MIT). Police du tchat : dérivée de Monocraft (licence OFL).
+Règles inspirées d'OpenFront, code écrit pour ce projet. Carte : Natural Earth (domaine public) et Terrain Tiles. Liaison : PeerJS (licence MIT). Polices (dossier `polices/`, licence SIL OFL) : [Overpass](https://fonts.google.com/specimen/Overpass) pour le jeu, une dérivée de Monocraft pour le tchat.
 
 Screamer Foxy : « [Gen 1 Foxy, 1987 - (FNAF Rewritten 87)](https://sketchfab.com/3d-models/gen-1-foxy-1987-fnaf-rewritten-87-68c22a607eea4b2e986abc9187267763) » de [Dot-e](https://sketchfab.com/rockin.e26), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modifié : pièces recalées, nouvelle mise en scène, rendu en images. Cri de Foxy : [Jumpscare 1](https://freesound.org/s/712416/) de zombyKlr (CC0). Cris prêts pour les autres, tous CC0 : [Jumpscare_Sound](https://freesound.org/s/523984/) de TheTVBunny (Bonnie), [JumpscareSound_Remake](https://freesound.org/s/753746/) de TheTVBunny (Freddy), [Demonic Woman Scream](https://freesound.org/s/333832/) de nick121087 (Chica). Jeu de fans gratuit, sans lien avec les créateurs de Five Nights at Freddy's.
 

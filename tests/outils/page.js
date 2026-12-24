@@ -123,7 +123,6 @@ export async function jouer(scenario) {
   const c = await navigateur.newContext({ viewport: { width: 1280, height: 760 } });
   await c.addInitScript(exposerModules);
   await c.addInitScript(fauxSalons);
-  await c.route(/googleapis|gstatic/, (r) => r.abort());
   const errs = [];
   const pg = async () => {
     const g = await c.newPage();

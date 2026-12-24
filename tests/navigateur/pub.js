@@ -23,7 +23,6 @@ await Promise.all(
     await c.addInitScript(() => {
       window.__pub = 1;
     });
-    await c.route(/googleapis|gstatic/, (r) => r.abort());
     await c.route(/youtube/, (r) =>
       bloque ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: FAUX }),
     );

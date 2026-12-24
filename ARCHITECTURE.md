@@ -29,6 +29,7 @@ src/
     commandes.js          souris et clavier
     gestes.js             doigts
     evenements.js         réagit à ce que le moteur annonce
+polices/, sons/, screamer/  polices, bruits et images
 tests/                    moteur/ sans navigateur, navigateur/ avec
 outils/                   fabrique la carte et les screamers, serveur local
 ```

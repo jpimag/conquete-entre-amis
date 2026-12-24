@@ -19,7 +19,6 @@ await c.addInitScript(() => {
     config: { iceServers: [] },
   };
 });
-await c.route(/googleapis|gstatic/, (r) => r.abort());
 const errs = [];
 const pg = async (h) => {
   const g = await c.newPage();

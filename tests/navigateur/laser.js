@@ -150,7 +150,6 @@ await jouer(async ({ c, pg, at, errs }) => {
   await c2.addInitScript(exposerModules);
   const g = await c2.newPage();
   g.on('pageerror', (e) => errs.push(e.message));
-  await c2.route(/googleapis|gstatic/, (r) => r.abort());
   await g.goto(A.url().split('#')[0]);
   await g.waitForFunction(() => !document.getElementById('solo').disabled);
   await g.tap('#solo');
