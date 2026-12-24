@@ -1,4 +1,5 @@
-// Réactions aux événements du moteur : sons, notes, effets
+// Réactions aux événements du moteur : sons, notes, effets.
+// Le moteur les nomme (e.t). Champs habituels : p = celui qui agit, to = sa cible, a et b = les deux pays, c = la case
 import { Net } from '../reseau/net.js';
 import { REGLES, BATIMENTS, HYDRO, ACTIONS, SORTS, MONSTRES, PORT, ORDRE } from '../regles/index.js';
 import { Screamer } from './panneaux/screamer.js';
@@ -16,217 +17,276 @@ import { mourir } from './panneaux/mort.js';
 import { raconter, maudits } from './panneaux/tchat.js';
 import { enSonge, partir } from './songe.js';
 
+const SPECTATEUR = -1;
+const nom = (i) => partie.pays[i].nom;
+const effet = (e) => effets.push({ t: performance.now(), ...e });
+const gain = (c, or) => effet({ c, d: 1200, x: '+' + nombre(or) });
+
+// La caméra va sur mon pays, qui vient de changer de place
+function allerChezMoi(m, zoom) {
+  const b = partie.pays[m].cadre;
+  vers((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(cam.z, zoom));
+}
+
+function proposerDeProlonger(m, e, texte) {
+  const a = e.a === m ? e.b : e.a;
+  note(texte(nom(a)), '', 14000, [['Prolonger', () => Net.ordre(ORDRE.DEMANDER_ALLIANCE, a), 'fort']]);
+}
+
+// Une réaction par événement : (e, m) avec m = mon numéro de pays, ou SPECTATEUR
+const REACTIONS = {
+  // --- combats et missiles ---
+  attaque(e, m) {
+    if (e.to === m && e.troupes > partie.pays[m].troupes * 0.25 && partie.pays[e.f].sorte !== 2) {
+      note(`${nom(e.f)} t'attaque avec ${nbTroupes(e.troupes)} troupes !`, 'mal');
+    }
+  },
+  bateau(e, m) {
+    if (e.to === m) {
+      note(`${nom(e.f)} débarque chez toi avec ${nbTroupes(e.troupes)} troupes !`, 'mal');
+    }
+  },
+  tir: (e) => effet({ a: e.a, c: e.c, d: 400, r: 1, q: '#ffb347' }),
+  coule(e, m) {
+    effet({ a: e.a, c: e.c, d: 400, r: 2, q: '#ffb347' });
+    if (e.to === m) {
+      note(`${nom(e.p)} a coulé ton débarquement.`, 'mal');
+    }
+  },
+  missile(e, m) {
+    if (e.p !== m && (e.to === m || e.type >= HYDRO)) {
+      const cible = e.to ? ' sur ' + (e.to === m ? 'toi' : nom(e.to)) : '';
+      note(`${nom(e.p)} lance : ${BATIMENTS[e.type].nom}${cible} !`, 'mal', 8000);
+    }
+  },
+  boum: (e) => effet({ c: e.c, r: e.r, d: 900, q: '#ffb347' }),
+  abattu(e, m) {
+    effet({ c: e.c, r: 4, d: 700, q: '#9be7ff' });
+    if (e.to === m) {
+      note(`Ton antimissile a abattu le missile de ${nom(e.p)}.`, 'bon');
+    } else if (e.p === m) {
+      note('Ton missile a été abattu.', 'mal');
+    }
+  },
+  epuise(e, m) {
+    if (e.p === m) {
+      dire('Il reste des traces : envoie plus de troupes');
+    }
+  },
+  ravage(e, m) {
+    effet({ c: e.c, r: 4, d: 900, q: '#cfd8e6' });
+    if (e.p === m) {
+      note(`La tempête a détruit ton bâtiment : ${BATIMENTS[e.type].nom}.`, 'mal', 7000);
+    }
+  },
+
+  // --- alliances ---
+  demande(e, m) {
+    if (e.b !== m) {
+      return;
+    }
+    note(
+      `${nom(e.a)} te propose une alliance (${nbTroupes(partie.pays[e.a].troupes)} troupes).`,
+      '',
+      (REGLES.demande * 100) / Net.vitesse,
+      [
+        ['Accepter', () => Net.ordre(ORDRE.REPONDRE_ALLIANCE, e.a, 1), 'fort'],
+        ['Refuser', () => Net.ordre(ORDRE.REPONDRE_ALLIANCE, e.a, 0)],
+      ],
+    );
+  },
+  bientot(e, m) {
+    if (e.a === m || e.b === m) {
+      proposerDeProlonger(m, e, (allie) => `Ton alliance avec ${allie} finit dans 30 s.`);
+    }
+  },
+  renouv(e, m) {
+    if (e.b === m) {
+      proposerDeProlonger(m, e, (allie) => `${allie} veut prolonger votre alliance.`);
+    }
+  },
+  allies(e, m) {
+    if (e.force && e.b === m) {
+      note(
+        `${nom(e.a)} t'impose une alliance de 5 minutes avec une émeraude. Tu peux trahir, mais ta défense sera divisée par 2.`,
+        'mal',
+        10000,
+      );
+    }
+  },
+  trahison(e, m) {
+    if (e.a !== m && e.b !== m) {
+      return;
+    }
+    let t = `${nom(e.a)} a trahi ton alliance ! Il est affaibli pendant ${e.s} s.`;
+    if (e.juste) {
+      t = `${nom(e.a)} a rompu avec un traître : pas de pénalité.`;
+    } else if (e.a === m) {
+      t = `Tu as trahi ${nom(e.b)} : défense divisée par 2 pendant ${e.s} s, et les bots se méfient de toi.`;
+    }
+    note(t, 'mal', 9000);
+  },
+
+  // --- or ---
+  capture(e, m) {
+    if (e.p === m) {
+      gain(e.c, e.or);
+    }
+  },
+  commerce(e, m) {
+    const port =
+      (e.p === m || e.to === m) && partie.batiments.find((s) => s.proprio === m && s.type === PORT);
+    if (port) {
+      gain(port.c, e.p === m ? e.or : e.or2);
+    }
+  },
+  train(e, m) {
+    if (e.p === m) {
+      gain(e.c, e.or);
+    }
+  },
+
+  // --- actions et sorts ---
+  action(e, m) {
+    if (e.p !== m) {
+      return;
+    }
+    if (e.r) {
+      trouve(e.r);
+    } else if (ACTIONS[e.x] && ACTIONS[e.x].fini) {
+      dire("Or ×2 : tu gagnes deux fois plus d'or, pour toute la partie", 3500);
+    }
+  },
+  jeu(e, m) {
+    if (e.p === m) {
+      dire(`Bravo ! Résistance ${boost(partie.pays[m])}`, 2500);
+    }
+  },
+  sort(e, m) {
+    if (e.p === m) {
+      dire(SORTS[e.x].fait(partie.pays[m]), 2800);
+    }
+  },
+  maudit(e) {
+    const l = noms[e.to];
+    if (l) {
+      const c = borne(Math.floor(l.y), 0, HAUTEUR - 1) * LARGEUR + borne(Math.floor(l.x), 0, LARGEUR - 1);
+      effet({ c, r: 7, d: 900, q: '#a04dff' });
+      effet({ c, d: 1500, x: '−' + nbTroupes(e.troupes), k: '#e2b8ff' });
+    }
+    maudits(e, Net.siege, partie.pays);
+  },
+  poison(e, m) {
+    const s = REGLES.poison.duree / 10;
+    if (e.to === m) {
+      note(`${nom(e.p)} t'empoisonne : tu ne gagnes plus de troupes pendant ${s} s !`, 'mal', 9000);
+    } else if (e.p === m) {
+      dire(`${nom(e.to)} est empoisonné pendant ${s} s`, 3000);
+    }
+  },
+  laser(e, m) {
+    if (e.p !== m) {
+      note(`${nom(e.p)} tire un rayon laser !`, 'mal', 6000);
+    }
+  },
+  rase: (e) => rayons.push({ x: e.x, t: performance.now() }),
+  screamer(e, m) {
+    if (e.b === m) {
+      // e.vu : déjà montré pendant la deuxième dimension
+      if (!e.vu) {
+        Screamer.jouer(e.k);
+      }
+    } else if (e.a === m) {
+      dire(`${MONSTRES[e.k]} saute au visage de ${nom(e.b)} !`, 2600);
+    }
+  },
+  dimension(e, m) {
+    if (e.to === m && !enSonge) {
+      partir();
+    } else if (e.p === m) {
+      dire(`${nom(e.to)} est dans la deuxième dimension pendant ${REGLES.dimension.duree / 10} s`, 4000);
+    }
+  },
+  retour(e, m) {
+    if (e.to === m) {
+      const qui = e.p === m ? "Tu t'es envoyé" : nom(e.p) + " t'a envoyé";
+      note(`Tout était faux ! ${qui} dans la deuxième dimension.`, '', 9000);
+    }
+  },
+  echange(e, m) {
+    noms[e.p] = noms[e.to] = null;
+    if (e.p !== m && e.to !== m) {
+      return;
+    }
+    allerChezMoi(m, 2.5);
+    if (e.to === m) {
+      note(`${nom(e.p)} a échangé son territoire avec le tien ! Voici ton nouveau pays.`, 'mal', 10000);
+    } else {
+      dire(`Tu as pris la place de ${nom(e.to)} !`, 4000);
+    }
+  },
+
+  // --- déroulement de la partie ---
+  debut(e, m) {
+    viser(false);
+    maudire(false);
+    Screamer.charger();
+    dire("C'est parti ! Clique autour de toi pour t'étendre.", 3500);
+    if (m === SPECTATEUR) {
+      return;
+    }
+    const d = partie.pays[m].depart;
+    vers(d % LARGEUR, (d / LARGEUR) | 0, Math.max(cam.z, vueL < 600 ? 5 : 7));
+  },
+  roi(e, m) {
+    const d = duree(partie.regne() / 10);
+    const mien = m !== SPECTATEUR && partie.estRoi(m);
+    note(
+      mien
+        ? `Tu es le Roi ! Garde ta couronne ${d} pour gagner. Tous les bots se retournent contre toi.`
+        : `${nom(e.p)} est le Roi ! Il reste ${d} pour l'arrêter.`,
+      mien ? 'bon' : 'mal',
+      9000,
+    );
+  },
+  chute(e, m) {
+    if (e.p === m) {
+      note('Tu as perdu ta couronne ! Reprends 70 % des terres.', 'mal', 7000);
+    } else {
+      note(`${nom(e.p)} a perdu sa couronne.`, 'bon', 7000);
+    }
+  },
+  mort(e, m) {
+    if (e.a === m) {
+      mourir();
+    }
+  },
+  fantome(e, m) {
+    noms[e.p] = noms[e.q] = null;
+    if (e.p !== m) {
+      return;
+    }
+    $('mort').hidden = true;
+    allerChezMoi(m, 3);
+    dire(`Te revoilà ! ${nom(e.q)}, c'est toi maintenant`, 4000);
+    note(
+      `Tu as ${REGLES.fantome.gratuites} actions gratuites et sans attente dans le panneau Actions.`,
+      'bon',
+      12000,
+    );
+  },
+};
+
 export function evenements(evs) {
   if (!partie) {
     return;
   }
-  const m = Net.siege;
-  const pays = partie.pays;
-  const N = (i) => pays[i].nom;
+  // pas 0 : dans les événements, le pays 0 veut dire « terres libres »
+  const m = Net.siege || SPECTATEUR;
   for (const e of evs) {
-    raconter(e, m, pays);
-    if (e.t === 'boum') {
-      effets.push({ c: e.c, r: e.r, t: performance.now(), d: 900, q: '#ffb347' });
-      continue;
-    }
-    if (e.t === 'tir' || e.t === 'coule') {
-      effets.push({ a: e.a, c: e.c, t: performance.now(), d: 400, r: e.t === 'coule' ? 2 : 1, q: '#ffb347' });
-    }
-    if (e.t === 'maudit') {
-      const l = noms[e.to];
-      if (l) {
-        const c = borne(Math.floor(l.y), 0, HAUTEUR - 1) * LARGEUR + borne(Math.floor(l.x), 0, LARGEUR - 1);
-        effets.push(
-          { c, r: 7, t: performance.now(), d: 900, q: '#a04dff' },
-          { c, t: performance.now(), d: 1500, x: '−' + nbTroupes(e.troupes), k: '#e2b8ff' },
-        );
-      }
-      maudits(e, m, pays);
-    }
-    if (e.t === 'echange') {
-      noms[e.p] = noms[e.to] = null;
-      if (m && (e.p === m || e.to === m)) {
-        const b = pays[m].cadre;
-        vers((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(cam.z, 2.5));
-        if (e.to === m) {
-          note(`${N(e.p)} a échangé son territoire avec le tien ! Voici ton nouveau pays.`, 'mal', 10000);
-        } else {
-          dire(`Tu as pris la place de ${N(e.to)} !`, 4000);
-        }
-      }
-    }
-    if (e.t === 'roi') {
-      const d = duree(partie.regne() / 10);
-      const mien = m && partie.estRoi(m);
-      note(
-        mien
-          ? `Tu es le Roi ! Garde ta couronne ${d} pour gagner. Tous les bots se retournent contre toi.`
-          : `${N(e.p)} est le Roi ! Il reste ${d} pour l'arrêter.`,
-        mien ? 'bon' : 'mal',
-        9000,
-      );
-    }
-    if (e.t === 'poison' && e.to === m) {
-      note(
-        `${N(e.p)} t'empoisonne : tu ne gagnes plus de troupes pendant ${REGLES.poison.duree / 10} s !`,
-        'mal',
-        9000,
-      );
-    } else if (e.t === 'poison' && e.p === m) {
-      dire(`${N(e.to)} est empoisonné pendant ${REGLES.poison.duree / 10} s`, 3000);
-    }
-    if (e.t === 'laser' && e.p !== m) {
-      note(`${N(e.p)} tire un rayon laser !`, 'mal', 6000);
-    }
-    if (e.t === 'rase') {
-      rayons.push({ x: e.x, t: performance.now() });
-    }
-    if (e.t === 'chute') {
-      note(
-        e.p === m ? 'Tu as perdu ta couronne ! Reprends 70 % des terres.' : `${N(e.p)} a perdu sa couronne.`,
-        e.p === m ? 'mal' : 'bon',
-        7000,
-      );
-    }
-    if (e.t === 'fantome') {
-      noms[e.p] = noms[e.q] = null;
-      if (e.p === m) {
-        $('mort').hidden = true;
-        const b = pays[m].cadre;
-        vers((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(cam.z, 3));
-        dire(`Te revoilà ! ${N(e.q)}, c'est toi maintenant`, 4000);
-        note(
-          `Tu as ${REGLES.fantome.gratuites} actions gratuites et sans attente dans le panneau Actions.`,
-          'bon',
-          12000,
-        );
-      }
-    }
-    if (e.t === 'jeu' && e.p === m) {
-      dire(`Bravo ! Résistance ${boost(partie.pays[m])}`, 2500);
-    }
-    if (e.t === 'epuise' && e.p === m) {
-      dire('Il reste des traces : envoie plus de troupes');
-    }
-    if (e.t === 'ravage') {
-      effets.push({ c: e.c, r: 4, t: performance.now(), d: 900, q: '#cfd8e6' });
-      if (e.p === m) {
-        note(`La tempête a détruit ton bâtiment : ${BATIMENTS[e.type].nom}.`, 'mal', 7000);
-      }
-    }
-    if (e.t === 'abattu') {
-      effets.push({ c: e.c, r: 4, t: performance.now(), d: 700, q: '#9be7ff' });
-    }
-    if (e.t === 'capture' && e.p === m) {
-      effets.push({ c: e.c, t: performance.now(), d: 1200, x: '+' + nombre(e.or) });
-    }
-    if (e.t === 'debut') {
-      viser(false);
-      maudire(false);
-      Screamer.charger();
-      dire("C'est parti ! Clique autour de toi pour t'étendre.", 3500);
-      if (m) {
-        const d = pays[m].depart;
-        vers(d % LARGEUR, (d / LARGEUR) | 0, Math.max(cam.z, vueL < 600 ? 5 : 7));
-      }
-    }
-    if (e.t === 'trahison' && (e.a === m || e.b === m)) {
-      note(
-        e.juste
-          ? `${N(e.a)} a rompu avec un traître : pas de pénalité.`
-          : e.a === m
-            ? `Tu as trahi ${N(e.b)} : défense divisée par 2 pendant ${e.s} s, et les bots se méfient de toi.`
-            : `${N(e.a)} a trahi ${e.b === m ? 'ton alliance' : N(e.b)} ! Il est affaibli pendant ${e.s} s.`,
-        'mal',
-        9000,
-      );
-    }
-    if (e.t === 'missile' && e.p !== m && (e.to === m || e.type >= HYDRO)) {
-      note(
-        `${N(e.p)} lance : ${BATIMENTS[e.type].nom}${e.to ? ' sur ' + (e.to === m ? 'toi' : N(e.to)) : ''} !`,
-        'mal',
-        8000,
-      );
-    }
-    if (!m) {
-      continue;
-    }
-    if (e.t === 'demande' && e.b === m) {
-      const t = partie.tour + REGLES.demande;
-      note(
-        `${N(e.a)} te propose une alliance (${nbTroupes(pays[e.a].troupes)} troupes).`,
-        '',
-        ((t - partie.tour) * 100) / Net.vitesse,
-        [
-          ['Accepter', () => Net.ordre(ORDRE.REPONDRE_ALLIANCE, e.a, 1), 'fort'],
-          ['Refuser', () => Net.ordre(ORDRE.REPONDRE_ALLIANCE, e.a, 0)],
-        ],
-      );
-    } else if ((e.t === 'bientot' && (e.a === m || e.b === m)) || (e.t === 'renouv' && e.b === m)) {
-      const a = e.a === m ? e.b : e.a;
-      note(
-        e.t === 'renouv'
-          ? `${N(a)} veut prolonger votre alliance.`
-          : `Ton alliance avec ${N(a)} finit dans 30 s.`,
-        '',
-        14000,
-        [['Prolonger', () => Net.ordre(ORDRE.DEMANDER_ALLIANCE, a), 'fort']],
-      );
-    } else if (e.t === 'allies' && e.force && e.b === m) {
-      note(
-        `${N(e.a)} t'impose une alliance de 5 minutes avec une émeraude. Tu peux trahir, mais ta défense sera divisée par 2.`,
-        'mal',
-        10000,
-      );
-    } else if (e.t === 'bateau' && e.to === m) {
-      note(`${N(e.f)} débarque chez toi avec ${nbTroupes(e.troupes)} troupes !`, 'mal');
-    } else if (
-      e.t === 'attaque' &&
-      e.to === m &&
-      e.troupes > pays[m].troupes * 0.25 &&
-      pays[e.f].sorte !== 2
-    ) {
-      note(`${N(e.f)} t'attaque avec ${nbTroupes(e.troupes)} troupes !`, 'mal');
-    } else if (e.t === 'action' && e.p === m && e.r) {
-      trouve(e.r);
-    } else if (e.t === 'action' && e.p === m && ACTIONS[e.x] && ACTIONS[e.x].fini) {
-      dire("Or ×2 : tu gagnes deux fois plus d'or, pour toute la partie", 3500);
-    } else if (e.t === 'sort' && e.p === m) {
-      dire(SORTS[e.x].fait(pays[m]), 2800);
-    } else if (e.t === 'screamer' && e.b === m) {
-      if (!e.vu) {
-        Screamer.jouer(e.k);
-      }
-    } else if (e.t === 'dimension') {
-      if (e.to === m && !enSonge) {
-        partir();
-      } else if (e.p === m) {
-        dire(`${N(e.to)} est dans la deuxième dimension pendant ${REGLES.dimension.duree / 10} s`, 4000);
-      }
-    } else if (e.t === 'retour' && e.to === m) {
-      note(
-        `Tout était faux ! ${e.p === m ? "Tu t'es envoyé" : N(e.p) + " t'a envoyé"} dans la deuxième dimension.`,
-        '',
-        9000,
-      );
-    } else if (e.t === 'screamer' && e.a === m) {
-      dire(`${MONSTRES[e.k]} saute au visage de ${N(e.b)} !`, 2600);
-    } else if (e.t === 'mort' && e.a === m) {
-      mourir();
-    } else if (e.t === 'abattu' && (e.p === m || e.to === m)) {
-      note(
-        e.to === m ? `Ton antimissile a abattu le missile de ${N(e.p)}.` : 'Ton missile a été abattu.',
-        e.to === m ? 'bon' : 'mal',
-      );
-    } else if (e.t === 'coule' && e.to === m) {
-      note(`${N(e.p)} a coulé ton débarquement.`, 'mal');
-    } else if (e.t === 'commerce' && (e.p === m || e.to === m)) {
-      const s = partie.batiments.find((s) => s.proprio === m && s.type === PORT);
-      if (s) {
-        effets.push({ c: s.c, t: performance.now(), d: 1200, x: '+' + nombre(e.p === m ? e.or : e.or2) });
-      }
-    } else if (e.t === 'train' && e.p === m) {
-      effets.push({ c: e.c, t: performance.now(), d: 1200, x: '+' + nombre(e.or) });
+    raconter(e, Net.siege, partie.pays);
+    if (Object.hasOwn(REACTIONS, e.t)) {
+      REACTIONS[e.t](e, m);
     }
   }
 }
