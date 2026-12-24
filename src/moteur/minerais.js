@@ -1,6 +1,7 @@
 // Terrain renforcé par les minerais
 import { REGLES, RESSOURCES } from '../regles/index.js';
 import { LARGEUR, NB_CASES } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerMinerais(jeu) {
   const { partie, terre, proprio, vu, file } = jeu;
@@ -101,5 +102,5 @@ export function installerMinerais(jeu) {
     }
     partie.coulees = partie.coulees.filter((e) => e.reste > 0);
   }
-  Object.assign(jeu, { couvrable, couvrir, couler });
+  exposer(jeu, { couvrable, couvrir, couler });
 }

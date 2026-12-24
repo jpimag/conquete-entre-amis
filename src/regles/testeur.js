@@ -1,4 +1,4 @@
-// Outils du panneau testeur (ordre 23)
+// Outils du panneau testeur
 
 export const OUTIL = {
   TERRES: 1,

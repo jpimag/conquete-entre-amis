@@ -1,6 +1,7 @@
 // Les cases : à qui elles sont, les frontières, la mort d'un pays
 import { FORT, orNet } from '../regles/index.js';
 import { LARGEUR, NB_CASES, HUMAIN, voisines, couvre } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerTerritoire(jeu) {
   const { partie, terre, proprio, pays, rangBord, batimentSur, annoncer } = jeu;
@@ -47,6 +48,16 @@ export function installerTerritoire(jeu) {
     rangBord[i] = -1;
   }
   jeu.divin = false; // le panneau testeur passe outre l'invincibilité
+  // la case i touche-t-elle le pays id ?
+  function borde(i, id) {
+    const x = i % LARGEUR;
+    return (
+      (x && proprio[i - 1] === id) ||
+      (x < LARGEUR - 1 && proprio[i + 1] === id) ||
+      (i >= LARGEUR && proprio[i - LARGEUR] === id) ||
+      (i < NB_CASES - LARGEUR && proprio[i + LARGEUR] === id)
+    );
+  }
   function prendre(i, p) {
     const a = proprio[i];
     if (a === p || (a && pays[a].blinde && !jeu.divin)) {
@@ -171,5 +182,5 @@ export function installerTerritoire(jeu) {
     partie.casesModifiees.push(i);
     voisines(i, bordure);
   }
-  Object.assign(jeu, { poser, prendre, detruire, clore, prendre0 });
+  exposer(jeu, { poser, borde, prendre, detruire, clore, prendre0 });
 }

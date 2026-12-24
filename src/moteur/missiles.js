@@ -1,6 +1,7 @@
 // Missiles : trajectoires, antimissiles, explosions
 import { BATIMENTS, SAM, MIRV, REGLES, ATOME, HYDRO } from '../regles/index.js';
 import { LARGEUR, distance2, couvre } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerMissiles(jeu) {
   const {
@@ -66,77 +67,85 @@ export function installerMissiles(jeu) {
   function portee(s) {
     return 75 - 240 / (s.niv + 5);
   }
+  // Bombe A ou H. Un antimissile prêt à portée l'arrête
+  function exploserBombe(m, compte) {
+    const [r1, r2] = BATIMENTS[m.type].rayon;
+    const garde = partie.batiments.find(
+      (s) =>
+        s.type === SAM &&
+        s.pret <= partie.tour &&
+        s.cd <= partie.tour &&
+        !allies(s.proprio, m.proprio) &&
+        distance2(s.c, m.c) <= portee(s) ** 2,
+    );
+    if (garde) {
+      garde.cd = partie.tour + Math.ceil(REGLES.sam.recharge / garde.niv);
+      annoncer('abattu', { p: m.proprio, to: garde.proprio, c: m.c });
+      return;
+    }
+    souffle(m.c, r1, r2, m.proprio, compte, m.type === ATOME ? 1 : 2);
+    annoncer('boum', { c: m.c, r: r2, p: m.proprio });
+  }
+  // MIRV : 90 ogives au hasard sur le pays visé. Chaque antimissile en arrête 12 par niveau
+  function exploserMirv(m, compte) {
+    const q = pays[m.to];
+    if (!q || !q.vivant) {
+      return;
+    }
+    const [r1, r2] = BATIMENTS[m.type].rayon;
+    const [gauche, haut, droite, bas] = q.cadre;
+    const sams = partie.batiments.filter(
+      (s) => s.type === SAM && s.proprio === m.to && s.pret <= partie.tour,
+    );
+    const arretees = new Map();
+    let ogives = 0;
+    for (let essais = 0; ogives < 90 && essais < 4000 && q.vivant; essais++) {
+      const c = (haut + tirer(bas - haut + 1)) * LARGEUR + gauche + tirer(droite - gauche + 1);
+      if (proprio[c] !== m.to) {
+        continue;
+      }
+      ogives++;
+      const s = sams.find((s) => distance2(s.c, c) <= portee(s) ** 2 && (arretees.get(s) || 0) < 12 * s.niv);
+      if (s) {
+        arretees.set(s, (arretees.get(s) || 0) + 1);
+        continue;
+      }
+      souffle(c, r1, r2, m.proprio, compte, 2);
+      annoncer('boum', { c, r: r2, p: m.proprio });
+    }
+  }
+
+  // Chaque case touchée tue 5 fois sa part de troupes ; une ogive de MIRV en tue bien plus, tant qu'il en
+  // reste plus de 3 % du maximum. n : cases touchées sur les `avant` que le pays avait
+  function survivants(type, troupes, q, n, avant) {
+    if (type !== MIRV) {
+      const x = Math.max(0, 1 - n / avant);
+      return Math.floor(troupes * x * x * x * x * x);
+    }
+    const M = max(q);
+    for (let i = n * REGLES.echelle; i > 0 && troupes > 0.03 * M; i--) {
+      troupes -= 500 * (1 - Math.exp((-2 * (troupes - 0.03 * M)) / M));
+    }
+    return Math.floor(troupes);
+  }
+
   function explose(m) {
     const avant = pays.map((p) => (p ? p.cases : 0));
-    const compte = new Map();
-    const [r1, r2] = BATIMENTS[m.type].rayon;
-    const garde = (c) =>
-      partie.batiments.find(
-        (s) =>
-          s.type === SAM &&
-          s.pret <= partie.tour &&
-          s.cd <= partie.tour &&
-          !allies(s.proprio, m.proprio) &&
-          distance2(s.c, c) <= portee(s) ** 2,
-      );
-    if (m.type !== MIRV) {
-      const s = garde(m.c);
-      if (s) {
-        s.cd = partie.tour + Math.ceil(REGLES.sam.recharge / s.niv);
-        annoncer('abattu', { p: m.proprio, to: s.proprio, c: m.c });
-        return;
-      }
-      souffle(m.c, r1, r2, m.proprio, compte, m.type === ATOME ? 1 : 2);
-      annoncer('boum', { c: m.c, r: r2, p: m.proprio });
+    const compte = new Map(); // pays -> cases touchées
+    if (m.type === MIRV) {
+      exploserMirv(m, compte);
     } else {
-      const q = pays[m.to];
-      if (!q || !q.vivant) {
-        return;
-      }
-      const [a, b, c, d] = q.cadre;
-      let k = 0;
-      let e = 0;
-      const sams = partie.batiments.filter(
-        (s) => s.type === SAM && s.proprio === m.to && s.pret <= partie.tour,
-      );
-      while (k < 90 && e++ < 4000 && q.vivant) {
-        const i = (b + tirer(d - b + 1)) * LARGEUR + a + tirer(c - a + 1);
-        if (proprio[i] !== m.to) {
-          continue;
-        }
-        k++;
-        const s = sams.find((s) => distance2(s.c, i) <= portee(s) ** 2 && (s.mirv || 0) < 12 * s.niv);
-        if (s) {
-          s.mirv = (s.mirv || 0) + 1;
-          continue;
-        }
-        souffle(i, r1, r2, m.proprio, compte, 2);
-        annoncer('boum', { c: i, r: r2, p: m.proprio });
-      }
-      sams.forEach((s) => (s.mirv = 0));
+      exploserBombe(m, compte);
     }
-    // chaque case touchée tue 5 fois sa part de troupes ; une ogive de MIRV en tue bien plus, tant qu'il en reste plus de 3 % du maximum
     for (const [a, n] of compte) {
       const q = pays[a];
-      const M = max(q);
-      const x = Math.max(0, 1 - n / avant[a]);
-      const reste = (tr) => {
-        if (m.type !== MIRV) {
-          return Math.floor(tr * x * x * x * x * x);
-        }
-        for (let i = n * REGLES.echelle; i > 0 && tr > 0.03 * M; i--) {
-          tr -= 500 * (1 - Math.exp((-2 * (tr - 0.03 * M)) / M));
-        }
-        return Math.floor(tr);
-      };
+      const reste = (troupes) => survivants(m.type, troupes, q, n, avant[a]);
       if (q.vivant) {
         q.troupes = reste(q.troupes);
       }
-      for (const l of [partie.attaques, partie.bateaux]) {
-        for (const e of l) {
-          if (e.f === a) {
-            e.troupes = reste(e.troupes);
-          }
+      for (const e of [...partie.attaques, ...partie.bateaux]) {
+        if (e.f === a) {
+          e.troupes = reste(e.troupes);
         }
       }
       if (a !== m.proprio) {
@@ -147,5 +156,5 @@ export function installerMissiles(jeu) {
       }
     }
   }
-  Object.assign(jeu, { portee, explose });
+  exposer(jeu, { portee, explose });
 }

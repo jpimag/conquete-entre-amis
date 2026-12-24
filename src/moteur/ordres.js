@@ -15,6 +15,7 @@ import {
 } from '../regles/index.js';
 import { LARGEUR, NB_CASES, HUMAIN, couvre } from './carte.js';
 import { entierEntre } from '../commun/nombres.js';
+import { exposer } from './exposer.js';
 
 export function installerOrdres(jeu) {
   const {
@@ -380,5 +381,5 @@ export function installerOrdres(jeu) {
       EXECUTER[t](p, x, y);
     }
   }
-  Object.assign(jeu, { ordre });
+  exposer(jeu, { ordre });
 }

@@ -1,6 +1,7 @@
 // Changer de pays : deux adversaires échangent leurs terres
 import { NB_CASES } from './carte.js';
 import { entierEntre } from '../commun/nombres.js';
+import { exposer } from './exposer.js';
 
 export function installerEchange(jeu) {
   const { partie, proprio, pays, nbPays, allies } = jeu;
@@ -65,5 +66,5 @@ export function installerEchange(jeu) {
     q.relations[a] = -100;
     partie.refait = true;
   }
-  Object.assign(jeu, { echangeable, echanger });
+  exposer(jeu, { echangeable, echanger });
 }

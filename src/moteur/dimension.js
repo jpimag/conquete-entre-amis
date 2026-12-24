@@ -1,6 +1,7 @@
 // Deuxième dimension : la copie de la partie que seule la victime voit
 import { REGLES } from '../regles/index.js';
 import { HUMAIN, voisines, distance2 } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerDimension(jeu) {
   const {
@@ -185,5 +186,5 @@ export function installerDimension(jeu) {
       }
     }
   }
-  Object.assign(jeu, { hanter });
+  exposer(jeu, { hanter });
 }

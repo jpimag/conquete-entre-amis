@@ -1,6 +1,7 @@
 // Un joueur mort revient dans un pays de bot
 import { REGLES } from '../regles/index.js';
 import { HUMAIN } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerFantome(jeu) {
   const { partie, pays, tirer, annoncer, clore, echanger } = jeu;
@@ -66,5 +67,5 @@ export function installerFantome(jeu) {
     clore(b);
     annoncer('fantome', { p: a, q: b });
   }
-  Object.assign(jeu, { peutRevenir, revenir });
+  exposer(jeu, { peutRevenir, revenir });
 }

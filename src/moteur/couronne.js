@@ -1,6 +1,7 @@
 // La couronne du Roi
 import { REGLES } from '../regles/index.js';
 import { HUMAIN } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerCouronne(jeu) {
   const { equipe, partie, pays, annoncer, nbPays } = jeu;
@@ -99,5 +100,5 @@ export function installerCouronne(jeu) {
       annoncer('chute', { p });
     }
   }
-  Object.assign(jeu, { estRoi, contre, regne, regner });
+  exposer(jeu, { estRoi, contre, regne, regner });
 }

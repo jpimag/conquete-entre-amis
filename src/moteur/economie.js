@@ -1,9 +1,10 @@
 // Troupes, or et prix
 import { VILLE, orNet, REGLES, USINE, PORT, NAVIRE, MIRV, BATIMENTS } from '../regles/index.js';
 import { capTroupes, NATION, TRIBU } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerEconomie(jeu) {
-  const { partie, pays, L: reglagesBots } = jeu;
+  const { partie, pays, reglagesBots } = jeu;
 
   function max(p) {
     return (
@@ -60,5 +61,5 @@ export function installerEconomie(jeu) {
   function cout(p, t) {
     return BATIMENTS[t].cout(nbPour(p, t));
   }
-  Object.assign(jeu, { max, pousse, gagner, revenu, cout });
+  exposer(jeu, { max, pousse, gagner, revenu, cout });
 }

@@ -2,6 +2,7 @@
 import { REGLES, attente, AUTEL } from '../regles/index.js';
 import { LARGEUR, HAUTEUR, HUMAIN, voisines } from './carte.js';
 import { entierEntre } from '../commun/nombres.js';
+import { exposer } from './exposer.js';
 
 export function installerMagie(jeu) {
   const {
@@ -122,5 +123,5 @@ export function installerMagie(jeu) {
   function quota(q) {
     return Math.max(0, q.troupes - Math.ceil((max(q) * REGLES.mauditMin) / 100));
   }
-  Object.assign(jeu, { empoisonnable, raser, servir, envoyable, autel, maudissable, quota });
+  exposer(jeu, { empoisonnable, raser, servir, envoyable, autel, maudissable, quota });
 }

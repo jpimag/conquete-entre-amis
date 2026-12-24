@@ -1,6 +1,7 @@
 // Alliances, demandes et trahisons
 import { REGLES } from '../regles/index.js';
 import { LARGEUR, NB_CASES, HUMAIN, TRIBU } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerAlliances(jeu) {
   const { niveau, equipe, partie, terre, proprio, pays, annoncer, nbPays } = jeu;
@@ -115,5 +116,5 @@ export function installerAlliances(jeu) {
     }
     return p.troupes > q.troupes * (0.35 + niveau * 0.15) || q.relations[a] > 40;
   }
-  Object.assign(jeu, { allies, estTraitre, touche, allier, demander, trahir, veut });
+  exposer(jeu, { allies, estTraitre, touche, allier, demander, trahir, veut });
 }

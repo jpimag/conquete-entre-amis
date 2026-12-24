@@ -1,6 +1,7 @@
 // Chemins sur l'eau et débarquements
 import { REGLES } from '../regles/index.js';
 import { LARGEUR, NB_CASES, voisines, couvre } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerMer(jeu) {
   const { partie, mer, cote, proprio, pays, annoncer, allies } = jeu;
@@ -127,5 +128,5 @@ export function installerMer(jeu) {
     }
     return '';
   }
-  Object.assign(jeu, { vu, par, file, chemin, eau, rive, trajet, debarquer });
+  exposer(jeu, { vu, par, file, chemin, eau, rive, trajet, debarquer });
 }

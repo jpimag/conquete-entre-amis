@@ -3,9 +3,10 @@ import { FORT, REGLES } from '../regles/index.js';
 import { LARGEUR, NB_CASES, genre, grandA, grandD, grandV, TRIBU, distance2 } from './carte.js';
 import { borne } from '../commun/nombres.js';
 import { Tas } from './tas.js';
+import { exposer } from './exposer.js';
 
 export function installerCombat(jeu) {
-  const { partie, terre, proprio, pays, tirer, annoncer, COUCHES, prendre, allies, estTraitre } = jeu;
+  const { partie, terre, proprio, pays, tirer, annoncer, COUCHES, prendre, borde, allies, estTraitre } = jeu;
 
   /* --- attaques --- */
 
@@ -100,6 +101,7 @@ export function installerCombat(jeu) {
     partie.attaques.push(a);
     return a;
   }
+  // la case i est-elle sous la protection d'un fort de d ?
   function forts(d, i) {
     if (d.nbBatiments[FORT]) {
       for (const s of partie.batiments) {
@@ -115,132 +117,147 @@ export function installerCombat(jeu) {
     }
     return false;
   }
-  function avancer(a) {
-    if (a.to && pays[a.to].blinde) {
-      pays[a.f].troupes += a.troupes;
-      a.fin = 1;
+  // L'attaque s'arrête : ses troupes rentrent
+  function rentrer(a, troupes = a.troupes) {
+    pays[a.f].troupes += troupes;
+    a.fin = 1;
+  }
+
+  // Prix d'une case : `troupes` perdues et `temps` pris sur l'élan du tour. Un seul objet réutilisé : c'est
+  // le calcul le plus fréquent du jeu
+  const prix = { troupes: 0, temps: 0 };
+  function estimer(a, p, d, i) {
+    let pertes = REGLES.pertes[genre[i]];
+    let lenteur = REGLES.lenteur[genre[i]];
+    if (partie.radio[i] === 1) {
+      const x = 5 - (2 * partie.nbRadio) / Math.max(1, partie.nbTerre);
+      pertes *= x;
+      lenteur *= x;
+    }
+    const estTribu = p.sorte === TRIBU;
+    if (!d) {
+      prix.troupes = (pertes / (estTribu ? 10 : 5)) * REGLES.echelle;
+      prix.temps = borne((2000 * Math.max(10, lenteur)) / a.troupes, 5, 100);
       return;
     }
+    // minerai et fort de défense
+    const couche = COUCHES[partie.minerais[i]];
+    const fort = !(couche && couche.seul) && forts(d, i);
+    pertes *= (fort ? REGLES.fort.pertes : 1) + (couche ? couche.pertes - 1 : 0);
+    lenteur *= (fort ? REGLES.fort.lenteur : 1) + (couche ? couche.lenteur - 1 : 0);
+    // état du défenseur : traître, sous la tempête, mini-jeux gagnés
+    const traitre = estTraitre(d);
+    const t = partie.tempete;
+    const vent = t && t.v === d.id ? (t.f * REGLES.tempete.malus) / 1e4 : 0;
+    const boost = (d.jeux * REGLES.jeu.gain) / 100;
+    const rapport = d.troupes / a.troupes;
+    prix.troupes =
+      borne(rapport, 0.6, 2) *
+      pertes *
+      (REGLES.fixe * grandA[p.cases] * grandD[d.cases] +
+        (REGLES.densite * d.troupes) / (d.cases * REGLES.echelle)) *
+      REGLES.resistance *
+      REGLES.echelle *
+      (traitre ? 0.5 : 1) *
+      (1 - vent) *
+      (1 + boost) *
+      (d.sorte === TRIBU && !estTribu ? REGLES.contreTribu : 1);
+    prix.temps =
+      ((borne(rapport, 0.82, 7.5) * borne(rapport / 20, 1, 50)) / 8.55) *
+      lenteur *
+      (traitre ? 0.8 : 1) *
+      grandV[p.cases] *
+      grandD[d.cases] *
+      (1 - vent * 0.4) *
+      (1 + boost * 0.4);
+  }
+
+  // Un pays réduit à quelques cases s'effondre d'un coup
+  function achever(d, vainqueur) {
+    for (let y = d.cadre[1]; y <= d.cadre[3]; y++) {
+      for (let x = d.cadre[0]; x <= d.cadre[2]; x++) {
+        if (proprio[y * LARGEUR + x] === d.id) {
+          prendre(y * LARGEUR + x, vainqueur);
+        }
+      }
+    }
+  }
+
+  // Deuxième dimension : le pays de la victime fond peu à peu, sans jamais mourir
+  const protege = (d) => partie.songe && d && d.id === partie.songe && d.cases <= partie.mini;
+
+  // Vérifie qu'il reste des cases à prendre, quitte à refaire le tour de la frontière une fois par tour de jeu
+  function chercherCases(a, dejaCherche) {
+    if (a.tas.n) {
+      return true;
+    }
+    if (dejaCherche || (a.src && a.vieux)) {
+      return false;
+    }
+    a.vieux = 1;
+    front(a);
+    return a.tas.n > 0;
+  }
+
+  // Un tour d'une attaque : elle prend des cases tant qu'il lui reste de l'élan
+  function avancer(a) {
     const p = pays[a.f];
     const d = a.to ? pays[a.to] : null;
+    if (d && d.blinde) {
+      rentrer(a);
+      return;
+    }
     if (a.repli) {
+      // se replier devant un ennemi coûte un quart des troupes
       if (partie.tour >= a.repli) {
-        p.troupes += Math.floor(a.troupes * (d ? 0.75 : 1));
-        a.fin = 1;
+        rentrer(a, Math.floor(a.troupes * (d ? 0.75 : 1)));
       }
       return;
     }
-    // le pays fond peu à peu, sans jamais mourir
-    if (partie.songe && a.to === partie.songe && d.cases <= partie.mini) {
+    if (protege(d)) {
       return;
     }
     if (d && (!d.vivant || allies(a.f, a.to))) {
-      p.troupes += a.troupes;
-      a.fin = 1;
+      rentrer(a);
       return;
     }
-    const lar = a.tas.n + tirer(5);
-    let budget = (d ? 1 : 2) * lar * REGLES.vitesse;
-    let neuf = false;
-    const tri = p.sorte === TRIBU;
-    while (budget > 0) {
-      if (partie.songe && a.to === partie.songe && d.cases <= partie.mini) {
+    let elan = (d ? 1 : 2) * (a.tas.n + tirer(5)) * REGLES.vitesse;
+    let cherche = false;
+    while (elan > 0) {
+      if (protege(d)) {
         return;
       }
       if (a.troupes < 1) {
         a.fin = 1;
         return;
       }
-      if (!a.tas.n) {
-        if (neuf || (a.src && a.vieux)) {
-          p.troupes += a.troupes;
-          a.fin = 1;
-          return;
-        }
-        neuf = true;
-        a.vieux = 1;
-        front(a);
-        if (!a.tas.n) {
-          p.troupes += a.troupes;
-          a.fin = 1;
-          return;
-        }
+      const vide = !a.tas.n;
+      if (!chercherCases(a, cherche)) {
+        rentrer(a);
+        return;
       }
+      cherche = cherche || vide;
       const i = a.tas.pop();
-      if (proprio[i] !== a.to || !terre[i]) {
+      if (proprio[i] !== a.to || !terre[i] || !borde(i, a.f)) {
         continue;
       }
-      const x = i % LARGEUR;
-      if (!(
-        (x && proprio[i - 1] === a.f) ||
-        (x < LARGEUR - 1 && proprio[i + 1] === a.f) ||
-        (i >= LARGEUR && proprio[i - LARGEUR] === a.f) ||
-        (i < NB_CASES - LARGEUR && proprio[i + LARGEUR] === a.f)
-      )) {
-        continue;
-      }
-      let mal = REGLES.pertes[genre[i]];
-      let len = REGLES.lenteur[genre[i]];
-      let pa;
-      let use;
-      if (partie.radio[i] === 1) {
-        const x = 5 - (2 * partie.nbRadio) / Math.max(1, partie.nbTerre);
-        mal *= x;
-        len *= x;
-      }
+      estimer(a, p, d, i);
       if (d) {
-        const ro = COUCHES[partie.minerais[i]];
-        const fo = !(ro && ro.seul) && forts(d, i);
-        mal *= (fo ? REGLES.fort.pertes : 1) + (ro ? ro.pertes - 1 : 0);
-        len *= (fo ? REGLES.fort.lenteur : 1) + (ro ? ro.lenteur - 1 : 0);
-        const tt = estTraitre(d);
-        const ve =
-          partie.tempete && partie.tempete.v === d.id ? (partie.tempete.f * REGLES.tempete.malus) / 1e4 : 0;
-        const bo = (d.jeux * REGLES.jeu.gain) / 100;
-        const r = d.troupes / a.troupes;
-        pa =
-          borne(r, 0.6, 2) *
-          mal *
-          (REGLES.fixe * grandA[p.cases] * grandD[d.cases] +
-            (REGLES.densite * d.troupes) / (d.cases * REGLES.echelle)) *
-          REGLES.resistance *
-          REGLES.echelle *
-          (tt ? 0.5 : 1) *
-          (1 - ve) *
-          (1 + bo) *
-          (d.sorte === TRIBU && !tri ? REGLES.contreTribu : 1);
-        use =
-          ((borne(r, 0.82, 7.5) * borne(r / 20, 1, 50)) / 8.55) *
-          len *
-          (tt ? 0.8 : 1) *
-          grandV[p.cases] *
-          grandD[d.cases] *
-          (1 - ve * 0.4) *
-          (1 + bo * 0.4);
         d.troupes = Math.max(0, d.troupes - Math.floor(d.troupes / d.cases));
-      } else {
-        pa = (mal / (tri ? 10 : 5)) * REGLES.echelle;
-        use = borne((2000 * Math.max(10, len)) / a.troupes, 5, 100);
       }
-      a.troupes -= Math.round(pa);
-      budget -= use;
+      a.troupes -= Math.round(prix.troupes);
+      elan -= prix.temps;
       prendre(i, a.f);
       autour(a, i);
       if (d && d.vivant && d.cases < 25 && d.maxCases > 40) {
-        for (let y = d.cadre[1]; y <= d.cadre[3]; y++) {
-          for (let xx = d.cadre[0]; xx <= d.cadre[2]; xx++) {
-            if (proprio[y * LARGEUR + xx] === d.id) {
-              prendre(y * LARGEUR + xx, a.f);
-            }
-          }
-        }
+        achever(d, a.f);
       }
       if (d && !d.vivant) {
-        p.troupes += Math.max(0, a.troupes);
-        a.fin = 1;
+        a.troupes = Math.max(0, a.troupes);
+        rentrer(a);
         return;
       }
     }
   }
-  Object.assign(jeu, { attaquer, avancer });
+  exposer(jeu, { attaquer, avancer });
 }

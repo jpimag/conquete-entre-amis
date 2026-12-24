@@ -1,6 +1,7 @@
 // Bâtiments : où les poser, construction
 import { NAVIRE, ATOME, AUTEL, FORT, PORT, REGLES, MIRV, SILO, BATIMENTS } from '../regles/index.js';
 import { distance2, distance } from './carte.js';
+import { exposer } from './exposer.js';
 
 export function installerBatiments(jeu) {
   const { partie, terre, mer, proprio, batimentSur, annoncer, allies, chemin, eau, rive, cout } = jeu;
@@ -144,5 +145,5 @@ export function installerBatiments(jeu) {
     }
     return true;
   }
-  Object.assign(jeu, { placer, batir, construire });
+  exposer(jeu, { placer, batir, construire });
 }
