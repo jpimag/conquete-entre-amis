@@ -1,15 +1,32 @@
 // Deuxième dimension : la copie de la partie que seule la victime voit
-import { R } from '../regles/index.js';
-import { HUM, v4, d2 } from './carte.js';
+import { REGLES } from '../regles/index.js';
+import { HUMAIN, voisines, distance2 } from './carte.js';
 
 export function installerDimension(jeu) {
-  const { S, mer, cote, o, P, de, ev, prendre, max, allies, touche, attaquer, vu, par, file, trahir } = jeu;
+  const {
+    partie,
+    mer,
+    cote,
+    proprio,
+    pays,
+    tirer,
+    annoncer,
+    prendre,
+    max,
+    allies,
+    touche,
+    attaquer,
+    vu,
+    par,
+    file,
+    trahir,
+  } = jeu;
 
   function bots(v) {
-    return P.filter((p) => p && p.vivant && p.sorte !== HUM && p.id !== v);
+    return pays.filter((p) => p && p.vivant && p.sorte !== HUMAIN && p.id !== v);
   }
   function force(p, q) {
-    return Math.max(p.tr * 0.7, Math.min(q.tr * 0.5, max(p)));
+    return Math.max(p.troupes * 0.7, Math.min(q.troupes * 0.5, max(p)));
   }
   // côtes de bots les plus proches par la mer : [bot, chemin jusqu'à v, case de débarquement]
   function approches(v, nb) {
@@ -18,9 +35,9 @@ export function installerDimension(jeu) {
     let z = 0;
     const r = [];
     const deja = new Set();
-    for (const i of P[v].bord) {
+    for (const i of pays[v].bord) {
       if (cote[i]) {
-        v4(i, (n) => {
+        voisines(i, (n) => {
           if (mer[n] && vu[n] !== jeu.marque) {
             vu[n] = jeu.marque;
             par[n] = -1;
@@ -31,7 +48,7 @@ export function installerDimension(jeu) {
     }
     while (q < z && q < 250000 && r.length < nb) {
       const i = file[q++];
-      v4(i, (n) => {
+      voisines(i, (n) => {
         if (mer[n]) {
           if (vu[n] !== jeu.marque) {
             vu[n] = jeu.marque;
@@ -40,8 +57,8 @@ export function installerDimension(jeu) {
           }
           return;
         }
-        const b = o[n];
-        if (!b || b === v || deja.has(b) || P[b].sorte === HUM || r.length >= nb) {
+        const b = proprio[n];
+        if (!b || b === v || deja.has(b) || pays[b].sorte === HUMAIN || r.length >= nb) {
           return;
         }
         deja.add(b);
@@ -50,8 +67,8 @@ export function installerDimension(jeu) {
           ch.push(k);
         }
         let dst = -1;
-        v4(ch[ch.length - 1], (m) => {
-          if (o[m] === v) {
+        voisines(ch[ch.length - 1], (m) => {
+          if (proprio[m] === v) {
             dst = m;
           }
         });
@@ -65,66 +82,74 @@ export function installerDimension(jeu) {
   // à n'appeler que sur une copie : quelques bots, juste assez pour que v se croie perdu. Des voisins si possible, les plus forts d'abord et ses alliés en dernier
   // renfort discret si l'attaque est déjà lancée
   function hante(p, t) {
-    const v = S.songe;
-    const q = P[v];
+    const v = partie.songe;
+    const q = pays[v];
     if (allies(p.id, v)) {
       trahir(p.id, v);
     }
     p.traitre = 0;
-    p.rel[v] = -100;
-    p.dem.delete(v);
-    q.dem.delete(p.id);
-    const a = S.att.find((a) => a.f === p.id && a.to === v && !a.fin && !a.src);
+    p.relations[v] = -100;
+    p.demandes.delete(v);
+    q.demandes.delete(p.id);
+    const a = partie.attaques.find((a) => a.f === p.id && a.to === v && !a.fin && !a.src);
     if (a) {
-      a.tr += t;
+      a.troupes += t;
     } else {
-      p.tr += t;
+      p.troupes += t;
       attaquer(p.id, v, t);
     }
   }
   function voisins(v) {
     return bots(v)
-      .filter((p) => !S.hantent.includes(p.id) && touche(p.id, v))
-      .sort((a, b) => allies(a.id, v) - allies(b.id, v) || b.tr - a.tr || a.id - b.id);
+      .filter((p) => !partie.hantent.includes(p.id) && touche(p.id, v))
+      .sort((a, b) => allies(a.id, v) - allies(b.id, v) || b.troupes - a.troupes || a.id - b.id);
   }
-  S.cauchemar = (v) => {
-    const q = P[v];
-    const n = R.dimension.attaquants;
-    S.songe = v;
-    S.songeN = q.n;
-    S.songeT = S.tour;
-    S.mini = 30;
-    S.hantent = [];
+  partie.cauchemar = (v) => {
+    const q = pays[v];
+    const n = REGLES.dimension.attaquants;
+    partie.songe = v;
+    partie.songeN = q.cases;
+    partie.songeT = partie.tour;
+    partie.mini = 30;
+    partie.hantent = [];
     for (const p of voisins(v).slice(0, n)) {
-      S.hantent.push(p.id);
+      partie.hantent.push(p.id);
       hante(p, force(p, q));
     }
-    if (S.hantent.length < n) {
+    if (partie.hantent.length < n) {
       for (const [f, ch, dst] of approches(v, n)) {
-        if (S.hantent.length >= n) {
+        if (partie.hantent.length >= n) {
           break;
         }
-        if (S.hantent.includes(f)) {
+        if (partie.hantent.includes(f)) {
           continue;
         }
-        S.hantent.push(f);
-        const t = Math.floor(force(P[f], q));
-        S.bato.push({ id: jeu.ids++, f, to: v, tr: t, ch, k: Math.max(0, ch.length - 10 - de(12)), dst });
-        ev('bateau', { f, to: v, tr: t });
+        partie.hantent.push(f);
+        const t = Math.floor(force(pays[f], q));
+        partie.bateaux.push({
+          id: jeu.ids++,
+          f,
+          to: v,
+          troupes: t,
+          ch,
+          k: Math.max(0, ch.length - 10 - tirer(12)),
+          dst,
+        });
+        annoncer('bateau', { f, to: v, troupes: t });
       }
     }
     // pays isolé : les plus proches surgissent sur sa frontière
-    if (S.hantent.length < n && q.bord.length) {
+    if (partie.hantent.length < n && q.bord.length) {
       const c = q.bord[0];
       for (const p of bots(v)
-        .filter((p) => p.bord.length && !S.hantent.includes(p.id))
-        .sort((a, b) => d2(a.bord[0], c) - d2(b.bord[0], c) || a.id - b.id)
-        .slice(0, n - S.hantent.length)) {
-        if (q.n <= S.mini) {
+        .filter((p) => p.bord.length && !partie.hantent.includes(p.id))
+        .sort((a, b) => distance2(a.bord[0], c) - distance2(b.bord[0], c) || a.id - b.id)
+        .slice(0, n - partie.hantent.length)) {
+        if (q.cases <= partie.mini) {
           break;
         }
-        S.hantent.push(p.id);
-        const i = q.bord[de(q.bord.length)];
+        partie.hantent.push(p.id);
+        const i = q.bord[tirer(q.bord.length)];
         prendre(i, p.id);
         attaquer(p.id, v, Math.floor(force(p, q)), i);
       }
@@ -132,26 +157,30 @@ export function installerDimension(jeu) {
   };
   // le pays doit fondre à un rythme donné : en retard, les mêmes insistent, puis un seul voisin de plus s'y met
   function hanter() {
-    const v = S.songe;
-    const q = P[v];
-    const t = S.tour - S.songeT;
-    const k = Math.min(1, t / R.dimension.duree);
-    S.mini = Math.max(30, S.songeN * (1 - (1 - R.dimension.mini) * Math.pow(k, 0.8)));
-    if (!q.vivant || S.tour % 5) {
+    const v = partie.songe;
+    const q = pays[v];
+    const t = partie.tour - partie.songeT;
+    const k = Math.min(1, t / REGLES.dimension.duree);
+    partie.mini = Math.max(30, partie.songeN * (1 - (1 - REGLES.dimension.mini) * Math.pow(k, 0.8)));
+    if (!q.vivant || partie.tour % 5) {
       return;
     }
-    const retard = q.n > S.mini * 1.15 + 20;
-    if (retard && t >= 10 && t % 10 < 5 && S.hantent.length < R.dimension.renforts) {
+    const retard = q.cases > partie.mini * 1.15 + 20;
+    if (retard && t >= 10 && t % 10 < 5 && partie.hantent.length < REGLES.dimension.renforts) {
       const p = voisins(v)[0];
       if (p) {
-        S.hantent.push(p.id);
+        partie.hantent.push(p.id);
         hante(p, force(p, q));
         return;
       }
     }
-    for (const i of S.hantent) {
-      const p = P[i];
-      if (p.vivant && touche(i, v) && (retard || !S.att.some((a) => a.f === i && a.to === v && !a.fin))) {
+    for (const i of partie.hantent) {
+      const p = pays[i];
+      if (
+        p.vivant &&
+        touche(i, v) &&
+        (retard || !partie.attaques.some((a) => a.f === i && a.to === v && !a.fin))
+      ) {
         hante(p, force(p, q));
       }
     }

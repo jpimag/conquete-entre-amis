@@ -1,9 +1,9 @@
 // Tchat
 import { Net } from '../reseau/net.js';
-import { AUTEL, OUTIL, BAT, SORTS, MONSTRES, HYDRO } from '../regles/index.js';
+import { AUTEL, OUTIL, BATIMENTS, SORTS, MONSTRES, HYDRO } from '../regles/index.js';
 import { $, el } from './dom.js';
-import { nb, tr } from './format.js';
-import { S } from './terrain.js';
+import { nombre, nbTroupes } from './format.js';
+import { partie } from './terrain.js';
 import { dire, note } from './messages.js';
 import { enSonge } from './songe.js';
 
@@ -87,17 +87,17 @@ const NOMOUTIL = [
   'bots gelés ou dégelés',
   'carte nettoyée',
 ];
-export function raconter(e, m, P) {
-  const N = (i) => (P[i].sorte === 0 ? violet(P[i].nom) : P[i].nom);
-  const h = (i) => i && P[i].sorte === 0;
-  const gros = (i) => P[i].sorte !== 2;
+export function raconter(e, m, pays) {
+  const N = (i) => (pays[i].sorte === 0 ? violet(pays[i].nom) : pays[i].nom);
+  const h = (i) => i && pays[i].sorte === 0;
+  const gros = (i) => pays[i].sorte !== 2;
   if (e.t === 'debut') {
-    for (const p of P) {
+    for (const p of pays) {
       if (p && p.sorte === 0) {
         ligne(`${violet(p.nom)} a rejoint la partie`, 'jaune');
       }
     }
-    for (const p of P) {
+    for (const p of pays) {
       if (p && p.testeur) {
         ligne(`${violet(p.nom)} est en mode testeur : or illimité, actions sans attente`, 'gris');
       }
@@ -118,7 +118,8 @@ export function raconter(e, m, P) {
               ? e.p === e.a
                 ? `${a} s'est fait exploser`
                 : `${a} a été réduit(e) en cendres par ${k}`
-              : `${a} est mort(e), éradiqué(e) par ${k}`) + (e.p === m && e.or ? ` (+${nb(e.or)} or)` : ''),
+              : `${a} est mort(e), éradiqué(e) par ${k}`) +
+        (e.p === m && e.or ? ` (+${nombre(e.or)} or)` : ''),
     );
   } else if (e.t === 'action' && e.r && e.r[0] === 'netherite') {
     ligne([`${N(e.p)} a trouvé de la `, el('span', 'violet', '[Netherite]'), ' !']);
@@ -134,11 +135,11 @@ export function raconter(e, m, P) {
       el('span', 'violet', '[Deuxième dimension]'),
     ]);
   } else if (e.t === 'test') {
-    if (!Net.net || e.p === m || S.tour < (vuTest.get(e.x) || 0)) {
+    if (!Net.net || e.p === m || partie.tour < (vuTest.get(e.x) || 0)) {
       return;
     }
-    vuTest.set(e.x, S.tour + 200);
-    const c = e.y > 0 && e.y < P.length && e.x <= OUTIL.TUER ? P[e.y].nom : '';
+    vuTest.set(e.x, partie.tour + 200);
+    const c = e.y > 0 && e.y < pays.length && e.x <= OUTIL.TUER ? pays[e.y].nom : '';
     ligne(`[Test] ${N(e.p)} : ${NOMOUTIL[e.x]}${c ? ` (${c})` : ''}`, 'gris');
   } else if (e.t === 'roi') {
     ligne([
@@ -156,7 +157,7 @@ export function raconter(e, m, P) {
       el('span', 'violet', '[Changement de pays]'),
     ]);
   } else if (e.t === 'ravage' && h(e.p)) {
-    ligne(`La tempête a détruit un bâtiment de ${N(e.p)} : ${BAT[e.type].nom}`);
+    ligne(`La tempête a détruit un bâtiment de ${N(e.p)} : ${BATIMENTS[e.type].nom}`);
   } else if (e.t === 'sort' && SORTS[e.x].icone === 'tempete') {
     ligne([`${N(e.p)} a rendu la tempête `, el('span', 'violet', '[Géante]')]);
   } else if (e.t === 'casse') {
@@ -183,33 +184,33 @@ export function raconter(e, m, P) {
   } else if (e.t === 'coule' && (h(e.p) || h(e.to))) {
     ligne(`Les troupes de ${N(e.to)} se sont noyées sous les tirs de ${N(e.p)}`);
   } else if (e.t === 'missile' && (e.type >= HYDRO || h(e.p) || h(e.to))) {
-    ligne(`${N(e.p)} a lancé : ${BAT[e.type].nom}${e.to ? ' sur ' + N(e.to) : ''}`);
+    ligne(`${N(e.p)} a lancé : ${BATIMENTS[e.type].nom}${e.to ? ' sur ' + N(e.to) : ''}`);
   } else if (e.t === 'refus' && e.a === m) {
     ligne(`${N(e.b)} refuse ton alliance`, 'gris');
   } else if (e.t === 'don' && (e.a === m || e.b === m)) {
-    const q = e.k === 8 ? tr(e.n) + ' troupes' : nb(e.n) + ' or';
+    const q = e.k === 8 ? nbTroupes(e.n) + ' troupes' : nombre(e.n) + ' or';
     ligne(e.b === m ? `${N(e.a)} t'a donné ${q}` : `Tu as donné ${q} à ${N(e.b)}`, 'gris');
   } else if (e.t === 'absent') {
     ligne(e.x ? `${N(e.p)} a quitté la partie` : `${N(e.p)} a rejoint la partie`, 'jaune');
-  } else if (e.t === 'fin' && S.gagnant) {
-    ligne([`${N(S.gagnant)} a obtenu le progrès `, el('span', 'violet', "[Maître de l'Europe]")]);
+  } else if (e.t === 'fin' && partie.gagnant) {
+    ligne([`${N(partie.gagnant)} a obtenu le progrès `, el('span', 'violet', "[Maître de l'Europe]")]);
   }
 }
 // Les malédictions qui se suivent sont regroupées en une seule ligne
 const cumul = new Map();
-export function maudits(e, m, P) {
+export function maudits(e, m, pays) {
   const k = e.p + '>' + e.to;
-  const o = cumul.get(k) || { tr: 0 };
-  o.tr += e.tr;
+  const o = cumul.get(k) || { troupes: 0 };
+  o.troupes += e.troupes;
   clearTimeout(o.t);
   o.t = setTimeout(() => {
     cumul.delete(k);
-    if (P[e.to].sorte !== 2) {
-      const N = (i) => (P[i].sorte === 0 ? violet(P[i].nom) : P[i].nom);
-      ligne(`${N(e.p)} a maudit ${N(e.to)} : ${tr(o.tr)} troupes en moins`);
+    if (pays[e.to].sorte !== 2) {
+      const N = (i) => (pays[i].sorte === 0 ? violet(pays[i].nom) : pays[i].nom);
+      ligne(`${N(e.p)} a maudit ${N(e.to)} : ${nbTroupes(o.troupes)} troupes en moins`);
     }
     if (e.to === m) {
-      note(`${P[e.p].nom} te maudit : tu perds ${tr(o.tr)} troupes !`, 'mal', 7000);
+      note(`${pays[e.p].nom} te maudit : tu perds ${nbTroupes(o.troupes)} troupes !`, 'mal', 7000);
     }
   }, 1200);
   cumul.set(k, o);

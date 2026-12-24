@@ -14,9 +14,9 @@ function partie(testeur) {
   });
   S.k = 0;
   S.go = (...l) => {
-    S.ev = [];
+    S.evenements = [];
     S.pas(l.map((q) => [S.tour + 1, q[0], ++S.k, q[1], q[2] || 0, 0, 0]));
-    return S.ev.filter((e) => e.t === 'screamer');
+    return S.evenements.filter((e) => e.t === 'screamer');
   };
   S.go([1, 0, c(2.4, 47)], [2, 0, c(-3.7, 40.2)]);
   while (S.phase !== 1) {
@@ -26,9 +26,9 @@ function partie(testeur) {
 }
 {
   const S = partie();
-  const p = S.P[1];
-  const bot = S.P.find((q) => q && q.sorte !== 0).id;
-  p.res[1] = 2;
+  const p = S.pays[1];
+  const bot = S.pays.find((q) => q && q.sorte !== 0).id;
+  p.ressources[1] = 2;
   const e = S.go([1, 15, 2]);
   verif(
     'gratuit : Bob reçoit le screamer',
@@ -37,10 +37,13 @@ function partie(testeur) {
       e[0].b === 2 &&
       e[0].k >= 0 &&
       e[0].k < G.MONSTRES.length &&
-      p.res[1] === 2,
+      p.ressources[1] === 2,
     G.MONSTRES[e[0].k],
   );
-  verif('il faut attendre 15 s', !S.go([1, 15, 2]).length && p.res[1] === 2 && p.action - S.tour > 140);
+  verif(
+    'il faut attendre 15 s',
+    !S.go([1, 15, 2]).length && p.ressources[1] === 2 && p.action - S.tour > 140,
+  );
   for (let k = 0; k < 150; k++) {
     S.go();
   }
@@ -51,14 +54,14 @@ function partie(testeur) {
     ['hors liste', 9999],
     ['négatif', -1],
   ]) {
-    verif('impossible sur ' + n, !S.go([1, 15, x]).length && p.res[1] === 2);
+    verif('impossible sur ' + n, !S.go([1, 15, x]).length && p.ressources[1] === 2);
   }
   S.go([1, 10, 2]);
-  verif('la case seule ne coûte rien et ne bloque pas', p.res[1] === 2 && S.tour >= p.action);
+  verif('la case seule ne coûte rien et ne bloque pas', p.ressources[1] === 2 && S.tour >= p.action);
   S.go([2, 12, 1]);
-  verif('impossible sur un joueur parti', !S.go([1, 15, 2]).length && p.res[1] === 2);
+  verif('impossible sur un joueur parti', !S.go([1, 15, 2]).length && p.ressources[1] === 2);
   S.go([2, 12, 0]);
-  verif('à nouveau possible quand il revient', S.go([1, 15, 2]).length === 1 && p.res[1] === 2);
+  verif('à nouveau possible quand il revient', S.go([1, 15, 2]).length === 1 && p.ressources[1] === 2);
   // attente commune à toutes les actions
   const att = () => {
     while (S.tour < p.action) {
@@ -67,12 +70,12 @@ function partie(testeur) {
   };
   const rien = () => {
     const m = p.mine;
-    const r = p.res.join() + p.action;
+    const r = p.ressources.join() + p.action;
     p.or = 9e6;
     S.go([1, 10, 1]);
     S.go([1, 10, 0]);
     S.go([1, 15, 2]);
-    return p.mine === m && p.res.join() + p.action === r;
+    return p.mine === m && p.ressources.join() + p.action === r;
   };
   verif('après un screamer : ni mine, ni amélioration', rien());
   att();
@@ -98,12 +101,12 @@ function partie(testeur) {
       vus.add(x.k);
     }
   }
-  verif('testeur : gratuit, sans attente, même sur soi', n === 60 && S.P[1].res[1] === 0, n);
+  verif('testeur : gratuit, sans attente, même sur soi', n === 60 && S.pays[1].ressources[1] === 0, n);
   verif('tous les animatroniques sortent', vus.size === G.MONSTRES.length);
 }
 const deux = () => {
   const S = partie();
-  S.P[1].res[1] = S.P[2].res[1] = 9;
+  S.pays[1].ressources[1] = S.pays[2].ressources[1] = 9;
   const h = [];
   for (let k = 0; k < 700; k++) {
     const e = S.go(

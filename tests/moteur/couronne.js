@@ -1,7 +1,7 @@
 // Couronne : pas de victoire immédiate, 3 minutes à tenir, coalition des bots, chute, vol par échange, équipe, même résultat chez tout le monde
 import { G, M, verif } from '../outils/moteur.js';
 
-const R = G.R;
+const R = G.REGLES;
 // R.victoire est abaissé ou remonté pour couronner ou faire tomber sans jouer 20 minutes
 function partie(T = 1500, equipe = 0, g = 5) {
   R.victoire = 0.7;
@@ -19,37 +19,37 @@ function partie(T = 1500, equipe = 0, g = 5) {
   S.go = (n = 1) => {
     const l = [];
     for (let i = 0; i < n; i++) {
-      S.ev = [];
+      S.evenements = [];
       S.pas([]);
-      l.push(...S.ev);
+      l.push(...S.evenements);
     }
     return l;
   };
   S.ordre = (j, ...o) => {
-    S.ev = [];
+    S.evenements = [];
     S.pas([[S.tour + 1, j, ++q, ...o, 0, 0, 0].slice(0, 7)]);
-    return S.ev;
+    return S.evenements;
   };
   S.ordre(1, 0, 332 * 1000 + 378);
   S.ordre(2, 0, 300 * 1000 + 520);
   while (S.phase !== 1) {
     S.go();
   }
-  S.P[1].absent = S.P[2].absent = true;
+  S.pays[1].absent = S.pays[2].absent = true;
   while (S.tour - S.debut < T) {
     S.go();
   }
-  S.P[1].absent = S.P[2].absent = false;
+  S.pays[1].absent = S.pays[2].absent = false;
   return S;
 }
-const grand = (S) => S.P.filter((p) => p && p.vivant).reduce((a, b) => (b.n > a.n ? b : a));
-const part = (S, p) => p.n / S.total();
+const grand = (S) => S.pays.filter((p) => p && p.vivant).reduce((a, b) => (b.cases > a.cases ? b : a));
+const part = (S, p) => p.cases / S.total();
 {
   const S = partie();
   const K = grand(S);
-  const amis = S.P.filter((p) => p && p.sorte && p.vivant && p.id !== K.id).slice(0, 1)[0];
-  K.ally.set(amis.id, S.tour + 3000);
-  amis.ally.set(K.id, S.tour + 3000);
+  const amis = S.pays.filter((p) => p && p.sorte && p.vivant && p.id !== K.id).slice(0, 1)[0];
+  K.allies.set(amis.id, S.tour + 3000);
+  amis.allies.set(K.id, S.tour + 3000);
   R.victoire = part(S, K) * 0.6;
   const ev = S.go(10);
   const e = ev.find((e) => e.t === 'roi');
@@ -58,27 +58,27 @@ const part = (S, p) => p.n / S.total();
     e && e.p === K.id && S.phase === 1 && S.roi === K.id,
     K.nom,
   );
-  const bots = S.P.filter((p) => p && p.vivant && p.sorte && p.id !== K.id);
+  const bots = S.pays.filter((p) => p && p.vivant && p.sorte && p.id !== K.id);
   verif(
     'tous les bots se retournent contre lui',
-    bots.every((b) => b.rel[K.id] <= -99 && !b.ally.has(K.id)),
+    bots.every((b) => b.relations[K.id] <= -99 && !b.allies.has(K.id)),
     bots.length + ' bots',
   );
   verif(
     'ils arrêtent de se battre entre eux',
-    !S.att.some((a) => !a.fin && a.to && a.to !== K.id && a.f !== K.id && S.P[a.f].sorte),
+    !S.attaques.some((a) => !a.fin && a.to && a.to !== K.id && a.f !== K.id && S.pays[a.f].sorte),
   );
-  const t0 = S.roiT;
+  const t0 = S.debutRegne;
   let sur = 0;
   let autres = 0;
   const tenir = () => {
-    K.tr = Math.max(K.tr, 3e6);
+    K.troupes = Math.max(K.troupes, 3e6);
     R.victoire = part(S, K) * 0.6;
   };
   for (let k = 0; k < 700; k++) {
     tenir();
     for (const e of S.go()) {
-      if (e.t === 'attaque' && e.f !== K.id && S.P[e.f].sorte) {
+      if (e.t === 'attaque' && e.f !== K.id && S.pays[e.f].sorte) {
         if (e.to === K.id) {
           sur++;
         } else if (e.to) {
@@ -92,13 +92,13 @@ const part = (S, p) => p.n / S.total();
     sur > 5 && !autres,
     sur + ' attaques contre lui, ' + autres + ' entre eux',
   );
-  if (K.n > 0) {
+  if (K.cases > 0) {
     (() => {
       while (S.phase === 1 && S.tour - t0 < 1790) {
         tenir();
         S.go();
       }
-      verif('un seul Roi du début à la fin', S.roi === K.id && S.roiT === t0);
+      verif('un seul Roi du début à la fin', S.roi === K.id && S.debutRegne === t0);
       verif('toujours pas gagné à 2 min 59', S.phase === 1);
       const f = S.go(12);
       verif(
@@ -123,7 +123,7 @@ const part = (S, p) => p.n / S.total();
   S.go(10);
   verif(
     'règne suivant : compteur reparti, 15 s de moins',
-    S.roi > 0 && S.tour - S.roiT <= 10 && S.regne() === 1650,
+    S.roi > 0 && S.tour - S.debutRegne <= 10 && S.regne() === 1650,
     S.regne() / 10 + ' s',
   );
   S.chutes = 40;
@@ -131,7 +131,7 @@ const part = (S, p) => p.n / S.total();
 }
 {
   const S = partie();
-  const A = S.P[1];
+  const A = S.pays[1];
   const K = grand(S);
   R.victoire = part(S, K) * 0.75;
   S.go(30);
@@ -140,26 +140,29 @@ const part = (S, p) => p.n / S.total();
     console.log('      A est déjà Roi, vol non testé');
   } else {
     A.or = R.echange;
-    const n = S.P[roi].n;
+    const n = S.pays[roi].cases;
     S.ordre(1, 19, roi);
     const ev = S.go(10);
     verif(
       '« Changer de pays » vole la couronne',
-      S.roi === 1 && ev.concat(S.ev).some((e) => e.t === 'roi' && e.p === 1) && S.tour - S.roiT <= 10,
+      S.roi === 1 &&
+        ev.concat(S.evenements).some((e) => e.t === 'roi' && e.p === 1) &&
+        S.tour - S.debutRegne <= 10,
       n + ' cases',
     );
   }
 }
 {
   const S = partie(1500, 1);
-  const h = [S.P[1], S.P[2]].filter((p) => p.vivant);
-  const s = h.reduce((a, p) => a + p.n, 0) / S.total();
+  const h = [S.pays[1], S.pays[2]].filter((p) => p.vivant);
+  const s = h.reduce((a, p) => a + p.cases, 0) / S.total();
   const g = grand(S);
   if (g.sorte) {
     g.absentTest = 1;
   }
   R.victoire = s * 0.95;
-  const max = S.P.filter((p) => p && p.vivant && p.sorte).reduce((a, p) => Math.max(a, p.n), 0) / S.total();
+  const max =
+    S.pays.filter((p) => p && p.vivant && p.sorte).reduce((a, p) => Math.max(a, p.cases), 0) / S.total();
   S.go(10);
   verif(
     "en équipe, les terres s'additionnent",
@@ -168,7 +171,9 @@ const part = (S, p) => p.n / S.total();
   );
   verif(
     "les bots visent toute l'équipe",
-    S.P.filter((p) => p && p.vivant && p.sorte).every((b) => b.rel[1] <= -99 && b.rel[2] <= -99),
+    S.pays
+      .filter((p) => p && p.vivant && p.sorte)
+      .every((b) => b.relations[1] <= -99 && b.relations[2] <= -99),
   );
 }
 {

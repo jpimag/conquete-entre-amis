@@ -38,38 +38,38 @@ await jouer(async ({ c, pg, at }) => {
     await A.waitForTimeout(700);
   }
   await A.evaluate(() => {
-    const t = __t.Net.S.temp;
+    const t = __t.Net.partie.tempete;
     __t.vers(t.x / 100, t.y / 100, 5);
   });
   await A.waitForTimeout(250);
   await A.screenshot({ path: capture('t1') });
-  console.log('début, force', await A.evaluate(() => __t.Net.S.temp.f));
+  console.log('début, force', await A.evaluate(() => __t.Net.partie.tempete.f));
   // au même tour chez les deux : force maximale, posée sur la frontière de A
-  const T0 = (await A.evaluate(() => __t.Net.S.tour)) + 8;
+  const T0 = (await A.evaluate(() => __t.Net.partie.tour)) + 8;
   for (const g of [A, B]) {
     await g.evaluate((T) => {
-      const S = __t.Net.S;
+      const S = __t.Net.partie;
       const pas = S.pas;
       S.pas = (o) => {
         pas(o);
         if (S.tour === T) {
           S.debut -= 1200;
-          const p = S.P[1];
+          const p = S.pays[1];
           const c = p.bord[p.bord.length >> 1];
-          Object.assign(S.temp, { x: (c % 1000) * 100, y: ((c / 1000) | 0) * 100, vx: 0, vy: 0, but: c });
+          Object.assign(S.tempete, { x: (c % 1000) * 100, y: ((c / 1000) | 0) * 100, vx: 0, vy: 0, but: c });
         }
       };
     }, T0);
   }
   await A.waitForTimeout(1500);
   await A.evaluate(() => {
-    const t = __t.Net.S.temp;
+    const t = __t.Net.partie.tempete;
     __t.vers(t.x / 100, t.y / 100, 9);
   });
   await A.waitForTimeout(1300);
   console.log(
     'force',
-    await A.evaluate(() => [__t.Net.S.temp.f, __t.Net.S.temp.v]),
+    await A.evaluate(() => [__t.Net.partie.tempete.f, __t.Net.partie.tempete.v]),
     '| malus chez A :',
     (await A.isVisible('#effetT')) && (await A.innerText('#effetT')).split(/\\s+/).join(' '),
     '| chez B :',
@@ -80,7 +80,7 @@ await jouer(async ({ c, pg, at }) => {
   await A.screenshot({ path: capture('t3') });
   const vol = async (z) => {
     await A.evaluate((z) => {
-      const t = __t.Net.S.temp;
+      const t = __t.Net.partie.tempete;
       __t.vers(t.x / 100, t.y / 100, z);
     }, z);
     await A.waitForTimeout(200);
@@ -97,7 +97,7 @@ await jouer(async ({ c, pg, at }) => {
     await vol(20),
     '| loin',
     await A.evaluate(async () => {
-      const t = __t.Net.S.temp;
+      const t = __t.Net.partie.tempete;
       __t.vers(t.x / 100 + (t.x > 5e4 ? -300 : 300), t.y / 100, 20);
       await new Promise((r) => setTimeout(r, 200));
       return Aspirateur.volume;
@@ -128,20 +128,20 @@ await jouer(async ({ c, pg, at }) => {
   const gk = '#magies button >> nth=4';
   for (const g of [A, B]) {
     await g.evaluate(() => {
-      __t.Net.S.P[1].res[4] = 25;
+      __t.Net.partie.pays[1].ressources[4] = 25;
     });
   }
   await A.waitForTimeout(300);
   await A.click(gk);
   await A.waitForTimeout(300);
   await A.evaluate(() => {
-    const t = __t.Net.S.temp;
+    const t = __t.Net.partie.tempete;
     __t.vers(t.x / 100, t.y / 100, 2.6);
   });
   await A.waitForTimeout(1500);
   console.log(
     'géante, rayon',
-    await A.evaluate(() => __t.Net.S.temp.r),
+    await A.evaluate(() => __t.Net.partie.tempete.r),
     '| case',
     await A.textContent(gk),
     '|',
@@ -150,7 +150,7 @@ await jouer(async ({ c, pg, at }) => {
   await A.screenshot({ path: capture('t4') });
   await A.waitForTimeout(7000);
   const cl = await A.evaluate(() => {
-    const S = __t.Net.S;
+    const S = __t.Net.partie;
     const l = S.traces(1);
     if (!l.length) {
       return null;
@@ -163,13 +163,13 @@ await jouer(async ({ c, pg, at }) => {
     await A.waitForTimeout(150);
     await A.screenshot({ path: capture('t5') });
     cl[0] = await A.evaluate(() =>
-      __t.Net.S.traces(1).find((i) => {
+      __t.Net.partie.traces(1).find((i) => {
         const x = __t.ex(i);
         const y = __t.ey(i);
-        return __t.Net.S.radio[i] === 2 && x > 350 && x < 900 && y > 230 && y < 430;
+        return __t.Net.partie.radio[i] === 2 && x > 350 && x < 900 && y > 230 && y < 430;
       }),
     );
-    const v = () => A.evaluate(() => [__t.Net.S.P[1].n, __t.Net.S.traces(1).length]);
+    const v = () => A.evaluate(() => [__t.Net.partie.pays[1].cases, __t.Net.partie.traces(1).length]);
     const a = await v();
     await A.mouse.click(...(await A.evaluate((i) => [__t.ex(i), __t.ey(i)], cl[0])));
     const m = await A.textContent('#annonce');
@@ -179,12 +179,12 @@ await jouer(async ({ c, pg, at }) => {
   } else {
     console.log('pas de trace à portée');
   }
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);

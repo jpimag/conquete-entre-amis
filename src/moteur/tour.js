@@ -1,19 +1,19 @@
 // Déroulement d'un tour de jeu
-import { orNet, R } from '../regles/index.js';
-import { W, N, fleuve, HUM, TRI } from './carte.js';
+import { orNet, REGLES } from '../regles/index.js';
+import { LARGEUR, NB_CASES, fleuve, HUMAIN, TRIBU } from './carte.js';
 
 export function installerTour(jeu) {
   const {
     joueurs,
-    S,
+    partie,
     terre,
-    o,
-    P,
-    L,
-    de,
-    ev,
+    proprio,
+    pays,
+    L: reglagesBots,
+    tirer,
+    annoncer,
     poser,
-    NP,
+    nbPays,
     max,
     pousse,
     revenu,
@@ -32,34 +32,34 @@ export function installerTour(jeu) {
   } = jeu;
 
   /* --- un tour de jeu --- */
-  S.pas = (ordres) => {
-    S.tour++;
+  partie.pas = (ordres) => {
+    partie.tour++;
     for (const e of ordres) {
       ordre(e[1], e[3], e[4], e[5], e[6]);
     }
-    if (S.phase === 2) {
+    if (partie.phase === 2) {
       return;
     }
-    if (S.phase === 0) {
-      if (S.tour < S.finChoix) {
+    if (partie.phase === 0) {
+      if (partie.tour < partie.finChoix) {
         return;
       }
-      for (const p of P) {
-        if (p && p.sorte === HUM && p.depart === undefined) {
+      for (const p of pays) {
+        if (p && p.sorte === HUMAIN && p.depart === undefined) {
           let c;
           do {
-            c = de(N);
-          } while (!terre[c] || fleuve[c] || o[c]);
+            c = tirer(NB_CASES);
+          } while (!terre[c] || fleuve[c] || proprio[c]);
           poser(p, c);
         }
       }
-      S.phase = 1;
-      S.debut = S.tour;
+      partie.phase = 1;
+      partie.debut = partie.tour;
       {
         const c = caseTerre();
-        S.temp = {
-          x: (c % W) * 100,
-          y: ((c / W) | 0) * 100,
+        partie.tempete = {
+          x: (c % LARGEUR) * 100,
+          y: ((c / LARGEUR) | 0) * 100,
           vx: 0,
           vy: 0,
           but: caseTerre(),
@@ -70,12 +70,12 @@ export function installerTour(jeu) {
           gros: 0,
         };
       }
-      ev('debut', {});
+      annoncer('debut', {});
       return;
     }
-    const T = S.tour;
-    for (let i = 1; i < NP; i++) {
-      const p = P[i];
+    const T = partie.tour;
+    for (let i = 1; i < nbPays; i++) {
+      const p = pays[i];
       if (!p.vivant) {
         continue;
       }
@@ -85,85 +85,85 @@ export function installerTour(jeu) {
         p.gain = 0;
       }
       p.cap = m;
-      p.tr = Math.max(0, p.tr + p.gain);
+      p.troupes = Math.max(0, p.troupes + p.gain);
       p.rev = orNet(p, revenu(p));
       p.or += p.rev;
       if (p.testeur && !p.absent) {
-        p.or = R.orTesteur;
+        p.or = REGLES.orTesteur;
       }
       if ((T + i) % 10 === 0) {
         p.moy += (p.var - p.moy) / 25;
         p.var = 0;
       }
     }
-    if (S.songe) {
+    if (partie.songe) {
       jeu.hanter();
     }
     tempeter();
-    if (S.nets.length) {
+    if (partie.nettoyages.length) {
       nettoyer();
     }
-    for (const a of S.att) {
+    for (const a of partie.attaques) {
       if (!a.fin) {
         avancer(a);
       }
     }
-    S.att = S.att.filter((a) => !a.fin && P[a.f].vivant);
+    partie.attaques = partie.attaques.filter((a) => !a.fin && pays[a.f].vivant);
     for (let i = 1; i <= joueurs.length; i++) {
-      if (P[i].dimFin === T) {
-        ev('retour', { p: P[i].dimPar, to: i });
+      if (pays[i].dimFin === T) {
+        annoncer('retour', { p: pays[i].dimPar, to: i });
       }
     }
     marine();
-    if (S.coulees.length) {
+    if (partie.coulees.length) {
       couler();
     }
-    if (S.lasers.length) {
+    if (partie.lasers.length) {
       raser();
     }
-    for (const m of S.mis) {
+    for (const m of partie.missiles) {
       if (T >= m.fin) {
         explose(m);
         m.ok = 1;
       }
     }
-    S.mis = S.mis.filter((m) => !m.ok);
-    for (let i = 1; i < NP; i++) {
-      const p = P[i];
+    partie.missiles = partie.missiles.filter((m) => !m.ok);
+    for (let i = 1; i < nbPays; i++) {
+      const p = pays[i];
       if (!p.vivant) {
         continue;
       }
-      if (p.sorte !== HUM || p.absent) {
-        if (!S.fige && (T + i * 7) % (p.sorte === TRI ? 20 : L.reflexe) === 0) {
+      if (p.sorte !== HUMAIN || p.absent) {
+        if (!partie.fige && (T + i * 7) % (p.sorte === TRIBU ? 20 : reglagesBots.reflexe) === 0) {
           penser(p);
         }
       }
-      if ((T + i) % 20 === 0 && p.vivant && p.bord.length && (p.perdu || p.n < 3000)) {
+      if ((T + i) % 20 === 0 && p.vivant && p.bord.length && (p.perdu || p.cases < 3000)) {
         p.perdu = 0;
         encercles(p);
       }
       if ((T + i) % 100 === 0) {
-        for (let k = 1; k < NP; k++) {
-          if (p.rel[k]) {
-            p.rel[k] += p.rel[k] > 0 ? -1 : p.rel[k] < -60 ? 1 : 2;
+        for (let k = 1; k < nbPays; k++) {
+          if (p.relations[k]) {
+            p.relations[k] += p.relations[k] > 0 ? -1 : p.relations[k] < -60 ? 1 : 2;
           }
         }
       }
       if ((T + i) % 5 === 0) {
-        for (const [a, f] of p.dem) {
+        for (const [a, f] of p.demandes) {
           if (T > f) {
-            p.dem.delete(a);
+            p.demandes.delete(a);
           }
         }
-        for (const [a, f] of p.ally) {
+        for (const [a, f] of p.allies) {
           if (T > f) {
-            p.ally.delete(a);
-            P[a].ally.delete(i);
-            p.renouv.delete(a);
-            P[a].renouv.delete(i);
-            ev('fini', { a: i, b: a });
+            p.allies.delete(a);
+            pays[a].allies.delete(i);
+            p.renouvellements.delete(a);
+            pays[a].renouvellements.delete(i);
+            annoncer('fini', { a: i, b: a });
           } else if (i < a && f - T <= 300 && f - T > 295) {
-            ev('bientot', { a: i, b: a });
+            annoncer('bientot', { a: i, b: a });
           }
         }
       }

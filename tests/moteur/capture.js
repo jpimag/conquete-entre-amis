@@ -7,20 +7,20 @@ let pris = 0;
 let ex = '';
 for (let t = 1; t <= 6000 && S.phase < 2; t++) {
   S.pas([]);
-  S.ev = [];
-  S.sale.length = 0;
+  S.evenements = [];
+  S.casesModifiees.length = 0;
   if (t % 50) {
     continue;
   }
-  for (const p of S.P) {
+  for (const p of S.pays) {
     if (!p || !p.vivant) {
       continue;
     }
     for (let k = 0; k < 6; k++) {
-      const l = S.bat.filter((b) => b.o === p.id && b.type === k);
+      const l = S.batiments.filter((b) => b.proprio === p.id && b.type === k);
       const n = l.reduce((a, b) => a + b.niv, 0);
       const f = l.reduce((a, b) => a + (b.paye[p.id] || 0), 0);
-      if (n !== p.nb[k] || f !== p.faits[k]) {
+      if (n !== p.nbBatiments[k] || f !== p.faits[k]) {
         faux++;
       }
       if (k === 0 && n > f) {

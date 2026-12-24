@@ -45,11 +45,11 @@ await jouer(async ({ pg, at }) => {
   };
   const p = (i) =>
     A.evaluate((i) => {
-      const p = __t.Net.S.P[i];
+      const p = __t.Net.partie.pays[i];
       return [
-        +((p.n / __t.Net.S.total()) * 100).toFixed(1),
-        Math.round(p.tr / 1e4),
-        p.res.join(),
+        +((p.cases / __t.Net.partie.total()) * 100).toFixed(1),
+        Math.round(p.troupes / 1e4),
+        p.ressources.join(),
         p.mine,
         p.jeux,
       ];
@@ -57,7 +57,7 @@ await jouer(async ({ pg, at }) => {
   await cl('Bots', 'Geler');
   console.log(
     'gelés',
-    await A.evaluate(() => __t.Net.S.fige),
+    await A.evaluate(() => __t.Net.partie.fige),
     await b('Bots', 'Geler').getAttribute('class'),
   );
   await cl('Terres', '10 %');
@@ -65,7 +65,7 @@ await jouer(async ({ pg, at }) => {
   await cl('Magie', '+100');
   console.log('moi [%, K, minerais, mine, boost]', await p(1));
   await A.evaluate(() => {
-    const b = __t.Net.S.P[1].bb;
+    const b = __t.Net.partie.pays[1].cadre;
     __t.vers((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 2);
   });
   await A.waitForTimeout(500);
@@ -78,19 +78,19 @@ await jouer(async ({ pg, at }) => {
     'Bob',
     await p(2),
     '| vu par Bob',
-    await B.evaluate(() => __t.Net.S.P[2].res.join()),
+    await B.evaluate(() => __t.Net.partie.pays[2].ressources.join()),
     await B.textContent('#boost'),
   );
   await cl('Peindre', 'Donner');
   await A.evaluate(() => __t.vers(520, 250, 4));
   await A.waitForTimeout(200);
-  const n0 = await A.evaluate(() => __t.Net.S.P[2].n);
+  const n0 = await A.evaluate(() => __t.Net.partie.pays[2].cases);
   await A.mouse.move(600, 300);
   await A.waitForTimeout(150);
   await A.screenshot({ path: capture('p2') });
   await A.mouse.click(600, 300);
   await A.waitForTimeout(400);
-  console.log('pinceau : Bob', n0, '→', await A.evaluate(() => __t.Net.S.P[2].n));
+  console.log('pinceau : Bob', n0, '→', await A.evaluate(() => __t.Net.partie.pays[2].cases));
   await A.mouse.click(600, 300, { button: 'right' });
   await A.waitForTimeout(150);
   console.log(
@@ -100,8 +100,8 @@ await jouer(async ({ pg, at }) => {
   );
   await A.click('#ptest .tq button');
   const xy = await A.evaluate(() => {
-    const S = __t.Net.S;
-    const q = S.P.find((q) => q && q.vivant && q.nom === 'Pologne');
+    const S = __t.Net.partie;
+    const q = S.pays.find((q) => q && q.vivant && q.nom === 'Pologne');
     const b = q.bord[0];
     __t.vers(b % 1000, (b / 1000) | 0, 6);
     return b;
@@ -113,15 +113,15 @@ await jouer(async ({ pg, at }) => {
   await cl('Éliminer', 'Tuer');
   console.log(
     'Pologne vivante',
-    await A.evaluate(() => __t.Net.S.P.find((q) => q && q.nom === 'Pologne').vivant),
+    await A.evaluate(() => __t.Net.partie.pays.find((q) => q && q.nom === 'Pologne').vivant),
   );
   await cl('Bombes', 'H');
   await A.mouse.click(600, 300);
   await A.waitForTimeout(900);
-  console.log('bombe H, radiations', await A.evaluate(() => __t.Net.S.nRadio));
+  console.log('bombe H, radiations', await A.evaluate(() => __t.Net.partie.nbRadio));
   await A.keyboard.press('Escape');
   await cl('Bots', 'Nettoyer');
-  console.log('nettoyé', await A.evaluate(() => __t.Net.S.nRadio));
+  console.log('nettoyé', await A.evaluate(() => __t.Net.partie.nbRadio));
   await cl('Place', 'Amener');
   await A.mouse.click(600, 300);
   await A.waitForTimeout(300);
@@ -129,8 +129,12 @@ await jouer(async ({ pg, at }) => {
   console.log(
     'tempête',
     await A.evaluate(() => [
-      __t.Net.S.temp.f,
-      Math.round(__t.ex(Math.round(__t.Net.S.temp.y / 100) * 1000 + Math.round(__t.Net.S.temp.x / 100))),
+      __t.Net.partie.tempete.f,
+      Math.round(
+        __t.ex(
+          Math.round(__t.Net.partie.tempete.y / 100) * 1000 + Math.round(__t.Net.partie.tempete.x / 100),
+        ),
+      ),
     ]),
     await b('Puissance', 'VIII').getAttribute('class'),
   );
@@ -146,7 +150,7 @@ await jouer(async ({ pg, at }) => {
   await A.screenshot({ path: capture('p3') });
   await A.click('#mfantome');
   await A.waitForTimeout(700);
-  console.log('revenu', await A.evaluate(() => __t.Net.S.P[1].vivant));
+  console.log('revenu', await A.evaluate(() => __t.Net.partie.pays[1].vivant));
   await A.click('#jouer');
   await A.waitForTimeout(200);
   console.log('mini-jeu ouvert : panneau caché', !(await A.isVisible('#ptest')));
@@ -159,12 +163,12 @@ await jouer(async ({ pg, at }) => {
     '| lignes chez A :',
     await A.$$eval('#tlignes div', (l) => l.filter((x) => /Test/.test(x.textContent)).length),
   );
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);
@@ -188,9 +192,9 @@ await jouer(async ({ pg, at }) => {
   await B.mouse.click(...(await at(B, 3.6, 48.6)));
   await B.waitForSelector('#ptest:not([hidden])', { timeout: 12000 });
   await B.locator('#tvite button', { hasText: '×10' }).click();
-  const t1 = await B.evaluate(() => __t.Net.S.tour);
+  const t1 = await B.evaluate(() => __t.Net.partie.tour);
   await B.waitForTimeout(2000);
-  console.log('solo ×10 :', (await B.evaluate(() => __t.Net.S.tour)) - t1, 'tours en 2 s');
+  console.log('solo ×10 :', (await B.evaluate(() => __t.Net.partie.tour)) - t1, 'tours en 2 s');
   await B.click('#btest');
   console.log('bouton Test : panneau fermé', !(await B.isVisible('#ptest')));
   for (let k = 0; k < 2 && !(await B.isVisible('#accueil')); k++) {

@@ -1,9 +1,9 @@
 // Bâtiments, navire et missiles : prix, effets, numéros
-import { R } from './reglages.js';
+import { REGLES } from './reglages.js';
 
 // Le prix double à chaque exemplaire construit, avec un plafond de 1M. Les bâtiments capturés ne comptent pas.
 export const echelleVille = (n) => Math.min(1e6, 125000 * 2 ** Math.min(n, 3));
-export const BAT = [
+export const BATIMENTS = [
   {
     id: 'ville',
     nom: 'Ville',
@@ -58,7 +58,7 @@ export const BAT = [
   {
     id: 'autel',
     nom: 'Autel maudit',
-    info: `Ta magie tue les troupes d'un pays, mais tu gagnes ${R.autelOr} % d'or en moins`,
+    info: `Ta magie tue les troupes d'un pays, mais tu gagnes ${REGLES.autelOr} % d'or en moins`,
     cout: () => 0, // s'achète en magie, voir SORTS
     temps: 50,
   },

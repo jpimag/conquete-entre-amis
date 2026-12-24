@@ -27,16 +27,16 @@ await jouer(async ({ c, pg, at }) => {
   const cas = '#cases button >> nth=2';
   console.log('sans diamant : bouton actif', !(await A.isDisabled(cas)), '|', await A.textContent(cas));
   // au même tour chez les deux, sinon les parties diffèrent et se resynchronisent
-  const T0 = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const T0 = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   for (const g of [A, B]) {
     await g.evaluate((T) => {
-      const S = __t.Net.S;
+      const S = __t.Net.partie;
       const pas = S.pas;
       S.pas = (o) => {
         pas(o);
         if (S.tour === T) {
-          for (const p of S.P.slice(1, 3)) {
-            p.res[1] = 2;
+          for (const p of S.pays.slice(1, 3)) {
+            p.ressources[1] = 2;
             p.or = 3e6;
           }
         }
@@ -51,7 +51,7 @@ await jouer(async ({ c, pg, at }) => {
   console.log(
     'annuler : retour aux cases',
     await A.isVisible('#cases'),
-    await A.evaluate(() => __t.Net.S.P[1].res[1]),
+    await A.evaluate(() => __t.Net.partie.pays[1].ressources[1]),
   );
   await B.evaluate(() => {
     window.__s = 0;
@@ -82,7 +82,7 @@ await jouer(async ({ c, pg, at }) => {
   console.log('fini en', Date.now() - t0, 'ms');
   console.log(
     'diamants',
-    await A.evaluate(() => __t.Net.S.P[1].res[1]),
+    await A.evaluate(() => __t.Net.partie.pays[1].ressources[1]),
     'attente',
     await A.textContent('#aetat'),
     '| cases bloquées ensemble',
@@ -103,12 +103,12 @@ await jouer(async ({ c, pg, at }) => {
     await B.textContent('#aetat'),
     await B.$$eval('#cases button', (l) => l.slice(0, 3).map((b) => b.disabled)),
   );
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);

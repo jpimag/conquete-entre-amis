@@ -47,7 +47,7 @@ await Promise.all(
       await g.click('#lancer');
       await dodo(300);
       await ev(() => __t.Net.ordre(0, 332 * 1000 + 378));
-      await g.waitForFunction(() => __t.S.phase === 1, null, { timeout: 15000 });
+      await g.waitForFunction(() => __t.partie.phase === 1, null, { timeout: 15000 });
       await hasard(0.0068);
       V('une chance sur 150', await ev(() => Pub.CHANCE === 150));
       const t0 = await ev(() => Pub.tirages);
@@ -79,9 +79,9 @@ await Promise.all(
       const k = await nb();
       V('plusieurs en même temps', k >= 2, k + ' pubs');
       await g.screenshot({ path: capture(`pub-essai-${q}`) });
-      const T = await ev(() => __t.S.tour);
+      const T = await ev(() => __t.partie.tour);
       await dodo(500);
-      V('la partie continue', (await ev(() => __t.S.tour)) > T);
+      V('la partie continue', (await ev(() => __t.partie.tour)) > T);
       const fb = g.locator('.pub').last().locator('button >> nth=1');
       const tape = async () => {
         const r = await fb.boundingBox();
@@ -174,7 +174,7 @@ await Promise.all(
       await g.click('#lancer');
       await dodo(300);
       await ev(() => __t.Net.ordre(0, 332 * 1000 + 378));
-      await g.waitForFunction(() => __t.S.phase === 1, null, { timeout: 15000 });
+      await g.waitForFunction(() => __t.partie.phase === 1, null, { timeout: 15000 });
       await ev(() => {
         window.__dit = '';
         Pub.lancer((t) => (window.__dit = t));

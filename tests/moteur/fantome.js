@@ -4,26 +4,26 @@ import { G, M, MAPGEO, verif } from '../outils/moteur.js';
 const W = MAPGEO.W;
 const ACT = (n) => G.ACTIONS.findIndex((a) => a && a.nom === n);
 function comptes(S) {
-  const n = Array(S.P.length).fill(0);
+  const n = Array(S.pays.length).fill(0);
   const mal = [];
   let bords = 0;
-  for (let i = 0; i < S.o.length; i++) {
-    const p = S.o[i];
+  for (let i = 0; i < S.proprio.length; i++) {
+    const p = S.proprio[i];
     n[p]++;
     if (!p) {
       continue;
     }
     const x = i % W;
     if (
-      (x && S.o[i - 1] !== p) ||
-      (x < W - 1 && S.o[i + 1] !== p) ||
-      (i >= W && S.o[i - W] !== p) ||
-      (i + W < S.o.length && S.o[i + W] !== p)
+      (x && S.proprio[i - 1] !== p) ||
+      (x < W - 1 && S.proprio[i + 1] !== p) ||
+      (i >= W && S.proprio[i - W] !== p) ||
+      (i + W < S.proprio.length && S.proprio[i + W] !== p)
     ) {
       bords++;
     }
   }
-  for (const p of S.P) {
+  for (const p of S.pays) {
     if (!p) {
       continue;
     }
@@ -34,24 +34,24 @@ function comptes(S) {
       continue;
     }
     bords -= p.bord.length;
-    if (n[p.id] !== p.n) {
+    if (n[p.id] !== p.cases) {
       mal.push('n ' + p.nom);
     }
-    const nb = G.BAT.map(() => 0);
-    for (const s of S.bat) {
-      if (s.o === p.id) {
+    const nb = G.BATIMENTS.map(() => 0);
+    for (const s of S.batiments) {
+      if (s.proprio === p.id) {
         nb[s.type] += s.niv;
       }
     }
-    if (nb.join() !== p.nb.join()) {
+    if (nb.join() !== p.nbBatiments.join()) {
       mal.push('nb ' + p.nom);
     }
   }
   if (bords) {
     mal.push('frontières ' + bords);
   }
-  for (const s of S.bat) {
-    if (S.o[s.c] !== s.o) {
+  for (const s of S.batiments) {
+    if (S.proprio[s.c] !== s.proprio) {
       mal.push('bâtiment');
     }
   }
@@ -68,14 +68,14 @@ function partie(g = 5, T = 900, seul) {
   let q = 1;
   S.go = (n = 1) => {
     for (let i = 0; i < n; i++) {
-      S.ev = [];
+      S.evenements = [];
       S.pas([]);
     }
   };
   S.ordre = (j, ...o) => {
-    S.ev = [];
+    S.evenements = [];
     S.pas([[S.tour + 1, j, ++q, ...o, 0, 0, 0].slice(0, 7)]);
-    return S.ev;
+    return S.evenements;
   };
   S.ordre(1, 0, 332 * 1000 + 378);
   if (!seul) {
@@ -93,12 +93,12 @@ function partie(g = 5, T = 900, seul) {
   while (S.tour - S.debut < T) {
     S.go();
   }
-  const p = S.P[1];
+  const p = S.pays[1];
   for (let k = 0; k < 4000 && p.vivant; k++) {
-    p.tr = 1;
-    const v = S.P.find((q) => q && q.vivant && q.sorte === 1 && !S.allies(1, q.id) && S.touche(q.id, 1));
+    p.troupes = 1;
+    const v = S.pays.find((q) => q && q.vivant && q.sorte === 1 && !S.allies(1, q.id) && S.touche(q.id, 1));
     if (v && k % 20 === 0) {
-      S.essaiAttaque(v.id, 1, v.tr * 0.5);
+      S.essaiAttaque(v.id, 1, v.troupes * 0.5);
     }
     S.go();
   }
@@ -108,16 +108,16 @@ function partie(g = 5, T = 900, seul) {
   return S;
 }
 const S = partie();
-const A = S.P[1];
-const B = S.P[2];
-const bots = (X) => X.P.filter((q) => q && q.vivant && q.sorte);
+const A = S.pays[1];
+const B = S.pays[2];
+const bots = (X) => X.pays.filter((q) => q && q.vivant && q.sorte);
 console.log(
   '   A est mort à',
   ((S.tour - S.debut) / 600).toFixed(1),
   'min | B',
-  B.n,
+  B.cases,
   'cases | bots plus petits',
-  bots(S).filter((q) => q.n < B.n).length,
+  bots(S).filter((q) => q.cases < B.cases).length,
   'sur',
   bots(S).length,
 );
@@ -128,18 +128,22 @@ verif('un vivant ne peut pas revenir', !S.peutRevenir(B) && S.peutRevenir(A));
   for (let k = 0; k < 25; k++) {
     const C = S.copie();
     for (let j = 0; j < k; j++) {
-      C.de(7);
+      C.tirer(7);
     }
-    const avant = new Map(C.P.map((q) => q && [q.id, q.n]).filter(Boolean));
-    C.ev = [];
+    const avant = new Map(C.pays.map((q) => q && [q.id, q.cases]).filter(Boolean));
+    C.evenements = [];
     C.pas([[C.tour + 1, 1, 999, 22, 0, 0, 0]]);
-    const e = C.ev.find((e) => e.t === 'fantome');
+    const e = C.evenements.find((e) => e.t === 'fantome');
     if (!e) {
       ok = false;
       break;
     }
     choix.set(e.q, avant.get(e.q));
-    if (!(avant.get(e.q) < B.n && avant.get(e.q) >= G.R.fantome.mini) || C.P[e.q].vivant || !C.P[1].vivant) {
+    if (
+      !(avant.get(e.q) < B.cases && avant.get(e.q) >= G.REGLES.fantome.mini) ||
+      C.pays[e.q].vivant ||
+      !C.pays[1].vivant
+    ) {
       ok = false;
     }
   }
@@ -152,30 +156,30 @@ verif('un vivant ne peut pas revenir', !S.peutRevenir(B) && S.peutRevenir(A));
       ' à ' +
       Math.max(...choix.values()) +
       ' cases (B : ' +
-      B.n +
+      B.cases +
       ')',
   );
 }
 {
   const C = S.copie();
-  const b = C.P[2];
-  const vrai = b.n;
-  b.n = 1;
+  const b = C.pays[2];
+  const vrai = b.cases;
+  b.cases = 1;
   const petit = bots(C)
-    .filter((q) => q.n >= G.R.fantome.mini)
-    .sort((x, y) => x.n - y.n || x.id - y.id)[0].id;
-  C.ev = [];
+    .filter((q) => q.cases >= G.REGLES.fantome.mini)
+    .sort((x, y) => x.cases - y.cases || x.id - y.id)[0].id;
+  C.evenements = [];
   C.pas([[C.tour + 1, 1, 999, 22, 0, 0, 0]]);
-  const e = C.ev.find((e) => e.t === 'fantome');
-  b.n += vrai - 1;
+  const e = C.evenements.find((e) => e.t === 'fantome');
+  b.cases += vrai - 1;
   verif('personne de plus petit : le plus faible de tous', e && e.q === petit);
 }
 {
   const C = S.copie();
   C.debut -= 3000;
-  C.ev = [];
+  C.evenements = [];
   C.pas([[C.tour + 1, 1, 999, 22, 0, 0, 0]]);
-  verif('refusé après 5 minutes', !C.P[1].vivant && !C.peutRevenir(C.P[1]));
+  verif('refusé après 5 minutes', !C.pays[1].vivant && !C.peutRevenir(C.pays[1]));
 }
 // avec des bâtiments et une attaque en cours contre ce pays
 {
@@ -183,28 +187,30 @@ verif('un vivant ne peut pas revenir', !S.peutRevenir(B) && S.peutRevenir(A));
   let vu = 0;
   let mal = 0;
   let arret = true;
-  const b = X.P[2];
-  const vrai = b.n;
+  const b = X.pays[2];
+  const vrai = b.cases;
   for (let k = 0; k < 30; k++) {
     const C = X.copie();
     for (let j = 0; j < k; j++) {
-      C.de(7);
+      C.tirer(7);
     }
-    C.P[2].n = 1e5;
-    C.ev = [];
+    C.pays[2].cases = 1e5;
+    C.evenements = [];
     C.pas([[C.tour + 1, 1, 999, 22, 0, 0, 0]]);
-    C.P[2].n -= 1e5 - vrai;
-    const p = C.P[1];
-    if (p.nb.some((n) => n)) {
+    C.pays[2].cases -= 1e5 - vrai;
+    const p = C.pays[1];
+    if (p.nbBatiments.some((n) => n)) {
       vu++;
       if (comptes(C).length) {
         mal++;
       }
     }
     if (
-      C.att.some(
+      C.attaques.some(
         (x) =>
-          !x.fin && x.to === 1 && C.ev.some((e) => e.t === 'attaque' && e.f === x.f && e.to === 1) === false,
+          !x.fin &&
+          x.to === 1 &&
+          C.evenements.some((e) => e.t === 'attaque' && e.f === x.f && e.to === 1) === false,
       )
     ) {
       arret = false;
@@ -215,17 +221,27 @@ verif('un vivant ne peut pas revenir', !S.peutRevenir(B) && S.peutRevenir(A));
 }
 // on reprend tout du pays
 {
-  A.res = [3, 1, 0, 0, 7];
-  const avant = bots(S).map((q) => ({ id: q.id, n: q.n, tr: q.tr, or: q.or, nb: q.nb.join() }));
+  A.ressources = [3, 1, 0, 0, 7];
+  const avant = bots(S).map((q) => ({
+    id: q.id,
+    cases: q.cases,
+    troupes: q.troupes,
+    or: q.or,
+    nbBatiments: q.nbBatiments.join(),
+  }));
   const ev = S.ordre(1, 22);
   const e = ev.find((e) => e.t === 'fantome');
   const h = avant.find((q) => q.id === e.q);
   verif(
     'reprend terres, troupes, or et bâtiments',
-    A.vivant && Math.abs(A.n - h.n) <= 30 && A.tr >= h.tr * 0.8 && A.or >= h.or * 0.9 && A.nb.join() === h.nb,
-    `${S.P[e.q].nom} : ${h.n} cases, ${h.tr / 1e4}K, bâtiments ${h.nb}`,
+    A.vivant &&
+      Math.abs(A.cases - h.cases) <= 30 &&
+      A.troupes >= h.troupes * 0.8 &&
+      A.or >= h.or * 0.9 &&
+      A.nbBatiments.join() === h.nbBatiments,
+    `${S.pays[e.q].nom} : ${h.cases} cases, ${h.troupes / 1e4}K, bâtiments ${h.nbBatiments}`,
   );
-  verif('garde ses minerais et sa magie', A.res.join() === '3,1,0,0,7');
+  verif('garde ses minerais et sa magie', A.ressources.join() === '3,1,0,0,7');
   verif('comptes justes', !comptes(S).length, comptes(S).slice(0, 3).join());
   S.ordre(1, 22);
   verif('pas de deuxième réincarnation en étant vivant', A.libre === 10);
@@ -257,20 +273,20 @@ verif('un vivant ne peut pas revenir', !S.peutRevenir(B) && S.peutRevenir(A));
   verif(
     'la partie continue, comptes justes',
     !comptes(S).length,
-    'A : ' + (A.vivant ? A.n + ' cases' : 're-mort'),
+    'A : ' + (A.vivant ? A.cases + ' cases' : 're-mort'),
   );
 }
 {
   const x = partie(8, 600, true);
   const n = bots(x)
-    .map((q) => q.n)
+    .map((q) => q.cases)
     .sort((a, b) => a - b);
   const ev = x.ordre(1, 22);
   const e = ev.find((e) => e.t === 'fantome');
   verif(
     'seul contre les bots : possible aussi',
-    !!e && x.P[1].vivant && x.P[1].n <= n[Math.ceil(n.length / 2)] + 30,
-    x.P[1].n + ' cases, médiane ' + n[n.length >> 1],
+    !!e && x.pays[1].vivant && x.pays[1].cases <= n[Math.ceil(n.length / 2)] + 30,
+    x.pays[1].cases + ' cases, médiane ' + n[n.length >> 1],
   );
 }
 {

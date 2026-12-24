@@ -17,8 +17,8 @@ const etats = [];
 function ordre(o, y = 0, z = 0) {
   return J.Net.ordre(23, o, y, z);
 }
-function S() {
-  return J.S();
+function partie() {
+  return J.partie();
 }
 function moi() {
   return J.moi();
@@ -27,7 +27,7 @@ function cible() {
   return vise || moi();
 }
 function nom(i) {
-  return i === moi() ? 'toi' : S().P[i].nom;
+  return i === moi() ? 'toi' : partie().pays[i].nom;
 }
 function bouton(t, f, titre, etat) {
   const b = el('button', '', t);
@@ -123,7 +123,7 @@ function construire() {
       'Mine',
       ...[1, 2, 3, 4].map((z) =>
         bouton(String(z), val(OUTIL.MINE, z - 1), 'Niveau ' + z, () => {
-          const p = S().P[cible()];
+          const p = partie().pays[cible()];
           return !!p && p.mine === z - 1;
         }),
       ),
@@ -137,7 +137,7 @@ function construire() {
     ligne(
       'Pouvoirs',
       bouton('Invincible', val(OUTIL.INVINCIBLE, 0), 'Personne ne peut lui prendre de terre', () => {
-        const p = S().P[cible()];
+        const p = partie().pays[cible()];
         return !!p && !!p.blinde;
       }),
       bouton('Chantiers finis', val(OUTIL.CHANTIERS, 0), 'Ses bâtiments sont prêts et rechargés'),
@@ -179,25 +179,25 @@ function construire() {
         'I',
         () => ordre(OUTIL.FORCE, 0, 10),
         '',
-        () => S().temp && S().temp.fixe === 10,
+        () => partie().tempete && partie().tempete.fixe === 10,
       ),
       bouton(
         'IV',
         () => ordre(OUTIL.FORCE, 0, 50),
         '',
-        () => S().temp && S().temp.fixe === 50,
+        () => partie().tempete && partie().tempete.fixe === 50,
       ),
       bouton(
         'VIII',
         () => ordre(OUTIL.FORCE, 0, 100),
         '',
-        () => S().temp && S().temp.fixe === 100,
+        () => partie().tempete && partie().tempete.fixe === 100,
       ),
       bouton(
         'Normale',
         () => ordre(OUTIL.FORCE, 0, 0),
         '',
-        () => S().temp && !S().temp.fixe,
+        () => partie().tempete && !partie().tempete.fixe,
       ),
     ),
     ligne(
@@ -207,7 +207,7 @@ function construire() {
         'Immobile',
         () => ordre(OUTIL.IMMOBILE),
         '',
-        () => S().temp && !!S().temp.fige,
+        () => partie().tempete && !!partie().tempete.fige,
       ),
       bouton('Géante', () => ordre(OUTIL.GEANTE)),
     ),
@@ -226,7 +226,7 @@ function construire() {
       'Règne',
       bouton(
         '−1 min',
-        () => (S().roi ? ordre(OUTIL.REGNE, 0, 60) : J.dire("Personne n'est Roi")),
+        () => (partie().roi ? ordre(OUTIL.REGNE, 0, 60) : J.dire("Personne n'est Roi")),
         'Avance le compte à rebours du Roi',
       ),
     ),
@@ -236,7 +236,7 @@ function construire() {
         'Geler',
         () => ordre(OUTIL.GELER),
         'Les bots ne font plus rien',
-        () => !!S().fige,
+        () => !!partie().fige,
       ),
       bouton('Nettoyer la carte', () => ordre(OUTIL.NETTOYER), 'Enlève la poussière et les radiations'),
     ),
@@ -263,7 +263,7 @@ function autre(o) {
     if (c === moi()) {
       return J.dire("Choisis d'abord un autre pays");
     }
-    if (o === OUTIL.ATTAQUER && !S().touche(c, moi())) {
+    if (o === OUTIL.ATTAQUER && !partie().touche(c, moi())) {
       return J.dire(`${nom(c)} ne touche pas ton pays`);
     }
     ordre(o, c);
@@ -288,7 +288,7 @@ export const Testeur = {
   },
   // appelé à chaque rafraîchissement de l'affichage
   suivre(p) {
-    const v = !!p && p.testeur && S().phase === 1 && J.Net.mode === 'jeu';
+    const v = !!p && p.testeur && partie().phase === 1 && J.Net.mode === 'jeu';
     const o = v && ouvert;
     document.getElementById('btest').hidden = !v;
     boite.hidden = !o;
@@ -297,11 +297,11 @@ export const Testeur = {
       mode = null;
       return;
     }
-    if (vise && !S().P[vise]) {
+    if (vise && !partie().pays[vise]) {
       vise = 0;
     }
-    const l = S()
-      .P.filter((q) => q && (q.vivant || q.sorte === 0 || q.id === vise))
+    const l = partie()
+      .pays.filter((q) => q && (q.vivant || q.sorte === 0 || q.id === vise))
       .sort(
         (a, b) =>
           (b.id === moi()) - (a.id === moi()) || a.sorte - b.sorte || a.nom.localeCompare(b.nom, 'fr'),
@@ -337,8 +337,8 @@ export const Testeur = {
     if (!mode) {
       return false;
     }
-    const s = S();
-    const o = s.o[i];
+    const s = partie();
+    const o = s.proprio[i];
     if (mode === 'viser') {
       if (!o) {
         J.dire('Personne ici');

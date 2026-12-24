@@ -1,11 +1,11 @@
 // Ressources de la mine
-import { RESSOURCES, R } from '../regles/index.js';
+import { RESSOURCES, REGLES } from '../regles/index.js';
 import { Testeur } from './panneau-testeur.js';
 import { Net } from '../reseau/net.js';
 import { etat } from './etat.js';
 import { $, el } from './dom.js';
-import { nb } from './format.js';
-import { S, moi } from './terrain.js';
+import { nombre } from './format.js';
+import { partie, moi } from './terrain.js';
 import { poser } from './construction.js';
 import { dire } from './messages.js';
 import { maudire } from './magie.js';
@@ -92,7 +92,7 @@ export const resN = RESSOURCES.map((k, i) => {
   const e = el('button');
   const b = el('b', '', '0');
   e.type = 'button';
-  e.title = `${OBJET[k][0]} : ${USAGE[k]}${R.couche[k] ? `. 1 clic = ${R.couche[k].cases} cases` : ''}`;
+  e.title = `${OBJET[k][0]} : ${USAGE[k]}${REGLES.couche[k] ? `. 1 clic = ${REGLES.couche[k].cases} cases` : ''}`;
   e.setAttribute('aria-pressed', 'false');
   e.append(dessin(k), b);
   e.onclick = () => {
@@ -101,7 +101,7 @@ export const resN = RESSOURCES.map((k, i) => {
     }
     if (k === 'magie') {
       return dire(
-        S.P[moi].res[i]
+        partie.pays[moi].ressources[i]
           ? 'Dépense ta magie dans les cases violettes, sous les bâtiments'
           : "Tu n'as pas de magie : utilise l'action Magie",
       );
@@ -109,7 +109,7 @@ export const resN = RESSOURCES.map((k, i) => {
     if (etat.enduit === i) {
       return choisir(-1);
     }
-    if (!S.P[moi].res[i]) {
+    if (!partie.pays[moi].ressources[i]) {
       return dire(
         `Tu n'as pas ${k === 'emeraude' ? "d'" : 'de '}${OBJET[k][0].toLowerCase()} : mine pour en trouver`,
       );
@@ -141,21 +141,21 @@ export function choisir(k) {
   });
 }
 export function forcer(to) {
-  const q = S.P[to];
+  const q = partie.pays[to];
   if (!to || to === moi) {
     return dire('Clique sur un pays ennemi');
   }
-  if (S.allies(moi, to)) {
+  if (partie.allies(moi, to)) {
     return dire(`${q.nom} est déjà ton allié`);
   }
   Net.ordre(14, to);
   choisir(-1);
 }
 export function enduire(i) {
-  if (S.o[i] !== moi) {
+  if (partie.proprio[i] !== moi) {
     return dire('Clique sur ton territoire');
   }
-  if (!S.couvrable(moi, etat.enduit, i)) {
+  if (!partie.couvrable(moi, etat.enduit, i)) {
     return dire('Tout ce territoire est déjà renforcé');
   }
   Net.ordre(13, etat.enduit, i);
@@ -163,9 +163,10 @@ export function enduire(i) {
 export function chances(n) {
   return (
     `Niveau ${n + 1} : ` +
-    R.filons[n]
+    REGLES.filons[n]
       .map(
-        ([k, a, b, c]) => `${OBJET[k][0].toLowerCase()} ${a === b ? nb(a) : `${nb(a)} à ${nb(b)}`} (${c} %)`,
+        ([k, a, b, c]) =>
+          `${OBJET[k][0].toLowerCase()} ${a === b ? nombre(a) : `${nombre(a)} à ${nombre(b)}`} (${c} %)`,
       )
       .join(', ')
   );
@@ -173,7 +174,7 @@ export function chances(n) {
 export function trouve([k, n]) {
   const t =
     OBJET[k][0].toLowerCase() + (n > 1 && k !== 'or' && (k === 'diamant' || k === 'emeraude') ? 's' : '');
-  dire(`+${nb(n)} ${t}`, 2600);
+  dire(`+${nombre(n)} ${t}`, 2600);
   $('annonce').prepend(dessin(k));
   const e = k === 'or' ? $('or') : resN[RESSOURCES.indexOf(k)].parentNode;
   e.classList.remove('plus');

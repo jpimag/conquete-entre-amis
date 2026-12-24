@@ -2,8 +2,8 @@
 import { Net } from '../reseau/net.js';
 import { Aspirateur } from './screamer.js';
 import { borne } from '../commun/nombres.js';
-import { S } from './terrain.js';
-import { c, cam, lw, lh } from './camera.js';
+import { partie } from './terrain.js';
+import { ctx, cam, vueL, vueH } from './camera.js';
 
 // La tempête : un tourbillon en gros pixels, un par case de la carte, assez transparent pour voir les pays dessous.
 // Que du dessin, rien ici ne change la partie. Sa puissance s'écrit au milieu, de I à VIII
@@ -67,18 +67,19 @@ function pixeliser(r, now) {
 }
 // Volume : nul de loin ou dézoomé, maximum quand la tempête est au milieu de l'écran et la caméra très proche
 export function aspirer(z) {
-  const t = S.temp;
+  const t = partie.tempete;
   let v = 0;
   if (t && t.r && Net.mode === 'jeu' && !Net.pause && !document.hidden) {
-    const d = Math.hypot(cam.x + (t.x / 100) * z - lw / 2, cam.y + (t.y / 100) * z - lh / 2) - t.r * z * 0.5;
-    const pres = borne(1 - d / (Math.hypot(lw, lh) * 0.55), 0, 1);
+    const d =
+      Math.hypot(cam.x + (t.x / 100) * z - vueL / 2, cam.y + (t.y / 100) * z - vueH / 2) - t.r * z * 0.5;
+    const pres = borne(1 - d / (Math.hypot(vueL, vueH) * 0.55), 0, 1);
     const zoom = borne((z - 1.5) / 16, 0, 1);
     v = 0.5 * Math.pow(zoom, 1.3) * pres * pres;
   }
   Aspirateur.regler(v);
 }
 export function tornade(z, now, f) {
-  const t = S.temp;
+  const t = partie.tempete;
   if (!t || !t.r) {
     return;
   }
@@ -88,30 +89,30 @@ export function tornade(z, now, f) {
   const y = cam.y + (Y + 0.5) * z;
   rVu = rVu ? rVu + (t.r - rVu) * 0.18 : t.r;
   const r = rVu * z;
-  if (x < -r - 40 || y < -r - 40 || x > lw + r + 40 || y > lh + r + 40) {
+  if (x < -r - 40 || y < -r - 40 || x > vueL + r + 40 || y > vueH + r + 40) {
     return;
   }
   if (now - tvT > 80) {
     tvT = now;
     pixeliser(rVu, now);
   }
-  c.save();
-  c.imageSmoothingEnabled = false;
-  c.drawImage(tvC, cam.x + (X - PX / 2) * z, cam.y + (Y - PX / 2) * z, PX * z, PX * z);
-  c.restore();
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tvC, cam.x + (X - PX / 2) * z, cam.y + (Y - PX / 2) * z, PX * z, PX * z);
+  ctx.restore();
   return () => {
-    c.save();
+    ctx.save();
     const n = ROMAIN[puissance(t.f) - 1];
     const p = borne(r * (n.length > 3 ? 0.42 : 0.55), 14, 90);
-    c.font = `700 ${p}px Overpass,sans-serif`;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.lineJoin = 'round';
-    c.lineWidth = Math.max(3, p * 0.14);
-    c.strokeStyle = '#17202e';
-    c.fillStyle = '#fff';
-    c.strokeText(n, x, y + p * 0.05);
-    c.fillText(n, x, y + p * 0.05);
-    c.restore();
+    ctx.font = `700 ${p}px Overpass,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, p * 0.14);
+    ctx.strokeStyle = '#17202e';
+    ctx.fillStyle = '#fff';
+    ctx.strokeText(n, x, y + p * 0.05);
+    ctx.fillText(n, x, y + p * 0.05);
+    ctx.restore();
   };
 }

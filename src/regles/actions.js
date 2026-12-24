@@ -1,8 +1,8 @@
 // Panneau Actions
-import { R } from './reglages.js';
+import { REGLES } from './reglages.js';
 import { miner } from './ressources.js';
 
-export const attente = (p) => R.attenteAction - 10 * p.hate; // en tours (10 par seconde)
+export const attente = (p) => REGLES.attenteAction - 10 * p.hate; // en tours (10 par seconde)
 // Panneau Actions : null = case vide. Pour en remplir une : {nom:'…',info:'…',icone:'ville',effet:(S,p)=>{…}}
 // Avec « prix », l'action s'achète. Toutes les actions partagent la même attente (attenteAction).
 // « cher » : jamais compris dans les actions gratuites d'un fantôme.
@@ -14,9 +14,9 @@ export const ACTIONS = [
   {
     nom: 'Améliorer la mine',
     info: 'Améliorer la mine',
-    prix: (p) => R.mine[p.mine],
+    prix: (p) => REGLES.mine[p.mine],
     niveau: (p) => p.mine,
-    effet: (S, p) => {
+    effet: (partie, p) => {
       p.mine++;
     },
   },
@@ -30,10 +30,10 @@ export const ACTIONS = [
     nom: 'Magie',
     icone: 'magie',
     info: 'Produit de la magie',
-    detail: (p) => `+${R.magie[0] * p.multi} à ${R.magie[1] * p.multi}`,
-    effet: (S, p) => {
-      const n = (R.magie[0] + S.de(R.magie[1] - R.magie[0] + 1)) * p.multi;
-      p.res[4] += n;
+    detail: (p) => `+${REGLES.magie[0] * p.multi} à ${REGLES.magie[1] * p.multi}`,
+    effet: (partie, p) => {
+      const n = (REGLES.magie[0] + partie.tirer(REGLES.magie[1] - REGLES.magie[0] + 1)) * p.multi;
+      p.ressources[4] += n;
       return ['magie', n];
     },
   },
@@ -42,9 +42,9 @@ export const ACTIONS = [
     icone: 'pieces',
     info: "Double tout l'or que tu gagnes, mine comprise, pour toute la partie",
     cher: true,
-    prix: (p) => (p.double ? undefined : R.orDouble),
+    prix: (p) => (p.double ? undefined : REGLES.orDouble),
     fini: 'Acheté',
-    effet: (S, p) => {
+    effet: (partie, p) => {
       p.double = 1;
     },
   },
@@ -52,7 +52,7 @@ export const ACTIONS = [
     nom: 'Changer de pays',
     info: "Échange ton territoire contre celui d'un adversaire, avec ses bâtiments et ses minerais. Chacun garde ses troupes et son or",
     pays: true,
-    prix: () => R.echange,
+    prix: () => REGLES.echange,
   },
 ];
 // Tirés au sort à chaque screamer. Il faut screamer/<nom en minuscules>.webp et .mp3 (cris prêts pour freddy, bonnie et chica)

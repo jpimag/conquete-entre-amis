@@ -15,9 +15,9 @@ function partie(T, testeur) {
   });
   let k = 0;
   S.go = (...l) => {
-    S.ev = [];
+    S.evenements = [];
     S.pas(l.map((q) => [S.tour + 1, q[0], ++k, q[1], q[2] || 0, q[3] || 0, 0]));
-    return S.ev;
+    return S.evenements;
   };
   S.go([1, 0, 332 * 1000 + 378], [2, 0, ((31.6 * 13.5) | 0) * 1000 + ((20.5 * 13.5) | 0)]);
   while (S.phase !== 1) {
@@ -32,41 +32,41 @@ function partie(T, testeur) {
 }
 {
   const S = partie(500);
-  const A = S.P[1];
-  const B = S.P[2];
-  const b = S.P.find((q) => q && q.vivant && q.sorte === 1);
+  const A = S.pays[1];
+  const B = S.pays[2];
+  const b = S.pays.find((q) => q && q.vivant && q.sorte === 1);
   const F = S.copie();
   const h = [];
   const f = [];
   for (let i = 0; i < 400; i++) {
     S.go();
     h.push(S.empreinte());
-    F.ev = [];
+    F.evenements = [];
     F.pas([]);
     f.push(F.empreinte());
   }
   verif(
     "la copie joue exactement comme l'original pendant 40 s",
     h.join() === f.join(),
-    S.att.length + ' attaques, ' + S.bat.length + ' bâtiments',
+    S.attaques.length + ' attaques, ' + S.batiments.length + ' bâtiments',
   );
-  A.res[m] = 99;
+  A.ressources[m] = 99;
   S.go([1, 16, D, 2]);
-  verif('refusé à 99 de magie', A.res[m] === 99 && !B.dimFin);
-  A.res[m] = 350;
+  verif('refusé à 99 de magie', A.ressources[m] === 99 && !B.dimFin);
+  A.ressources[m] = 350;
   S.go([1, 16, D, 1]);
   S.go([1, 16, D, b.id]);
   S.go([1, 16, D, 0]);
   S.go([1, 16, D, 9999]);
   S.go([1, 16, D, -1]);
-  verif("refusé sur soi, un bot ou n'importe quoi", A.res[m] === 350);
+  verif("refusé sur soi, un bot ou n'importe quoi", A.ressources[m] === 350);
   const e = S.go([1, 16, D, 2]);
   verif(
     'envoyé pour 100 de magie',
-    A.res[m] === 250 && e.some((e) => e.t === 'dimension' && e.p === 1 && e.to === 2),
+    A.ressources[m] === 250 && e.some((e) => e.t === 'dimension' && e.p === 1 && e.to === 2),
   );
   S.go([1, 16, D, 2]);
-  verif('pas deux fois en même temps', A.res[m] === 250);
+  verif('pas deux fois en même temps', A.ressources[m] === 250);
   let n = 1;
   let r = 0;
   while (n++ < 200 && !r) {
@@ -74,51 +74,51 @@ function partie(T, testeur) {
   }
   verif('retour après 6 s', n === 61, n - 1);
   S.go([1, 16, D, 2]);
-  verif('puis de nouveau possible', A.res[m] === 150);
+  verif('puis de nouveau possible', A.ressources[m] === 150);
   B.absent = true;
   for (let i = 0; i < 70; i++) {
     S.go();
   }
   S.go([1, 16, D, 2]);
-  verif('refusé sur un absent', A.res[m] === 150);
+  verif('refusé sur un absent', A.ressources[m] === 150);
   B.absent = false;
 }
 for (const T of [60, 700, 2500]) {
   const S = partie(T);
-  const q = S.P[2];
+  const q = S.pays[2];
   const temoin = S.copie();
-  const a = S.P.find((p) => p && p.vivant && p.sorte === 1);
-  q.ally.set(a.id, S.tour + 2000);
-  a.ally.set(2, S.tour + 2000);
-  temoin.P[2].ally.set(a.id, S.tour + 2000);
-  temoin.P[a.id].ally.set(2, S.tour + 2000);
+  const a = S.pays.find((p) => p && p.vivant && p.sorte === 1);
+  q.allies.set(a.id, S.tour + 2000);
+  a.allies.set(2, S.tour + 2000);
+  temoin.pays[2].allies.set(a.id, S.tour + 2000);
+  temoin.pays[a.id].allies.set(2, S.tour + 2000);
   const F = S.copie();
   F.cauchemar(2);
   const qui = new Set();
   const voir = () => {
-    for (const a of F.att) {
+    for (const a of F.attaques) {
       if (a.to === 2) {
         qui.add(a.f);
       }
     }
-    for (const b of F.bato) {
+    for (const b of F.bateaux) {
       if (b.to === 2) {
         qui.add(b.f);
       }
     }
   };
-  const n0 = q.n;
+  const n0 = q.cases;
   voir();
   const debut = qui.size;
-  let alertes = F.ev.filter((e) => e.t === 'attaque' && e.to === 2).length;
+  let alertes = F.evenements.filter((e) => e.t === 'attaque' && e.to === 2).length;
   let ok = true;
   for (let i = 0; i < 64; i++) {
-    F.ev = [];
+    F.evenements = [];
     F.pas([]);
     voir();
-    alertes += F.ev.filter((e) => e.t === 'attaque' && e.to === 2).length;
+    alertes += F.evenements.filter((e) => e.t === 'attaque' && e.to === 2).length;
     S.go();
-    temoin.ev = [];
+    temoin.evenements = [];
     temoin.pas([]);
     if (S.empreinte() !== temoin.empreinte()) {
       ok = false;
@@ -129,12 +129,16 @@ for (const T of [60, 700, 2500]) {
     debut >= 1 && debut <= 3 && qui.size <= 6,
     debut + ' au début, ' + qui.size + ' en tout, ' + alertes + ' alertes',
   );
-  verif("le pays s'effondre sans mourir", F.P[2].vivant && F.P[2].n < n0 * 0.35, n0 + ' → ' + F.P[2].n);
-  verif("la vraie partie n'a rien senti", ok && S.P[2].ally.has(a.id));
+  verif(
+    "le pays s'effondre sans mourir",
+    F.pays[2].vivant && F.pays[2].cases < n0 * 0.35,
+    n0 + ' → ' + F.pays[2].cases,
+  );
+  verif("la vraie partie n'a rien senti", ok && S.pays[2].allies.has(a.id));
 }
 {
   const S = partie(200, true);
-  S.P[1].res[m] = 100;
+  S.pays[1].ressources[m] = 100;
   S.go([1, 16, D, 1]);
-  verif('mode testeur : essai sur soi', S.P[1].dimFin > S.tour);
+  verif('mode testeur : essai sur soi', S.pays[1].dimFin > S.tour);
 }

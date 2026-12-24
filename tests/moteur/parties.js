@@ -46,28 +46,28 @@ const hacher = (h, x) => {
 };
 const etat = (S) => {
   let h = 2166136261;
-  for (const l of [S.o, S.roc, S.radio, S.mele, S.terre, S.mer, S.cote]) {
+  for (const l of [S.proprio, S.minerais, S.radio, S.melanges, S.terre, S.mer, S.cote]) {
     h = hacher(h, l);
   }
-  for (const p of S.P) {
+  for (const p of S.pays) {
     if (p) {
       h = hacher(h, [
-        p.n,
-        p.tr,
+        p.cases,
+        p.troupes,
         p.or,
         p.bord,
-        p.ally,
-        p.dem,
-        p.renouv,
-        p.rel,
-        p.res,
-        p.nb,
+        p.allies,
+        p.demandes,
+        p.renouvellements,
+        p.relations,
+        p.ressources,
+        p.nbBatiments,
         p.faits,
         p.moy,
         p.rev,
         p.action,
         p.traitre,
-        p.bb,
+        p.cadre,
         p.mine,
         p.multi,
         p.hate,
@@ -78,19 +78,19 @@ const etat = (S) => {
     }
   }
   return hacher(h, [
-    S.att.map((a) => [a.id, a.f, a.to, a.tr, a.repli]),
-    S.bat.map((s) => [s.id, s.type, s.c, s.o, s.niv, s.pret, s.cd]),
-    S.bato.map((b) => [b.f, b.to, b.tr, b.k, b.ch]),
-    S.com.map((b) => [b.o, b.to, b.k, b.or]),
-    S.nav.map((n) => [n.o, n.c, n.pv]),
-    S.trains.map((t) => [t.o, t.a, t.b, t.fin]),
-    S.mis.length,
-    S.nRoc,
-    S.nRadio,
-    S.nTerre,
+    S.attaques.map((a) => [a.id, a.f, a.to, a.troupes, a.repli]),
+    S.batiments.map((s) => [s.id, s.type, s.c, s.proprio, s.niv, s.pret, s.cd]),
+    S.bateaux.map((b) => [b.f, b.to, b.troupes, b.k, b.ch]),
+    S.cargos.map((b) => [b.proprio, b.to, b.k, b.or]),
+    S.navires.map((n) => [n.proprio, n.c, n.pv]),
+    S.trains.map((t) => [t.proprio, t.a, t.b, t.fin]),
+    S.missiles.length,
+    S.nbMinerais,
+    S.nbRadio,
+    S.nbTerre,
     S.roi,
-    S.roiT,
-    S.temp && [S.temp.x, S.temp.y, S.temp.f],
+    S.debutRegne,
+    S.tempete && [S.tempete.x, S.tempete.y, S.tempete.f],
   ]);
 };
 // générateur du scénario, indépendant du jeu
@@ -130,8 +130,8 @@ function partie({ graine, niveau, equipe, joueurs, tours, testeur, tribus = 100 
       }
     } else if (S.phase === 1) {
       for (let j = 1; j <= joueurs; j++) {
-        const p = S.P[j];
-        const NP = S.P.length;
+        const p = S.pays[j];
+        const NP = S.pays.length;
         if (!p.vivant) {
           if (de(60) === 0) {
             mettre(j, 22);
@@ -143,17 +143,17 @@ function partie({ graine, niveau, equipe, joueurs, tours, testeur, tribus = 100 
         const vois = () => {
           const i = cb();
           for (const d of [1, -1, W, -W]) {
-            if (S.o[i + d] !== j && S.terre[i + d]) {
-              return S.o[i + d];
+            if (S.proprio[i + d] !== j && S.terre[i + d]) {
+              return S.proprio[i + d];
             }
           }
           return 0;
         };
         const dedans = () => {
-          const q = p.bb;
+          const q = p.cadre;
           for (let k = 0; k < 20; k++) {
             const i = (q[1] + de(q[3] - q[1] + 1)) * W + q[0] + de(q[2] - q[0] + 1);
-            if (S.o[i] === j) {
+            if (S.proprio[i] === j) {
               return i;
             }
           }
@@ -182,15 +182,15 @@ function partie({ graine, niveau, equipe, joueurs, tours, testeur, tribus = 100 
         } else if (k === 7) {
           mettre(j, 4, 1 + de(NP - 1));
         } else if (k === 8) {
-          for (const x of p.dem.keys()) {
+          for (const x of p.demandes.keys()) {
             mettre(j, 5, x, de(2));
           }
-        } else if (k === 9 && p.ally.size && de(4) === 0) {
-          mettre(j, 6, [...p.ally.keys()][0]);
-        } else if (k === 10 && S.att.length) {
-          mettre(j, 7, S.att[de(S.att.length)].id);
-        } else if (k === 11 && p.ally.size) {
-          mettre(j, 8 + de(2), [...p.ally.keys()][0], 10);
+        } else if (k === 9 && p.allies.size && de(4) === 0) {
+          mettre(j, 6, [...p.allies.keys()][0]);
+        } else if (k === 10 && S.attaques.length) {
+          mettre(j, 7, S.attaques[de(S.attaques.length)].id);
+        } else if (k === 11 && p.allies.size) {
+          mettre(j, 8 + de(2), [...p.allies.keys()][0], 10);
         } else if (k === 12 || k === 13) {
           mettre(j, 10, de(8));
         } else if (k === 14) {
@@ -223,8 +223,8 @@ function partie({ graine, niveau, equipe, joueurs, tours, testeur, tribus = 100 
           mettre(j, 20, 1 + de(30), cb());
         } else if (k === 23) {
           mettre(j, 21);
-        } else if (k === 24 && S.nav.length) {
-          mettre(j, 11, S.nav[0].id, de(N));
+        } else if (k === 24 && S.navires.length) {
+          mettre(j, 11, S.navires[0].id, de(N));
         } else if (testeur && k === 25) {
           const x = 1 + de(23);
           if (x !== 13 || de(5) === 0) {
@@ -242,9 +242,9 @@ function partie({ graine, niveau, equipe, joueurs, tours, testeur, tribus = 100 
       }
     }
     S.pas(o);
-    S.sale.length = 0;
-    ev = hacher(ev, S.ev);
-    S.ev = [];
+    S.casesModifiees.length = 0;
+    ev = hacher(ev, S.evenements);
+    S.evenements = [];
     if (t % 100 === 0) {
       r.push([S.empreinte(), etat(S), ev].join('-'));
     }
@@ -253,17 +253,17 @@ function partie({ graine, niveau, equipe, joueurs, tours, testeur, tribus = 100 
   const F = S.copie();
   for (let i = 0; i < 50; i++) {
     F.pas([]);
-    F.ev = [];
+    F.evenements = [];
   }
   const c = etat(F);
-  const v = S.P.findIndex((p) => p && p.vivant && p.sorte === 0);
+  const v = S.pays.findIndex((p) => p && p.vivant && p.sorte === 0);
   let songe = 0;
   if (v > 0) {
     const D = S.copie();
     D.cauchemar(v);
     for (let i = 0; i < 60; i++) {
       D.pas([]);
-      D.ev = [];
+      D.evenements = [];
     }
     songe = etat(D);
   }
@@ -271,7 +271,7 @@ function partie({ graine, niveau, equipe, joueurs, tours, testeur, tribus = 100 
     r,
     copie: c,
     songe,
-    vivants: S.P.filter((p) => p && p.vivant).length,
+    vivants: S.pays.filter((p) => p && p.vivant).length,
     phase: S.phase,
     lasers: N - S.mer.reduce((a, b) => a + b, 0),
   };

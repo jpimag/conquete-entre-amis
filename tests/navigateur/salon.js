@@ -33,12 +33,12 @@ await jouer(async ({ pg, at, etat }) => {
   for (let k = 0; k < 10; k++) {
     for (const g of L) {
       await g.evaluate(() => {
-        const S = __t.Net.S;
+        const S = __t.Net.partie;
         const m = __t.Net.siege;
-        for (const i of S.P[m].bord) {
+        for (const i of S.pays[m].bord) {
           for (const n of [i - 1, i + 1, i - 1000, i + 1000]) {
-            if (Moteur.terre[n] && S.o[n] !== m) {
-              return __t.Net.ordre(1, S.o[n], 25, n);
+            if (Moteur.terre[n] && S.proprio[n] !== m) {
+              return __t.Net.ordre(1, S.proprio[n], 25, n);
             }
           }
         }
@@ -55,7 +55,7 @@ await jouer(async ({ pg, at, etat }) => {
           if (!window.__p) {
             window.__p = 1;
             const f = () => {
-              const S = n.S;
+              const S = n.partie;
               if (S && !S.__w) {
                 S.__w = 1;
                 const o = S.pas;

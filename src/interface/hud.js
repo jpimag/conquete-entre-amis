@@ -4,14 +4,14 @@ import { Telephone } from './telephone.js';
 import { Pub } from './pub.js';
 import { Testeur } from './panneau-testeur.js';
 import { MiniJeux } from './mini-jeux.js';
-import { AUTEL, R, BAT, NAVIRE } from '../regles/index.js';
+import { AUTEL, REGLES, BATIMENTS, NAVIRE } from '../regles/index.js';
 import { etat } from './etat.js';
 import { $, el, set } from './dom.js';
 import { borne } from '../commun/nombres.js';
-import { nb, tr, orDe, boost } from './format.js';
+import { nombre, nbTroupes, orDe, boost } from './format.js';
 import { svg } from './icones.js';
-import { DR, coul } from './drapeaux.js';
-import { S, moi, noms } from './terrain.js';
+import { DRAPEAUX, couleur } from './drapeaux.js';
+import { partie, moi, noms } from './terrain.js';
 import { cam, vers, caseA } from './camera.js';
 import { boutons } from './construction.js';
 import { regner } from './couronne.js';
@@ -23,7 +23,7 @@ import { hanter } from './mort.js';
 export function tableau() {
   const now = performance.now();
   const jeu = Net.mode === 'jeu' || Net.mode === 'fin';
-  const p = moi ? S.P[moi] : null;
+  const p = moi ? partie.pays[moi] : null;
   for (const e of document.querySelectorAll('.jeu')) {
     e.hidden = !jeu;
   }
@@ -35,9 +35,9 @@ export function tableau() {
     return;
   }
   if (Net.rattrape) {
-    dire('Rattrapage de la partie… ' + Math.floor((S.tour / Math.max(1, Net.cible)) * 100) + ' %', 500);
-  } else if (S.phase === 0 && p) {
-    const r = Math.ceil((S.finChoix - S.tour) / 10);
+    dire('Rattrapage de la partie… ' + Math.floor((partie.tour / Math.max(1, Net.cible)) * 100) + ' %', 500);
+  } else if (partie.phase === 0 && p) {
+    const r = Math.ceil((partie.finChoix - partie.tour) / 10);
     dire(
       p.depart === undefined
         ? 'Choisis ton emplacement de départ' + (Net.net ? ` (${r} s)` : '')
@@ -54,15 +54,15 @@ export function tableau() {
   Pub.suivre(Net.mode === 'jeu');
   Telephone.suivre(
     Net.mode === 'jeu',
-    p && p.vivant && S.phase === 1 ? p : null,
+    p && p.vivant && partie.phase === 1 ? p : null,
     p
       ? {
-          bats: `${boutons.filter((b, t) => p.testeur || p.or >= S.cout(p, t)).length} dispo`,
-          magies: String(p.res[4]),
+          bats: `${boutons.filter((b, t) => p.testeur || p.or >= partie.cout(p, t)).length} dispo`,
+          magies: String(p.ressources[4]),
           actions: p.libre
             ? `${p.libre} gratuites`
-            : p.action > S.tour
-              ? `${Math.ceil((p.action - S.tour) / 10)} s`
+            : p.action > partie.tour
+              ? `${Math.ceil((p.action - partie.tour) / 10)} s`
               : 'Prêt',
           jouer: boost(p),
           tchat: 'Écrire',
@@ -70,7 +70,7 @@ export function tableau() {
       : {},
   );
   $('annonce').hidden = now > etat.tDire;
-  $('bas').hidden = $('actions').hidden = $('res').hidden = !p || !p.vivant || S.phase !== 1;
+  $('bas').hidden = $('actions').hidden = $('res').hidden = !p || !p.vivant || partie.phase !== 1;
   {
     const v = !$('bas').hidden || (!!Net.faux && MiniJeux.ouvert);
     $('mini').hidden = !v;
@@ -82,24 +82,24 @@ export function tableau() {
     }
     $('jouer').disabled = MiniJeux.ouvert && !Telephone.actif;
   }
-  $('effets').hidden = $('bas').hidden || !p.nb[AUTEL];
+  $('effets').hidden = $('bas').hidden || !p.nbBatiments[AUTEL];
   {
-    const t = S.temp;
+    const t = partie.tempete;
     const v = !$('bas').hidden && t && t.v === moi;
     $('effetT').hidden = !v;
     if (v) {
-      set(malusT, `−${Math.round((t.f * R.tempete.malus) / 100)} % de défense`);
+      set(malusT, `−${Math.round((t.f * REGLES.tempete.malus) / 100)} % de défense`);
     }
   }
-  const s = S.phase ? Math.max(0, ((S.tour - S.debut) / 10) | 0) : 0;
+  const s = partie.phase ? Math.max(0, ((partie.tour - partie.debut) / 10) | 0) : 0;
   set($('temps'), String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'));
   $('vit').hidden = $('pause').hidden = !!Net.net;
   set($('vit'), '×' + Net.vitesse);
   set($('pause'), Net.pause ? 'Reprendre' : 'Pause');
   $('moi').hidden = !p;
   // classement
-  const tot = S.total();
-  const r = S.P.filter((q) => q && q.vivant).sort((a, b) => b.n - a.n);
+  const tot = partie.total();
+  const r = partie.pays.filter((q) => q && q.vivant).sort((a, b) => b.cases - a.cases);
   const m = p ? r.indexOf(p) : -1;
   const idx = [0, 1, 2, 3, 4];
   if (m > 4) {
@@ -119,14 +119,18 @@ export function tableau() {
           const l = el('tr', (q === p ? 'moi ' : '') + (k > 2 && m !== k ? (k < 5 ? 'ex' : 'vo') : ''));
           const n = el('td');
           const i = el('i');
-          i.style.background = coul(q);
+          i.style.background = couleur(q);
           n.append(i, q.nom);
           l.append(
             el('td', '', k + 1),
             n,
-            el('td', '', ((q.n / tot) * 100).toFixed(q.n / tot < 0.1 ? 2 : 1).replace('.', ',') + ' %'),
+            el(
+              'td',
+              '',
+              ((q.cases / tot) * 100).toFixed(q.cases / tot < 0.1 ? 2 : 1).replace('.', ',') + ' %',
+            ),
             el('td', '', orDe(q)),
-            el('td', '', tr(q.cap || S.max(q))),
+            el('td', '', nbTroupes(q.cap || partie.max(q))),
           );
           l.onclick = () => {
             const v = noms[q.id];
@@ -139,13 +143,16 @@ export function tableau() {
     );
   // téléphone : ma place parmi les pays et les joueurs (sans les petites tribus, sauf s'il n'y a qu'elles)
   if (Telephone.actif) {
-    const pays = S.P.some((q) => q && q.sorte === 1);
+    const pays = partie.pays.some((q) => q && q.sorte === 1);
     const l = pays ? r.filter((q) => q.sorte !== 2) : r;
     set($('rangN'), p && p.vivant ? `${l.indexOf(p) + 1}/${l.length}` : `${l.length} pays`);
     set($('rangT'), $('temps').textContent);
   }
   // joueur survolé
-  const q = etat.survol && S.P[etat.survol] && S.P[etat.survol].vivant ? S.P[etat.survol] : null;
+  const q =
+    etat.survol && partie.pays[etat.survol] && partie.pays[etat.survol].vivant
+      ? partie.pays[etat.survol]
+      : null;
   const I = $('info');
   I.hidden = !q;
   if (q) {
@@ -153,7 +160,7 @@ export function tableau() {
     const n = el('b');
     if (q.sorte === 1) {
       const f = el('img');
-      f.src = DR[q.ni].url;
+      f.src = DRAPEAUX[q.ni].url;
       f.alt = '';
       n.append(f);
     }
@@ -161,18 +168,18 @@ export function tableau() {
     l.push(
       n,
       el('span', '', q === p ? 'Toi' : q.sorte === 0 ? 'Joueur' : q.sorte === 1 ? 'Pays' : 'Tribu'),
-      el('b', '', `${tr(q.tr)} / ${tr(q.cap || S.max(q))}`),
-      el('b', 'o', `${orDe(q)} or (+${nb(q.rev * 10 + q.moy)}/s)`),
+      el('b', '', `${nbTroupes(q.troupes)} / ${nbTroupes(q.cap || partie.max(q))}`),
+      el('b', 'o', `${orDe(q)} or (+${nombre(q.rev * 10 + q.moy)}/s)`),
     );
     if (p && q !== p) {
-      if (S.allies(moi, q.id)) {
-        const f = p.ally.get(q.id);
+      if (partie.allies(moi, q.id)) {
+        const f = p.allies.get(q.id);
         l.push(
           el(
             'b',
             'a',
             f
-              ? `Allié, encore ${Math.floor(Math.max(0, f - S.tour) / 600)}:${String(Math.floor(Math.max(0, f - S.tour) / 10) % 60).padStart(2, '0')}`
+              ? `Allié, encore ${Math.floor(Math.max(0, f - partie.tour) / 600)}:${String(Math.floor(Math.max(0, f - partie.tour) / 10) % 60).padStart(2, '0')}`
               : 'Coéquipier',
           ),
         );
@@ -181,11 +188,11 @@ export function tableau() {
           el(
             'span',
             '',
-            q.rel[moi] < -50
+            q.relations[moi] < -50
               ? 'Te déteste'
-              : q.rel[moi] < 0
+              : q.relations[moi] < 0
                 ? 'Méfiant'
-                : q.rel[moi] > 20
+                : q.relations[moi] > 20
                   ? 'Amical'
                   : 'Neutre',
           ),
@@ -195,52 +202,57 @@ export function tableau() {
     if (q.jeux) {
       l.push(el('b', 'a', `Résistance ${boost(q)}`));
     }
-    if (q.poison > S.tour) {
-      l.push(el('b', 'a', `Empoisonné, encore ${Math.ceil((q.poison - S.tour) / 10)} s`));
+    if (q.poison > partie.tour) {
+      l.push(el('b', 'a', `Empoisonné, encore ${Math.ceil((q.poison - partie.tour) / 10)} s`));
     }
-    if (S.estTraitre(q)) {
-      l.push(el('b', 't', `Traître, encore ${Math.ceil((q.traitre - S.tour) / 10)} s`));
+    if (partie.estTraitre(q)) {
+      l.push(el('b', 't', `Traître, encore ${Math.ceil((q.traitre - partie.tour) / 10)} s`));
     }
-    q.nb.forEach((k, t) => {
+    q.nbBatiments.forEach((k, t) => {
       if (k) {
         const e = el('span', 'bt');
-        e.append(svg(BAT[t].id), String(k));
-        e.title = BAT[t].nom;
+        e.append(svg(BATIMENTS[t].id), String(k));
+        e.title = BATIMENTS[t].nom;
         l.push(e);
       }
     });
     const ci = caseA(...etat.souris);
-    const rk = ci >= 0 && S.o[ci] === q.id ? S.roc[ci] : 0;
+    const rk = ci >= 0 && partie.proprio[ci] === q.id ? partie.minerais[ci] : 0;
     if (rk) {
       l.push(el('b', '', ['', 'Fer', 'Diamant', 'Netherite'][rk]));
     }
     I.replaceChildren(...l);
   }
-  if (!p || !p.vivant || S.phase !== 1) {
+  if (!p || !p.vivant || partie.phase !== 1) {
     return;
   }
   recharge(p);
   boutique(p);
-  const cap = p.cap || S.max(p);
+  const cap = p.cap || partie.max(p);
   const g = p.gain || 0;
-  set($('gain'), (g < 0 ? '' : '+') + nb(Math.abs(g)) + '/s');
-  $('gain').className = p.poison > S.tour ? 'poison' : p.tr > cap * 0.7 ? 'lent' : '';
-  if (p.poison > S.tour) {
-    set($('gain'), `Poison ${Math.ceil((p.poison - S.tour) / 10)} s`);
+  set($('gain'), (g < 0 ? '' : '+') + nombre(Math.abs(g)) + '/s');
+  $('gain').className = p.poison > partie.tour ? 'poison' : p.troupes > cap * 0.7 ? 'lent' : '';
+  if (p.poison > partie.tour) {
+    set($('gain'), `Poison ${Math.ceil((p.poison - partie.tour) / 10)} s`);
   }
-  set($('tr'), `${tr(p.tr)} / ${tr(cap)}`);
-  $('jauge').firstElementChild.style.width = borne((p.tr / cap) * 100, 0, 100) + '%';
+  set($('tr'), `${nbTroupes(p.troupes)} / ${nbTroupes(cap)}`);
+  $('jauge').firstElementChild.style.width = borne((p.troupes / cap) * 100, 0, 100) + '%';
   set($('orT'), orDe(p));
-  set($('orS'), '+' + nb(p.rev * 10 + p.moy) + '/s');
-  set($('env'), `${$('pct').value} % (${tr((p.tr * $('pct').value) / 100)})`);
+  set($('orS'), '+' + nombre(p.rev * 10 + p.moy) + '/s');
+  set($('env'), `${$('pct').value} % (${nbTroupes((p.troupes * $('pct').value) / 100)})`);
   boutons.forEach((b, t) => {
-    const k = S.cout(p, t);
-    set(b.p, nb(k).replace(',00', '').replace(',0', ''));
-    set(b.n, String(t < 6 ? p.nb[t] : t === NAVIRE ? S.nav.filter((n) => n.o === moi).length : ''));
+    const k = partie.cout(p, t);
+    set(b.p, nombre(k).replace(',00', '').replace(',0', ''));
+    set(
+      b.compteur,
+      String(
+        t < 6 ? p.nbBatiments[t] : t === NAVIRE ? partie.navires.filter((n) => n.proprio === moi).length : '',
+      ),
+    );
     b.classList.toggle('cher', p.or < k);
   });
   const at = [];
-  for (const a of S.att) {
+  for (const a of partie.attaques) {
     if (a.fin) {
       continue;
     }
@@ -251,8 +263,8 @@ export function tableau() {
       x.onclick = () => Net.ordre(7, a.id);
       d.append(
         svg('epee'),
-        el('b', '', tr(a.tr)),
-        a.repli ? 'Repli…' : a.to ? S.P[a.to].nom : 'Terres libres',
+        el('b', '', nbTroupes(a.troupes)),
+        a.repli ? 'Repli…' : a.to ? partie.pays[a.to].nom : 'Terres libres',
       );
       if (!a.repli) {
         d.append(x);
@@ -260,7 +272,7 @@ export function tableau() {
       at.push(d);
     }
   }
-  for (const b of S.bato) {
+  for (const b of partie.bateaux) {
     if (b.f === moi) {
       const d = el('div');
       const x = el('button', '', '×');
@@ -268,8 +280,8 @@ export function tableau() {
       x.onclick = () => Net.ordre(7, b.id);
       d.append(
         svg('bateau'),
-        el('b', '', tr(b.tr)),
-        b.retour ? 'Retour…' : b.to ? S.P[b.to].nom : 'Terres libres',
+        el('b', '', nbTroupes(b.troupes)),
+        b.retour ? 'Retour…' : b.to ? partie.pays[b.to].nom : 'Terres libres',
       );
       if (!b.retour) {
         d.append(x);
@@ -277,10 +289,10 @@ export function tableau() {
       at.push(d);
     }
   }
-  for (const a of S.att) {
+  for (const a of partie.attaques) {
     if (a.to === moi && !a.fin) {
       const d = el('div', 'in');
-      d.append(svg('epee'), el('b', '', tr(a.tr)), S.P[a.f].nom);
+      d.append(svg('epee'), el('b', '', nbTroupes(a.troupes)), partie.pays[a.f].nom);
       at.push(d);
     }
   }

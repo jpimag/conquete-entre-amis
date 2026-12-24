@@ -1,15 +1,35 @@
 // Outils du mode testeur
-import { OUTIL, R, ATOME, MIRV } from '../regles/index.js';
-import { W, N, HUM, v4, couvre } from './carte.js';
-import { borne, ent } from '../commun/nombres.js';
+import { OUTIL, REGLES, ATOME, MIRV } from '../regles/index.js';
+import { LARGEUR, NB_CASES, HUMAIN, voisines, couvre } from './carte.js';
+import { borne, entierEntre } from '../commun/nombres.js';
 
 export function installerTesteur(jeu) {
-  const { S, terre, o, P, ev, NP, prendre, max, allies, touche, attaquer, vu, file, allier, echanger } = jeu;
+  const {
+    partie,
+    terre,
+    proprio,
+    pays,
+    annoncer,
+    nbPays,
+    prendre,
+    max,
+    allies,
+    touche,
+    attaquer,
+    vu,
+    file,
+    allier,
+    echanger,
+  } = jeu;
 
   /* --- panneau testeur : ordre 23, ignoré pour un joueur qui n'est pas testeur --- */
   // donne à q cette part des terres : il grandit depuis ses frontières (les autres vrais joueurs en dernier), ou ne garde que le tour de son centre
   function etendre(q, pct) {
-    const but = borne(Math.round(((S.nTerre - S.nRadio) * pct) / 100), 1, Math.max(1, S.nTerre - 1));
+    const but = borne(
+      Math.round(((partie.nbTerre - partie.nbRadio) * pct) / 100),
+      1,
+      Math.max(1, partie.nbTerre - 1),
+    );
     jeu.marque++;
     let a = 0;
     let z = 0;
@@ -19,21 +39,21 @@ export function installerTesteur(jeu) {
         file[z++] = n;
       }
     };
-    if (q.n < but) {
-      const ami = (i) => o[i] !== q.id && o[i] && P[o[i]].sorte === HUM;
+    if (q.cases < but) {
+      const ami = (i) => proprio[i] !== q.id && proprio[i] && pays[proprio[i]].sorte === HUMAIN;
       for (const i of [...q.bord]) {
         voir(i);
       }
-      while (a < z && q.n < but) {
+      while (a < z && q.cases < but) {
         const i = file[a++];
         if (ami(i)) {
           continue;
         }
         prendre(i, q.id);
-        v4(i, voir);
+        voisines(i, voir);
       }
       for (const tous of [0, 1]) {
-        for (let i = 0; i < N && q.n < but; i++) {
+        for (let i = 0; i < NB_CASES && q.cases < but; i++) {
           if (terre[i] && (tous || !ami(i))) {
             prendre(i, q.id);
           }
@@ -41,13 +61,13 @@ export function installerTesteur(jeu) {
       }
       return;
     }
-    const X = (q.bb[0] + q.bb[2]) / 2;
-    const Y = (q.bb[1] + q.bb[3]) / 2;
+    const X = (q.cadre[0] + q.cadre[2]) / 2;
+    const Y = (q.cadre[1] + q.cadre[3]) / 2;
     let c = -1;
     let m = 1e9;
-    for (let i = 0; i < N; i++) {
-      if (o[i] === q.id) {
-        const d = ((i % W) - X) ** 2 + (((i / W) | 0) - Y) ** 2;
+    for (let i = 0; i < NB_CASES; i++) {
+      if (proprio[i] === q.id) {
+        const d = ((i % LARGEUR) - X) ** 2 + (((i / LARGEUR) | 0) - Y) ** 2;
         if (d < m) {
           m = d;
           c = i;
@@ -56,114 +76,123 @@ export function installerTesteur(jeu) {
     }
     voir(c);
     while (a < z && z < but) {
-      v4(file[a++], (n) => {
-        if (o[n] === q.id && z < but) {
+      voisines(file[a++], (n) => {
+        if (proprio[n] === q.id && z < but) {
           voir(n);
         }
       });
     }
-    for (let i = 0; i < N; i++) {
-      if (o[i] === q.id && vu[i] !== jeu.marque) {
+    for (let i = 0; i < NB_CASES; i++) {
+      if (proprio[i] === q.id && vu[i] !== jeu.marque) {
         prendre(i, 0);
       }
     }
   }
   function tester(p, x, y, z) {
     const T = OUTIL;
-    const q = ent(y, 1, NP - 1) ? P[y] : null;
+    const q = entierEntre(y, 1, nbPays - 1) ? pays[y] : null;
     const vif = q && q.vivant;
-    const la = ent(y, 0, N - 1);
-    const t = S.temp;
-    if (x === T.TERRES && vif && ent(z, 1, 99)) {
+    const la = entierEntre(y, 0, NB_CASES - 1);
+    const t = partie.tempete;
+    if (x === T.TERRES && vif && entierEntre(z, 1, 99)) {
       etendre(q, z);
     } else if (x === T.TROUPES && vif) {
-      q.tr = z ? max(q) : 1;
-    } else if (x === T.OR && vif && ent(z, 0, 1000)) {
+      q.troupes = z ? max(q) : 1;
+    } else if (x === T.OR && vif && entierEntre(z, 0, 1000)) {
       q.or = z ? q.or + z * 1e6 : 0;
-    } else if (x === T.MINERAIS && vif && ent(z, 0, 1000)) {
-      q.res = q.res.map((n, i) => (i === 4 ? n : z ? n + z : 0));
-    } else if (x === T.MAGIE && vif && ent(z, 0, 1000)) {
-      q.res[4] = z ? q.res[4] + z : 0;
-    } else if (x === T.MINE && vif && ent(z, 0, R.mine.length)) {
+    } else if (x === T.MINERAIS && vif && entierEntre(z, 0, 1000)) {
+      q.ressources = q.ressources.map((n, i) => (i === 4 ? n : z ? n + z : 0));
+    } else if (x === T.MAGIE && vif && entierEntre(z, 0, 1000)) {
+      q.ressources[4] = z ? q.ressources[4] + z : 0;
+    } else if (x === T.MINE && vif && entierEntre(z, 0, REGLES.mine.length)) {
       q.mine = z;
-    } else if (x === T.BOOST && vif && ent(z, 0, 100)) {
+    } else if (x === T.BOOST && vif && entierEntre(z, 0, 100)) {
       q.jeux = z ? q.jeux + z : 0;
     } else if (x === T.INVINCIBLE && vif) {
       q.blinde = q.blinde ? 0 : 1;
     } else if (x === T.CHANTIERS && vif) {
-      for (const s of S.bat) {
-        if (s.o === y) {
-          s.pret = Math.min(s.pret, S.tour);
+      for (const s of partie.batiments) {
+        if (s.proprio === y) {
+          s.pret = Math.min(s.pret, partie.tour);
           s.cd = 0;
         }
       }
     } else if (x === T.ALLIER && vif && p.vivant && !allies(p.id, y)) {
       allier(p.id, y, 1);
     } else if (x === T.ATTAQUER && vif && p.vivant && y !== p.id && touche(y, p.id)) {
-      if (p.ally.has(y)) {
-        p.ally.delete(y);
-        q.ally.delete(p.id);
+      if (p.allies.has(y)) {
+        p.allies.delete(y);
+        q.allies.delete(p.id);
       }
-      if (q.rel) {
-        q.rel[p.id] = -100;
+      if (q.relations) {
+        q.relations[p.id] = -100;
       }
-      attaquer(y, p.id, q.tr * 0.6);
+      attaquer(y, p.id, q.troupes * 0.6);
     } else if (x === T.ECHANGER && vif && p.vivant && y !== p.id) {
       echanger(p.id, y);
     } else if (x === T.TUER && vif) {
       q.blinde = 0;
-      for (let i = 0; i < N; i++) {
-        if (o[i] === y) {
+      for (let i = 0; i < NB_CASES; i++) {
+        if (proprio[i] === y) {
           prendre(i, 0);
         }
       }
-    } else if (x === T.PEINDRE && la && ent(z, 0, NP * 100)) {
+    } else if (x === T.PEINDRE && la && entierEntre(z, 0, nbPays * 100)) {
       const a = (z / 100) | 0;
       const r = z % 100;
-      const g = P[a];
+      const g = pays[a];
       if (a && !g) {
         return;
       }
       let n = 0;
       couvre(y, r * r, (i) => {
-        if (terre[i] && o[i] !== a) {
+        if (terre[i] && proprio[i] !== a) {
           prendre(i, a);
           n++;
         }
       });
       if (g && !g.vivant && n) {
         g.vivant = true;
-        g.tr = Math.max(g.tr, 1e5);
+        g.troupes = Math.max(g.troupes, 1e5);
         g.action = 0;
       }
-    } else if (x === T.BOMBE && la && terre[y] && ent(z, ATOME, MIRV) && (z !== MIRV || o[y])) {
-      S.mis.push({ id: jeu.ids++, o: p.id, type: z, de: y, c: y, t0: S.tour, fin: S.tour + 4, to: o[y] });
+    } else if (x === T.BOMBE && la && terre[y] && entierEntre(z, ATOME, MIRV) && (z !== MIRV || proprio[y])) {
+      partie.missiles.push({
+        id: jeu.ids++,
+        proprio: p.id,
+        type: z,
+        tirer: y,
+        c: y,
+        t0: partie.tour,
+        fin: partie.tour + 4,
+        to: proprio[y],
+      });
     } else if (x === T.TEMPETE && la && t) {
-      Object.assign(t, { x: (y % W) * 100, y: ((y / W) | 0) * 100, vx: 0, vy: 0, but: y });
-    } else if (x === T.FORCE && t && ent(z, 0, 100)) {
+      Object.assign(t, { x: (y % LARGEUR) * 100, y: ((y / LARGEUR) | 0) * 100, vx: 0, vy: 0, but: y });
+    } else if (x === T.FORCE && t && entierEntre(z, 0, 100)) {
       t.fixe = z;
     } else if (x === T.IMMOBILE && t) {
       t.fige = t.fige ? 0 : 1;
     } else if (x === T.GEANTE && t) {
-      t.gros = S.tour + R.geante.duree + 5;
-    } else if (x === T.CHRONO && ent(z, 0, 3600)) {
-      S.debut = z ? S.debut - z * 10 : S.tour;
-    } else if (x === T.REGNE && S.roi && ent(z, 0, 3600)) {
-      S.roiT -= z * 10;
+      t.gros = partie.tour + REGLES.geante.duree + 5;
+    } else if (x === T.CHRONO && entierEntre(z, 0, 3600)) {
+      partie.debut = z ? partie.debut - z * 10 : partie.tour;
+    } else if (x === T.REGNE && partie.roi && entierEntre(z, 0, 3600)) {
+      partie.debutRegne -= z * 10;
     } else if (x === T.GELER) {
-      S.fige = S.fige ? 0 : 1;
+      partie.fige = partie.fige ? 0 : 1;
     } else if (x === T.NETTOYER) {
-      for (let i = 0; i < N; i++) {
-        if (S.radio[i]) {
-          S.radio[i] = 0;
-          S.sale.push(i);
+      for (let i = 0; i < NB_CASES; i++) {
+        if (partie.radio[i]) {
+          partie.radio[i] = 0;
+          partie.casesModifiees.push(i);
         }
       }
-      S.nRadio = 0;
+      partie.nbRadio = 0;
     } else {
       return;
     }
-    ev('test', { p: p.id, x, y, z });
+    annoncer('test', { p: p.id, x, y, z });
   }
   Object.assign(jeu, { tester });
 }

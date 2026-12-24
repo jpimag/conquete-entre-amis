@@ -2,7 +2,7 @@
 import { NATIONS, COULEURS } from '../regles/index.js';
 
 /* --- drapeaux --- */
-export const DR = NATIONS.map((n) => {
+export const DRAPEAUX = NATIONS.map((n) => {
   const c = document.createElement('canvas');
   c.width = 48;
   c.height = 32;
@@ -68,6 +68,6 @@ export const DR = NATIONS.map((n) => {
   c.url = c.toDataURL();
   return c;
 });
-export function coul(p) {
+export function couleur(p) {
   return p.sorte === 0 ? COULEURS[p.ci % COULEURS.length] : p.sorte === 1 ? NATIONS[p.ni][3] : '#d9d3c6';
 }

@@ -21,24 +21,24 @@ for (let t = 1; t <= fin && S.phase < 2; t++) {
   if (B) {
     B.pas(od);
   }
-  for (const e of S.ev) {
+  for (const e of S.evenements) {
     compte[e.t] = (compte[e.t] || 0) + 1;
   }
-  S.ev.length = 0;
-  S.sale.length = 0;
+  S.evenements.length = 0;
+  S.casesModifiees.length = 0;
   if (seuil.includes(t)) {
-    const v = S.P.filter((p) => p && p.vivant).sort((a, b) => b.n - a.n);
-    const me = S.P[1];
+    const v = S.pays.filter((p) => p && p.vivant).sort((a, b) => b.cases - a.cases);
+    const me = S.pays[1];
     console.log(
       `${(t / 600).toFixed(1)}min vivants ${v.length} (nations ${v.filter((p) => p.sorte === 1).length}) libre ${((S.vide / S.total()) * 100).toFixed(0)}% | ` +
         v
           .slice(0, 5)
           .map(
             (p) =>
-              `${p.nom} ${((p.n / S.total()) * 100).toFixed(1)}% ${f((p.tr / 10) | 0)}/${f((p.cap / 10) | 0)} or ${f(p.or)} [${p.nb}]`,
+              `${p.nom} ${((p.cases / S.total()) * 100).toFixed(1)}% ${f((p.troupes / 10) | 0)}/${f((p.cap / 10) | 0)} or ${f(p.or)} [${p.nbBatiments}]`,
           )
           .join(' ; ') +
-        ` | Moi ${((me.n / S.total()) * 100).toFixed(1)}% ${f((me.tr / 10) | 0)}`,
+        ` | Moi ${((me.cases / S.total()) * 100).toFixed(1)}% ${f((me.troupes / 10) | 0)}`,
     );
   }
 }
@@ -49,7 +49,7 @@ console.log(
   (S.tour / 600).toFixed(1),
   'min phase',
   S.phase,
-  S.gagnant && S.P[S.gagnant].nom,
+  S.gagnant && S.pays[S.gagnant].nom,
   '| ms/tour',
   ((performance.now() - t0) / S.tour / (B ? 2 : 1)).toFixed(2),
   'pire',

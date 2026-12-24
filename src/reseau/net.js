@@ -1,9 +1,9 @@
 // ===== MULTIJOUEUR =====
 // Principe : on n'envoie jamais la carte, seulement les ordres (« j'attaque ici »). L'hôte leur donne
 // un numéro de tour, et chaque joueur rejoue exactement la même partie chez lui.
-import { ent } from '../commun/nombres.js';
+import { entierEntre } from '../commun/nombres.js';
 import * as Moteur from '../moteur/index.js';
-import { R } from '../regles/index.js';
+import { REGLES } from '../regles/index.js';
 function garde(k, v, s) {
   try {
     const b = s ? sessionStorage : localStorage;
@@ -21,7 +21,7 @@ function garde(k, v, s) {
 }
 const K = garde('cq-k', undefined, 1) || Math.random().toString(36).slice(2, 10);
 garde('cq-k', K, 1);
-const N = {
+export const Net = {
   K,
   garde,
   room: null,
@@ -34,7 +34,7 @@ const N = {
   J: [],
   log: [],
   lu: 0,
-  S: null,
+  partie: null,
   siege: 0,
   cible: 0,
   mode: 'accueil',
@@ -63,12 +63,12 @@ let absents = {};
 let emp = new Map();
 let refait = 0;
 let reprise = false;
-N.gens = () => {
+Net.gens = () => {
   const m = new Map();
-  if (N.net) {
-    for (const p of N.net.peers()) {
+  if (Net.net) {
+    for (const p of Net.net.peers()) {
       const q = p.presence;
-      if (q && q.g === N.code && typeof q.k === 'string' && !m.has(q.k)) {
+      if (q && q.g === Net.code && typeof q.k === 'string' && !m.has(q.k)) {
         m.set(q.k.slice(0, 12), {
           k: q.k.slice(0, 12),
           nom: String(q.n || 'Joueur').slice(0, 14),
@@ -86,20 +86,20 @@ N.gens = () => {
 };
 // Tchat : chacun garde ses 3 derniers messages dans sa fiche, les autres affichent ceux qu'ils n'ont pas encore vus
 let lus = new Map();
-N.parler = (t) => {
+Net.parler = (t) => {
   t = t.replace(/\s+/g, ' ').trim().slice(0, 100);
   if (!t) {
     return;
   }
-  const id = Math.max(Date.now(), (N.msgs.at(-1) || [0])[0] + 1);
-  N.msgs = [...N.msgs.slice(-2), [id, t]];
-  if (N.net) {
-    dire({ m: N.msgs });
+  const id = Math.max(Date.now(), (Net.msgs.at(-1) || [0])[0] + 1);
+  Net.msgs = [...Net.msgs.slice(-2), [id, t]];
+  if (Net.net) {
+    dire({ m: Net.msgs });
   }
-  N.tchat(N.nom, t);
+  Net.tchat(Net.nom, t);
 };
 function ecouter() {
-  for (const g of N.gens()) {
+  for (const g of Net.gens()) {
     if (g.k === K) {
       continue;
     }
@@ -108,7 +108,7 @@ function ecouter() {
     if (v !== undefined) {
       for (const [id, t] of l) {
         if (id > v) {
-          N.tchat(g.nom, t.slice(0, 100));
+          Net.tchat(g.nom, t.slice(0, 100));
         }
       }
     }
@@ -116,119 +116,123 @@ function ecouter() {
   }
 }
 function chef() {
-  return N.net
-    ? N.net
+  return Net.net
+    ? Net.net
         .peers()
-        .filter((p) => p.presence.g === N.code && p.presence.s && Number.isInteger(p.presence.s.e))
+        .filter((p) => p.presence.g === Net.code && p.presence.s && Number.isInteger(p.presence.s.e))
         .sort((a, b) => b.presence.s.e - a.presence.s.e || (a.peer < b.peer ? -1 : 1))[0]
     : null;
 }
 function dire(o) {
-  return N.net && N.net.presence(o).catch((e) => console.warn('salon', e && e.code, e && e.message));
+  return Net.net && Net.net.presence(o).catch((e) => console.warn('salon', e && e.code, e && e.message));
 }
 function cfgT() {
-  return [N.cfg.niveau, N.cfg.tribus, N.cfg.nations, N.cfg.equipe];
+  return [Net.cfg.niveau, Net.cfg.tribus, Net.cfg.nations, Net.cfg.equipe];
 }
 function cfgL(c) {
-  return Array.isArray(c) && ent(c[0], 0, 3) && ent(c[1], 0, 150) && ent(c[2], 0, 39) && ent(c[3], 0, 1)
+  return Array.isArray(c) &&
+    entierEntre(c[0], 0, 3) &&
+    entierEntre(c[1], 0, 150) &&
+    entierEntre(c[2], 0, 39) &&
+    entierEntre(c[3], 0, 1)
     ? { niveau: c[0], tribus: c[1], nations: c[2], equipe: c[3] }
     : null;
 }
-const publier = (N.publier = () => {
-  if (!N.hote || !N.net) {
+const publier = (Net.publier = () => {
+  if (!Net.hote || !Net.net) {
     return;
   }
-  if (!N.S || N.mode === 'salon') {
-    return dire({ s: { e: N.epoque, c: cfgT() } });
+  if (!Net.partie || Net.mode === 'salon') {
+    return dire({ s: { e: Net.epoque, c: cfgT() } });
   }
-  const n = N.log.length;
+  const n = Net.log.length;
   const w0 = Math.max(0, n - 30);
   let a = w0;
-  for (const g of N.gens()) {
+  for (const g of Net.gens()) {
     if (g.k !== K && g.a < a) {
       a = g.a;
     }
   }
   dire({
     s: {
-      e: N.epoque,
+      e: Net.epoque,
       c: cfgT(),
-      g: N.graine,
-      J: N.J,
-      t: N.S.tour,
+      g: Net.graine,
+      J: Net.J,
+      t: Net.partie.tour,
       n,
-      w: [w0, ...N.log.slice(w0)],
-      r: a < w0 ? [a, ...N.log.slice(a, a + 50)] : 0,
+      w: [w0, ...Net.log.slice(w0)],
+      r: a < w0 ? [a, ...Net.log.slice(a, a + 50)] : 0,
       h: emp.der || 0,
     },
   });
 });
-N.partie = () => {
-  N.faux = null;
-  N.S = Moteur.creer({
-    graine: N.graine,
-    niveau: N.cfg.niveau,
-    tribus: N.cfg.tribus,
-    nations: N.cfg.nations,
-    equipe: !!N.cfg.equipe,
-    joueurs: N.J.map(([cle, nom, testeur]) => ({ cle, nom, testeur })),
+Net.creerPartie = () => {
+  Net.faux = null;
+  Net.partie = Moteur.creer({
+    graine: Net.graine,
+    niveau: Net.cfg.niveau,
+    tribus: Net.cfg.tribus,
+    nations: Net.cfg.nations,
+    equipe: !!Net.cfg.equipe,
+    joueurs: Net.J.map(([cle, nom, testeur]) => ({ cle, nom, testeur })),
   });
-  N.lu = 0;
+  Net.lu = 0;
   emp = new Map();
-  N.siege = N.J.findIndex((j) => j[0] === K) + 1;
-  N.neuf = true;
+  Net.siege = Net.J.findIndex((j) => j[0] === K) + 1;
+  Net.neuf = true;
 };
 function refaire() {
-  N.partie();
+  Net.creerPartie();
   refait++;
   console.warn('resynchronisation', refait);
 }
 function tour() {
-  const t = N.S.tour + 1;
+  const t = Net.partie.tour + 1;
   const o = [];
-  while (N.lu < N.log.length && N.log[N.lu][0] <= t) {
-    if (N.log[N.lu][0] < t && !N.hote) {
+  while (Net.lu < Net.log.length && Net.log[Net.lu][0] <= t) {
+    if (Net.log[Net.lu][0] < t && !Net.hote) {
       refaire();
       return;
     }
-    o.push(N.log[N.lu++]);
+    o.push(Net.log[Net.lu++]);
   }
-  N.S.pas(o);
-  if (N.faux) {
-    N.faux.pas([
-      ...o.filter((e) => e[1] !== N.siege),
-      ...N.fauxOrdres.splice(0).map((e) => [N.faux.tour + 1, N.siege, 0, ...e]),
+  Net.partie.pas(o);
+  if (Net.faux) {
+    Net.faux.pas([
+      ...o.filter((e) => e[1] !== Net.siege),
+      ...Net.fauxOrdres.splice(0).map((e) => [Net.faux.tour + 1, Net.siege, 0, ...e]),
     ]);
-    N.songer(N.faux.ev);
-    if (N.faux) {
-      N.faux.ev = [];
+    Net.songer(Net.faux.evenements);
+    if (Net.faux) {
+      Net.faux.evenements = [];
     }
   }
-  if (N.S.tour % 100 === 0) {
-    const h = N.S.empreinte();
-    emp.set(N.S.tour, h);
-    emp.der = [N.S.tour, h];
+  if (Net.partie.tour % 100 === 0) {
+    const h = Net.partie.empreinte();
+    emp.set(Net.partie.tour, h);
+    emp.der = [Net.partie.tour, h];
     if (emp.size > 40) {
       emp.delete(emp.keys().next().value);
     }
   }
 }
-N.ordre = (t, x = 0, y = 0, z = 0) => {
-  if (!N.S || !N.siege) {
+Net.ordre = (t, x = 0, y = 0, z = 0) => {
+  if (!Net.partie || !Net.siege) {
     return;
   }
-  if (N.faux) {
-    N.fauxOrdres.push([t, x, y, z]);
+  if (Net.faux) {
+    Net.fauxOrdres.push([t, x, y, z]);
     if (t !== 5 && t !== 21) {
       return;
     }
   }
-  N.seq = Math.max(N.seq + 1, 1);
-  const o = [N.seq, t, x, y, z];
-  N.attente.push(o);
-  if (N.net && !N.hote) {
-    N.attente = N.attente.slice(-14);
-    dire({ o: N.attente });
+  Net.seq = Math.max(Net.seq + 1, 1);
+  const o = [Net.seq, t, x, y, z];
+  Net.attente.push(o);
+  if (Net.net && !Net.hote) {
+    Net.attente = Net.attente.slice(-14);
+    dire({ o: Net.attente });
   }
 };
 function ajouter(siege, o) {
@@ -237,37 +241,37 @@ function ajouter(siege, o) {
     return;
   }
   dern[siege] = o[0];
-  N.log.push([N.S.tour + 1, siege, ...o]);
+  Net.log.push([Net.partie.tour + 1, siege, ...o]);
 }
 function arbitrer() {
   // l'hôte range les ordres reçus
-  for (const o of N.attente) {
-    ajouter(N.siege, o);
+  for (const o of Net.attente) {
+    ajouter(Net.siege, o);
   }
-  N.attente = [];
-  if (!N.net) {
+  Net.attente = [];
+  if (!Net.net) {
     return;
   }
-  const g = N.gens();
-  N.J.forEach(([k], i) => {
+  const g = Net.gens();
+  Net.J.forEach(([k], i) => {
     if (k === K) {
       return;
     }
     const s = i + 1;
     const q = g.find((x) => x.k === k);
-    const p = N.S.P[s];
+    const p = Net.partie.pays[s];
     if (!q) {
       absents[s] = absents[s] || Date.now();
       if (Date.now() - absents[s] > 10000 && !p.absent && !absents['e' + s]) {
         absents['e' + s] = 1;
-        N.log.push([N.S.tour + 1, s, 0, 12, 1, 0, 0]);
+        Net.log.push([Net.partie.tour + 1, s, 0, 12, 1, 0, 0]);
       }
       return;
     }
     absents[s] = 0;
     if (p.absent && absents['e' + s] !== 2) {
       absents['e' + s] = 2;
-      N.log.push([N.S.tour + 1, s, 0, 12, 0, 0, 0]);
+      Net.log.push([Net.partie.tour + 1, s, 0, 12, 0, 0, 0]);
     }
     if (!p.absent) {
       absents['e' + s] = 0;
@@ -277,9 +281,9 @@ function arbitrer() {
     }
   });
 }
-N.entrer = async (c) => {
-  N.code = c;
-  N.msgs = [];
+Net.entrer = async (c) => {
+  Net.code = c;
+  Net.msgs = [];
   lus = new Map();
   entree = Date.now();
   perdu = 0;
@@ -287,9 +291,9 @@ N.entrer = async (c) => {
   refait = 0;
   const moi = ++essai;
   try {
-    N.net = await N.room.join('cq-' + c.toLowerCase());
+    Net.net = await Net.room.join('cq-' + c.toLowerCase());
   } catch (e) {
-    N.net = N.room;
+    Net.net = Net.room;
   }
   if (moi !== essai) {
     return false;
@@ -297,12 +301,12 @@ N.entrer = async (c) => {
   await dire({
     g: c,
     k: K,
-    n: N.nom,
-    z: N.testeur ? 1 : null,
+    n: Net.nom,
+    z: Net.testeur ? 1 : null,
     j: entree,
     m: [],
     o: [],
-    a: N.log.length,
+    a: Net.log.length,
     t: 0,
     s: null,
   });
@@ -311,20 +315,20 @@ N.entrer = async (c) => {
   } catch {}
   return true;
 };
-N.sortir = () => {
+Net.sortir = () => {
   essai++;
-  N.faux = null;
-  if (N.net) {
+  Net.faux = null;
+  if (Net.net) {
     dire({ g: null, k: null, n: null, z: null, o: null, m: null, s: null, j: null, a: null, t: null });
-    if (N.net !== N.room && N.net.leave) {
-      N.net.leave();
+    if (Net.net !== Net.room && Net.net.leave) {
+      Net.net.leave();
     }
   }
-  Object.assign(N, {
+  Object.assign(Net, {
     testeur: false,
     net: null,
     hote: false,
-    S: null,
+    partie: null,
     code: '',
     log: [],
     lu: 0,
@@ -339,114 +343,114 @@ N.sortir = () => {
   try {
     history.replaceState(null, '', location.pathname);
   } catch {}
-  N.change();
+  Net.change();
 };
-N.creer = async () => {
-  N.mode = 'attente';
-  N.change();
+Net.creer = async () => {
+  Net.mode = 'attente';
+  Net.change();
   if (
-    !(await N.entrer(
+    !(await Net.entrer(
       Array.from({ length: 4 }, () => 'BCDFGHJKLMNPQRSTVWXZ'[(Math.random() * 20) | 0]).join(''),
     ))
   ) {
     return;
   }
-  N.hote = true;
-  N.epoque = 1;
-  N.mode = 'salon';
+  Net.hote = true;
+  Net.epoque = 1;
+  Net.mode = 'salon';
   publier();
-  N.change();
+  Net.change();
 };
-N.rejoindre = async (c) => {
-  N.mode = 'attente';
-  N.change();
-  await N.entrer(c);
+Net.rejoindre = async (c) => {
+  Net.mode = 'attente';
+  Net.change();
+  await Net.entrer(c);
 };
-N.lancer = () => {
-  const m = N.net
-    ? N.gens()
+Net.lancer = () => {
+  const m = Net.net
+    ? Net.gens()
         .filter((x) => x.k !== K)
-        .slice(0, R.maxHumains - 1)
+        .slice(0, REGLES.maxHumains - 1)
     : [];
-  N.J = [[K, N.nom, +N.testeur], ...m.map((x) => [x.k, x.nom, +x.test])];
-  N.graine = (Math.random() * 2 ** 31) | 0;
-  N.log = [];
-  N.attente = [];
-  N.seq = Math.max(N.seq, 0);
+  Net.J = [[K, Net.nom, +Net.testeur], ...m.map((x) => [x.k, x.nom, +x.test])];
+  Net.graine = (Math.random() * 2 ** 31) | 0;
+  Net.log = [];
+  Net.attente = [];
+  Net.seq = Math.max(Net.seq, 0);
   dern = {};
   absents = {};
   for (const x of m) {
-    dern[N.J.findIndex((j) => j[0] === x.k) + 1] = Math.max(0, ...x.o.map((o) => +o[0] || 0));
+    dern[Net.J.findIndex((j) => j[0] === x.k) + 1] = Math.max(0, ...x.o.map((o) => +o[0] || 0));
   }
-  N.partie();
-  N.mode = 'jeu';
+  Net.creerPartie();
+  Net.mode = 'jeu';
   publier();
-  N.change();
+  Net.change();
 };
 // Mode testeur : or illimité et actions sans attente pour ce joueur, visible par tous dans le salon et le tchat
-N.tester = () => {
-  if (N.mode !== 'salon') {
+Net.tester = () => {
+  if (Net.mode !== 'salon') {
     return;
   }
-  N.testeur = !N.testeur;
-  dire({ z: N.testeur ? 1 : null });
-  N.change();
+  Net.testeur = !Net.testeur;
+  dire({ z: Net.testeur ? 1 : null });
+  Net.change();
 };
-N.salon = () => {
-  N.S = N.faux = null;
-  N.log = [];
-  N.lu = 0;
-  N.mode = 'salon';
+Net.salon = () => {
+  Net.partie = Net.faux = null;
+  Net.log = [];
+  Net.lu = 0;
+  Net.mode = 'salon';
   publier();
-  N.change();
+  Net.change();
 };
 function suivre(s) {
   // un joueur suit l'hôte
-  if (s.e !== N.epoque) {
-    N.epoque = s.e;
-    if (N.log.length > s.n) {
-      N.log.length = Math.max(0, s.n | 0);
-      if (N.S) {
+  if (s.e !== Net.epoque) {
+    Net.epoque = s.e;
+    if (Net.log.length > s.n) {
+      Net.log.length = Math.max(0, s.n | 0);
+      if (Net.partie) {
         refaire();
       }
     }
   }
   const c = cfgL(s.c);
   if (c) {
-    N.cfg = c;
+    Net.cfg = c;
   }
   if (!Number.isInteger(s.g)) {
-    if (N.mode !== 'salon' || N.S) {
-      N.S = null;
-      N.log = [];
-      N.mode = 'salon';
+    if (Net.mode !== 'salon' || Net.partie) {
+      Net.partie = null;
+      Net.log = [];
+      Net.mode = 'salon';
     }
-    N.change();
+    Net.change();
     return;
   }
   if (
     !Array.isArray(s.J) ||
     !s.J.length ||
-    s.J.length > R.maxHumains ||
-    !ent(s.t, 0, 1e7) ||
-    !ent(s.n, 0, 1e6)
+    s.J.length > REGLES.maxHumains ||
+    !entierEntre(s.t, 0, 1e7) ||
+    !entierEntre(s.n, 0, 1e6)
   ) {
     return;
   }
-  if (!N.S || N.graine !== s.g) {
-    const suite = N.graine === s.g && N.log.length;
-    N.graine = s.g;
-    N.J = s.J.map((j) => [String(j[0]).slice(0, 12), String(j[1]).slice(0, 14), j[2] ? 1 : 0]);
+  if (!Net.partie || Net.graine !== s.g) {
+    const suite = Net.graine === s.g && Net.log.length;
+    Net.graine = s.g;
+    Net.J = s.J.map((j) => [String(j[0]).slice(0, 12), String(j[1]).slice(0, 14), j[2] ? 1 : 0]);
     if (!suite) {
-      N.log = [];
-      N.attente = [];
+      Net.log = [];
+      Net.attente = [];
     }
-    N.partie();
-    N.mode = 'jeu';
-    N.change();
+    Net.creerPartie();
+    Net.mode = 'jeu';
+    Net.change();
   }
   for (const w of [s.r, s.w]) {
-    if (!Array.isArray(w) || !ent(w[0], 0, 1e6)) {
+    if (!Array.isArray(w) || !entierEntre(w[0], 0, 1e6)) {
       continue;
     }
     for (let k = 1; k < w.length; k++) {
@@ -455,50 +459,50 @@ function suivre(s) {
       if (!Array.isArray(e) || e.length !== 7 || !e.every(Number.isInteger)) {
         break;
       }
-      if (i < N.log.length) {
-        if (N.log[i].join() !== e.join()) {
-          N.log.length = i;
-          N.log.push(e);
-          if (N.lu > i) {
+      if (i < Net.log.length) {
+        if (Net.log[i].join() !== e.join()) {
+          Net.log.length = i;
+          Net.log.push(e);
+          if (Net.lu > i) {
             refaire();
           }
         }
-      } else if (i === N.log.length) {
-        N.log.push(e);
+      } else if (i === Net.log.length) {
+        Net.log.push(e);
       }
     }
   }
-  if (N.log.length >= s.n) {
-    N.cible = s.t;
+  if (Net.log.length >= s.n) {
+    Net.cible = s.t;
   }
-  const mx = N.log.reduceRight((m, e) => m || (e[1] === N.siege && e[2] ? e[2] : 0), 0);
-  if (N.attente.length && N.attente[0][0] <= mx) {
-    N.attente = N.attente.filter((o) => o[0] > mx);
-    dire({ o: N.attente });
+  const mx = Net.log.reduceRight((m, e) => m || (e[1] === Net.siege && e[2] ? e[2] : 0), 0);
+  if (Net.attente.length && Net.attente[0][0] <= mx) {
+    Net.attente = Net.attente.filter((o) => o[0] > mx);
+    dire({ o: Net.attente });
   }
-  if (N.seq < mx) {
-    N.seq = mx;
+  if (Net.seq < mx) {
+    Net.seq = mx;
   }
   if (Array.isArray(s.h) && emp.has(s.h[0]) && emp.get(s.h[0]) !== s.h[1] && refait < 4) {
     refaire();
   }
 }
 function veiller() {
-  if (!N.net) {
+  if (!Net.net) {
     return;
   }
   ecouter();
   const b = chef();
-  if (N.hote) {
+  if (Net.hote) {
     if (
       b &&
       !b.sameTab &&
-      (b.presence.s.e > N.epoque ||
-        (b.presence.s.e === N.epoque && N.net.peers().some((p) => p.sameTab && p.peer > b.peer)))
+      (b.presence.s.e > Net.epoque ||
+        (b.presence.s.e === Net.epoque && Net.net.peers().some((p) => p.sameTab && p.peer > b.peer)))
     ) {
-      N.hote = false;
+      Net.hote = false;
       dire({ s: null });
-      N.cible = N.S ? N.S.tour : 0;
+      Net.cible = Net.partie ? Net.partie.tour : 0;
     }
     return;
   }
@@ -512,67 +516,67 @@ function veiller() {
     }
     return;
   }
-  if (!N.net.connected()) {
+  if (!Net.net.connected()) {
     return;
   }
   perdu = perdu || Date.now();
   const w = Date.now() - perdu;
-  if (N.mode === 'attente' && !reprise) {
+  if (Net.mode === 'attente' && !reprise) {
     if (w > 6000) {
-      N.sortir();
-      N.erreur('Aucun salon ouvert avec ce code. Vérifie-le auprès de ton ami.');
+      Net.sortir();
+      Net.erreur('Aucun salon ouvert avec ce code. Vérifie-le auprès de ton ami.');
     }
     return;
   }
   // l'hôte est parti : celui qui est le plus avancé prend le relais
-  const m = N.gens()
-    .filter((x) => !N.S || N.J.some((j) => j[0] === x.k))
+  const m = Net.gens()
+    .filter((x) => !Net.partie || Net.J.some((j) => j[0] === x.k))
     .sort((a, b) => b.a - a.a || b.t - a.t || (a.k < b.k ? -1 : 1));
   if (w > 3500 && m[0] && m[0].k === K) {
-    N.hote = true;
+    Net.hote = true;
     reprise = false;
-    N.epoque++;
+    Net.epoque++;
     dern = {};
-    N.log.forEach((e) => {
+    Net.log.forEach((e) => {
       if (e[2]) {
         dern[e[1]] = Math.max(dern[e[1]] || 0, e[2]);
       }
     });
     absents = {};
-    N.mode = N.S ? 'jeu' : 'salon';
+    Net.mode = Net.partie ? 'jeu' : 'salon';
     publier();
-    N.change();
+    Net.change();
   }
 }
 let du = performance.now();
 let dit = '';
 let sauve = 0;
-N.battre = () => {
+Net.battre = () => {
   veiller();
   const now = performance.now();
-  const S = N.S;
-  if (!S) {
+  const partie = Net.partie;
+  if (!partie) {
     du = now;
     return;
   }
-  const maitre = N.hote || !N.net;
-  const dt = 100 / (N.net ? 1 : N.vitesse);
+  const maitre = Net.hote || !Net.net;
+  const dt = 100 / (Net.net ? 1 : Net.vitesse);
   let n = 0;
   const t0 = now;
   if (maitre) {
-    if (N.pause && !N.net) {
+    if (Net.pause && !Net.net) {
       du = now;
       return;
     }
-    if (N.cible > S.tour) {
-      while (N.S.tour < N.cible && performance.now() - t0 < 45) {
+    if (Net.cible > partie.tour) {
+      while (Net.partie.tour < Net.cible && performance.now() - t0 < 45) {
         tour();
       }
-      N.rattrape = N.S.tour < N.cible;
-      N.S.ev.length = 0;
+      Net.rattrape = Net.partie.tour < Net.cible;
+      Net.partie.evenements.length = 0;
       du = performance.now();
-      if (!N.rattrape) {
-        N.cible = 0;
+      if (!Net.rattrape) {
+        Net.cible = 0;
       }
       return;
     }
@@ -584,94 +588,92 @@ N.battre = () => {
       arbitrer();
       tour();
       n++;
-      N.evts(N.S.ev);
-      N.S.ev = [];
+      Net.evts(Net.partie.evenements);
+      Net.partie.evenements = [];
     }
     if (n) {
       publier();
     }
   } else {
-    const loin = N.cible - S.tour;
-    N.rattrape = loin > 40;
-    while (N.S.tour < N.cible && performance.now() - t0 < 45) {
+    const loin = Net.cible - partie.tour;
+    Net.rattrape = loin > 40;
+    while (Net.partie.tour < Net.cible && performance.now() - t0 < 45) {
       tour();
       n++;
-      if (!N.rattrape) {
-        N.evts(N.S.ev);
+      if (!Net.rattrape) {
+        Net.evts(Net.partie.evenements);
       }
-      N.S.ev = [];
+      Net.partie.evenements = [];
     }
   }
   if (n) {
-    N.quand = performance.now();
+    Net.quand = performance.now();
   }
-  if (N.net) {
-    const s = N.log.length + '|' + ((N.S.tour / 20) | 0);
+  if (Net.net) {
+    const s = Net.log.length + '|' + ((Net.partie.tour / 20) | 0);
     if (s !== dit) {
       dit = s;
-      dire({ a: N.log.length, t: N.S.tour });
+      dire({ a: Net.log.length, t: Net.partie.tour });
     }
   }
   if (Date.now() - sauve > 4000) {
     sauve = Date.now();
-    N.sauver();
+    Net.sauver();
   }
-  if (N.S.phase === 2 && N.mode === 'jeu') {
-    N.mode = 'fin';
-    N.change();
+  if (Net.partie.phase === 2 && Net.mode === 'jeu') {
+    Net.mode = 'fin';
+    Net.change();
   }
 };
-N.etat = () =>
-  N.S && N.mode === 'jeu'
+Net.etat = () =>
+  Net.partie && Net.mode === 'jeu'
     ? {
-        v: R.version,
-        n: N.nom,
-        code: N.code,
-        e: N.epoque,
+        v: REGLES.version,
+        n: Net.nom,
+        code: Net.code,
+        e: Net.epoque,
         c: cfgT(),
-        g: N.graine,
-        J: N.J,
-        log: N.log,
-        t: N.S.tour,
+        g: Net.graine,
+        J: Net.J,
+        log: Net.log,
+        t: Net.partie.tour,
       }
     : null;
-N.sauver = () => {
-  const e = N.etat();
+Net.sauver = () => {
+  const e = Net.etat();
   garde('cq-partie', e ? JSON.stringify(e) : null, 1);
 };
-N.lire = () => {
+Net.lire = () => {
   try {
     const e = JSON.parse(garde('cq-partie', undefined, 1) || 'null');
-    return e && e.v === R.version && cfgL(e.c) && Array.isArray(e.log) && Array.isArray(e.J) ? e : null;
+    return e && e.v === REGLES.version && cfgL(e.c) && Array.isArray(e.log) && Array.isArray(e.J) ? e : null;
   } catch {
     return null;
   }
 };
-N.reprendre = async (e) => {
-  N.nom = e.n;
-  N.cfg = cfgL(e.c);
-  N.graine = e.g;
-  N.J = e.J;
-  N.log = e.log;
-  N.epoque = e.e | 0;
-  N.seq = Math.max(0, ...e.log.filter((x) => x[2]).map((x) => x[2]));
+Net.reprendre = async (e) => {
+  Net.nom = e.n;
+  Net.cfg = cfgL(e.c);
+  Net.graine = e.g;
+  Net.J = e.J;
+  Net.log = e.log;
+  Net.epoque = e.e | 0;
+  Net.seq = Math.max(0, ...e.log.filter((x) => x[2]).map((x) => x[2]));
   dern = {};
   e.log.forEach((x) => {
     if (x[2]) {
       dern[x[1]] = Math.max(dern[x[1]] || 0, x[2]);
     }
   });
-  N.partie();
-  N.seq = Math.max(0, ...e.log.filter((x) => x[1] === N.siege).map((x) => x[2]));
-  N.cible = e.t;
-  N.mode = 'jeu';
-  if (e.code && N.room) {
+  Net.creerPartie();
+  Net.seq = Math.max(0, ...e.log.filter((x) => x[1] === Net.siege).map((x) => x[2]));
+  Net.cible = e.t;
+  Net.mode = 'jeu';
+  if (e.code && Net.room) {
     reprise = true;
-    await N.entrer(e.code);
+    await Net.entrer(e.code);
   } else if (e.code) {
-    N.code = '';
+    Net.code = '';
   }
-  N.change();
+  Net.change();
 };
-
-export const Net = N;

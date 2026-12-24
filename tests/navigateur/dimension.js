@@ -24,7 +24,7 @@ await jouer(async ({ pg, at }) => {
     await A.waitForTimeout(900);
   }
   const cd = '#magies button >> nth=2';
-  const n = () => B.evaluate(() => [__t.Net.S.P[2].n, __t.S.P[2].n, !!__t.Net.faux]);
+  const n = () => B.evaluate(() => [__t.Net.partie.pays[2].cases, __t.partie.pays[2].cases, !!__t.Net.faux]);
   const lg = (g) => g.$$eval('#tlignes div', (l) => l.map((x) => x.textContent));
   const jo = (g) => g.$$eval('#journal div', (l) => l.map((x) => x.textContent));
   const bl = () => B.evaluate(() => +getComputedStyle(document.getElementById('blanc')).opacity);
@@ -32,7 +32,7 @@ await jouer(async ({ pg, at }) => {
   console.log('sans magie :', await A.textContent('#annonce'));
   for (const g of [A, B]) {
     await g.evaluate(() => {
-      __t.Net.S.P[1].res[4] = 140;
+      __t.Net.partie.pays[1].ressources[4] = 140;
     });
   }
   await A.waitForTimeout(250);
@@ -45,7 +45,7 @@ await jouer(async ({ pg, at }) => {
   );
   await A.screenshot({ path: capture('d0') });
   await B.evaluate(() => {
-    const b = __t.Net.S.P[2].bord[0];
+    const b = __t.Net.partie.pays[2].bord[0];
     __t.vers(b % 1000, (b / 1000) | 0, 6);
   });
   await B.waitForTimeout(200);
@@ -105,17 +105,20 @@ await jouer(async ({ pg, at }) => {
   await B.screenshot({ path: capture('d4') });
   console.log(
     'minage dans le rêve annulé :',
-    await B.evaluate(() => __t.Net.S.P[2].action <= __t.Net.S.tour),
+    await B.evaluate(() => __t.Net.partie.pays[2].action <= __t.Net.partie.tour),
   );
   await B.click('#cases button >> nth=0');
   await B.waitForTimeout(500);
-  console.log('B rejoue vraiment :', await A.evaluate(() => __t.Net.S.P[2].action > __t.Net.S.tour));
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  console.log(
+    'B rejoue vraiment :',
+    await A.evaluate(() => __t.Net.partie.pays[2].action > __t.Net.partie.tour),
+  );
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);

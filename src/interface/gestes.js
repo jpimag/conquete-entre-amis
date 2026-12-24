@@ -5,8 +5,8 @@ import { Pub } from './pub.js';
 import { etat } from './etat.js';
 import { $ } from './dom.js';
 import { borne } from '../commun/nombres.js';
-import { S, moi, noms } from './terrain.js';
-import { cv, cam, caler, zoomer, vers, caseA } from './camera.js';
+import { partie, moi, noms } from './terrain.js';
+import { toile, cam, caler, zoomer, vers, caseA } from './camera.js';
 import { poser } from './construction.js';
 import { dire } from './messages.js';
 import { choisir } from './ressources.js';
@@ -23,8 +23,8 @@ let bouge = 0;
 let appui = 0;
 export let maj = false;
 let long = false;
-cv.addEventListener('pointerdown', (e) => {
-  cv.setPointerCapture(e.pointerId);
+toile.addEventListener('pointerdown', (e) => {
+  toile.setPointerCapture(e.pointerId);
   if (!doigts.size) {
     bouge = 0;
     long = false;
@@ -47,13 +47,13 @@ cv.addEventListener('pointerdown', (e) => {
     }, 450);
   }
 });
-cv.addEventListener('pointermove', (e) => {
+toile.addEventListener('pointermove', (e) => {
   etat.souris = [e.clientX, e.clientY];
   const o = doigts.get(e.pointerId);
   if (!o) {
     const i = caseA(...etat.souris);
-    if (S && e.pointerType === 'mouse') {
-      etat.survol = i >= 0 ? S.o[i] : 0;
+    if (partie && e.pointerType === 'mouse') {
+      etat.survol = i >= 0 ? partie.proprio[i] : 0;
     }
     return;
   }
@@ -74,7 +74,7 @@ cv.addEventListener('pointermove', (e) => {
   }
   doigts.set(e.pointerId, n);
 });
-cv.addEventListener('pointerup', (e) => {
+toile.addEventListener('pointerup', (e) => {
   clearTimeout(appui);
   if (!doigts.delete(e.pointerId) || bouge > seuil || long) {
     return;
@@ -95,12 +95,12 @@ cv.addEventListener('pointerup', (e) => {
     clic(e.clientX, e.clientY);
   }
 });
-cv.addEventListener('pointercancel', (e) => {
+toile.addEventListener('pointercancel', (e) => {
   clearTimeout(appui);
   doigts.delete(e.pointerId);
 });
-cv.addEventListener('contextmenu', (e) => e.preventDefault());
-cv.addEventListener(
+toile.addEventListener('contextmenu', (e) => e.preventDefault());
+toile.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();

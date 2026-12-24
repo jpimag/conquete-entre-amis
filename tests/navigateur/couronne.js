@@ -43,7 +43,7 @@ await jouer(async ({ pg, at }) => {
   console.log('A :', await etat(A), '| B :', await etat(B));
   await A.waitForTimeout(300);
   await A.evaluate(() => {
-    const b = __t.Net.S.P[__t.Net.S.roi || 1].bb;
+    const b = __t.Net.partie.pays[__t.Net.partie.roi || 1].cadre;
     __t.vers((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 4);
   });
   await A.waitForTimeout(700);
@@ -83,12 +83,12 @@ await jouer(async ({ pg, at }) => {
   }
   console.log('fin de règne : A', await etat(A), '| B', await etat(B));
   await B.screenshot({ path: capture('c3') });
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);

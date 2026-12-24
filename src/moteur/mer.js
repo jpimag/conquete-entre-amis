@@ -1,16 +1,16 @@
 // Chemins sur l'eau et débarquements
-import { R } from '../regles/index.js';
-import { W, N, v4, couvre } from './carte.js';
+import { REGLES } from '../regles/index.js';
+import { LARGEUR, NB_CASES, voisines, couvre } from './carte.js';
 
 export function installerMer(jeu) {
-  const { S, mer, cote, o, P, ev, allies } = jeu;
+  const { partie, mer, cote, proprio, pays, annoncer, allies } = jeu;
 
   /* --- chemins sur la mer --- */
-  const vu = new Int32Array(N);
-  const par = new Int32Array(N);
-  const file = new Int32Array(N);
+  const vu = new Int32Array(NB_CASES);
+  const par = new Int32Array(NB_CASES);
+  const file = new Int32Array(NB_CASES);
   jeu.marque = 0;
-  function chemin(dep, but, lim = N) {
+  function chemin(dep, but, lim = NB_CASES) {
     jeu.marque++;
     let q = 0;
     let z = 0;
@@ -26,11 +26,11 @@ export function installerMer(jeu) {
         }
         return r;
       }
-      const x = i % W;
+      const x = i % LARGEUR;
       const g1 = x > 0;
-      const d1 = x < W - 1;
-      const h1 = i >= W;
-      const b1 = i < N - W;
+      const d1 = x < LARGEUR - 1;
+      const h1 = i >= LARGEUR;
+      const b1 = i < NB_CASES - LARGEUR;
       const go = (n) => {
         if (mer[n] && vu[n] !== jeu.marque) {
           vu[n] = jeu.marque;
@@ -45,29 +45,29 @@ export function installerMer(jeu) {
         go(i + 1);
       }
       if (h1) {
-        go(i - W);
+        go(i - LARGEUR);
       }
       if (b1) {
-        go(i + W);
+        go(i + LARGEUR);
       }
-      if (g1 && h1 && (mer[i - 1] || mer[i - W])) {
-        go(i - W - 1);
+      if (g1 && h1 && (mer[i - 1] || mer[i - LARGEUR])) {
+        go(i - LARGEUR - 1);
       }
-      if (d1 && h1 && (mer[i + 1] || mer[i - W])) {
-        go(i - W + 1);
+      if (d1 && h1 && (mer[i + 1] || mer[i - LARGEUR])) {
+        go(i - LARGEUR + 1);
       }
-      if (g1 && b1 && (mer[i - 1] || mer[i + W])) {
-        go(i + W - 1);
+      if (g1 && b1 && (mer[i - 1] || mer[i + LARGEUR])) {
+        go(i + LARGEUR - 1);
       }
-      if (d1 && b1 && (mer[i + 1] || mer[i + W])) {
-        go(i + W + 1);
+      if (d1 && b1 && (mer[i + 1] || mer[i + LARGEUR])) {
+        go(i + LARGEUR + 1);
       }
     }
     return null;
   }
   function eau(i) {
     let r = -1;
-    v4(i, (n) => {
+    voisines(i, (n) => {
       if (mer[n] && r < 0) {
         r = n;
       }
@@ -86,44 +86,44 @@ export function installerMer(jeu) {
     return m;
   }
   function trajet(f, c) {
-    if (S.bato.filter((b) => b.f === f).length >= R.bateaux) {
+    if (partie.bateaux.filter((b) => b.f === f).length >= REGLES.bateaux) {
       return 'max';
     }
-    const to = o[c];
+    const to = proprio[c];
     if (to === f || (allies(f, to) && to)) {
       return 'allie';
     }
-    const dst = rive(c, 40, (i) => o[i] === to);
+    const dst = rive(c, 40, (i) => proprio[i] === to);
     if (dst < 0) {
       return 'loin';
     }
     const dep = eau(dst);
     const ch = chemin(dep, (i) => {
-      const x = i % W;
+      const x = i % LARGEUR;
       return (
-        (x && o[i - 1] === f && cote[i - 1]) ||
-        (x < W - 1 && o[i + 1] === f && cote[i + 1]) ||
-        (i >= W && o[i - W] === f && cote[i - W]) ||
-        (i < N - W && o[i + W] === f && cote[i + W])
+        (x && proprio[i - 1] === f && cote[i - 1]) ||
+        (x < LARGEUR - 1 && proprio[i + 1] === f && cote[i + 1]) ||
+        (i >= LARGEUR && proprio[i - LARGEUR] === f && cote[i - LARGEUR]) ||
+        (i < NB_CASES - LARGEUR && proprio[i + LARGEUR] === f && cote[i + LARGEUR])
       );
     });
     return ch ? { to, ch, dst } : 'mer';
   }
   function debarquer(f, c, pct) {
-    const p = P[f];
+    const p = pays[f];
     const v = trajet(f, c);
     if (typeof v === 'string') {
       return v;
     }
     const { to, ch, dst } = v;
-    const tr = Math.floor((p.tr * pct) / 100);
+    const tr = Math.floor((p.troupes * pct) / 100);
     if (tr < 100) {
       return 'troupes';
     }
-    p.tr -= tr;
-    S.bato.push({ id: jeu.ids++, f, to, tr, ch, k: 0, dst });
+    p.troupes -= tr;
+    partie.bateaux.push({ id: jeu.ids++, f, to, troupes: tr, ch, k: 0, dst });
     if (to) {
-      ev('bateau', { f, to, tr });
+      annoncer('bateau', { f, to, troupes: tr });
     }
     return '';
   }

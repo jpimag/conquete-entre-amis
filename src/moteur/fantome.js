@@ -1,66 +1,70 @@
 // Un joueur mort revient dans un pays de bot
-import { R } from '../regles/index.js';
-import { HUM } from './carte.js';
+import { REGLES } from '../regles/index.js';
+import { HUMAIN } from './carte.js';
 
 export function installerFantome(jeu) {
-  const { S, P, de, ev, clore, echanger } = jeu;
+  const { partie, pays, tirer, annoncer, clore, echanger } = jeu;
 
   // fantôme : un joueur mort revient dans un pays de bot tiré au hasard parmi ceux qui ont moins de terres que le plus petit des vrais joueurs, sinon dans le plus petit de tous
   function peutRevenir(p) {
     return (
-      S.phase === 1 &&
+      partie.phase === 1 &&
       !!p &&
-      p.sorte === HUM &&
+      p.sorte === HUMAIN &&
       !p.vivant &&
-      S.tour - S.debut < R.fantome.limite &&
-      P.some((q) => q && q.vivant && q.sorte !== HUM)
+      partie.tour - partie.debut < REGLES.fantome.limite &&
+      pays.some((q) => q && q.vivant && q.sorte !== HUMAIN)
     );
   }
   function revenir(p) {
     const a = p.id;
-    const tous = P.filter((q) => q && q.vivant && q.sorte !== HUM).sort((x, y) => x.n - y.n || x.id - y.id);
-    const bots = tous.some((q) => q.n >= R.fantome.mini) ? tous.filter((q) => q.n >= R.fantome.mini) : tous;
-    const gens = P.filter((q) => q && q.sorte === HUM && q.vivant && !q.absent);
+    const tous = pays
+      .filter((q) => q && q.vivant && q.sorte !== HUMAIN)
+      .sort((x, y) => x.cases - y.cases || x.id - y.id);
+    const bots = tous.some((q) => q.cases >= REGLES.fantome.mini)
+      ? tous.filter((q) => q.cases >= REGLES.fantome.mini)
+      : tous;
+    const gens = pays.filter((q) => q && q.sorte === HUMAIN && q.vivant && !q.absent);
     const l = gens.length
-      ? bots.filter((q) => q.n < Math.min(...gens.map((g) => g.n)))
+      ? bots.filter((q) => q.cases < Math.min(...gens.map((g) => g.cases)))
       : bots.slice(0, Math.ceil(bots.length / 2));
-    const q = l.length ? l[de(l.length)] : bots[0];
+    const q = l.length ? l[tirer(l.length)] : bots[0];
     const b = q.id; // plus aucun vrai joueur : dans la moitié la plus faible
     // les attaques en cours contre ce pays s'arrêtent
-    for (const x of S.att) {
+    for (const x of partie.attaques) {
       if (!x.fin && x.to === b) {
-        P[x.f].tr += x.tr;
+        pays[x.f].troupes += x.troupes;
         x.fin = 1;
       }
     }
-    for (const x of S.bato) {
+    for (const x of partie.bateaux) {
       if (x.f === b) {
-        q.tr += x.tr;
+        q.troupes += x.troupes;
       }
     }
-    for (const n of S.nav) {
-      if (n.o === b) {
-        n.o = a;
+    for (const n of partie.navires) {
+      if (n.proprio === b) {
+        n.proprio = a;
       }
     }
     p.vivant = true;
     p.absent = false;
     echanger(a, b);
-    p.tr = q.tr;
+    p.troupes = q.troupes;
     p.or += q.or;
     p.action = 0;
     p.traitre = 0;
     p.poison = 0;
-    p.libre = R.fantome.gratuites;
-    p.dem.clear();
-    p.renouv.clear();
-    for (const k of P) {
-      if (k && k.rel) {
-        k.rel[a] = 0;
+    p.libre = REGLES.fantome.gratuites;
+    p.demandes.clear();
+    p.renouvellements.clear();
+    for (const k of pays) {
+      if (k && k.relations) {
+        k.relations[a] = 0;
       }
     }
     clore(b);
-    ev('fantome', { p: a, q: b });
+    annoncer('fantome', { p: a, q: b });
   }
   Object.assign(jeu, { peutRevenir, revenir });
 }

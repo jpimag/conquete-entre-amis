@@ -23,21 +23,21 @@ await jouer(async ({ pg, at }) => {
     for (const g of [A, B]) {
       await g.evaluate(() => {
         const n = __t.Net;
-        n.ordre(1, 0, 40, n.S.P[n.siege].bord[0]);
+        n.ordre(1, 0, 40, n.partie.pays[n.siege].bord[0]);
       });
     }
     await A.waitForTimeout(700);
   }
   // même réserve chez les deux, au même tour
-  const T = (await A.evaluate(() => __t.Net.S.tour)) + 8;
+  const T = (await A.evaluate(() => __t.Net.partie.tour)) + 8;
   for (const g of [A, B]) {
     await g.evaluate((T) => {
-      const S = __t.Net.S;
+      const S = __t.Net.partie;
       const pas = S.pas;
       S.pas = (o) => {
         if (S.tour === T) {
           for (const i of [1, 2]) {
-            S.P[i].res = [4, 2, 2, 1];
+            S.pays[i].ressources = [4, 2, 2, 1];
           }
         }
         pas(o);
@@ -46,11 +46,11 @@ await jouer(async ({ pg, at }) => {
   }
   await A.waitForTimeout(1500);
   await A.evaluate(() => {
-    const S = __t.S;
+    const S = __t.partie;
     let x = 0;
     let y = 0;
     let n = 0;
-    S.o.forEach((q, i) => {
+    S.proprio.forEach((q, i) => {
       if (q === 1) {
         x += i % 1000;
         y += (i / 1000) | 0;
@@ -62,10 +62,10 @@ await jouer(async ({ pg, at }) => {
   await A.waitForTimeout(300);
   const ou = () =>
     A.evaluate(() => {
-      const S = __t.S;
+      const S = __t.partie;
       let b = -1;
       let m = 1e9;
-      S.o.forEach((q, i) => {
+      S.proprio.forEach((q, i) => {
         if (q !== 1) {
           return;
         }
@@ -81,10 +81,10 @@ await jouer(async ({ pg, at }) => {
       return [__t.cam.x + ((b % 1000) + 0.5) * __t.cam.z, __t.cam.y + (((b / 1000) | 0) + 0.5) * __t.cam.z];
     });
   const vu = () => {
-    const S = __t.Net.S;
+    const S = __t.Net.partie;
     const c = [0, 0, 0, 0];
-    S.roc.forEach((r) => c[r]++);
-    return JSON.stringify([c.slice(1), S.P[1].res, S.empreinte() && 0]);
+    S.minerais.forEach((r) => c[r]++);
+    return JSON.stringify([c.slice(1), S.pays[1].ressources, S.empreinte() && 0]);
   };
   await A.click('#res button >> nth=0');
   console.log('choisi :', await A.textContent('#annonce'));
@@ -108,13 +108,13 @@ await jouer(async ({ pg, at }) => {
   console.log('clic droit : minerai lâché', (await A.$$eval('#res .pris', (l) => l.length)) === 0);
   // émeraude sur Bob par la roue
   await A.evaluate(() => {
-    const b = __t.S.P[2].bord[0];
+    const b = __t.partie.pays[2].bord[0];
     __t.vers(b % 1000, (b / 1000) | 0, 12);
   });
   await A.waitForTimeout(300);
   const pb = await A.evaluate(() => {
-    const S = __t.S;
-    const i = S.o.findIndex((q) => q === 2);
+    const S = __t.partie;
+    const i = S.proprio.findIndex((q) => q === 2);
     return [__t.cam.x + ((i % 1000) + 0.5) * __t.cam.z, __t.cam.y + (((i / 1000) | 0) + 0.5) * __t.cam.z];
   });
   await A.mouse.click(pb[0], pb[1], { button: 'right' });
@@ -124,8 +124,8 @@ await jouer(async ({ pg, at }) => {
   await B.waitForTimeout(900);
   console.log(
     'alliés',
-    await A.evaluate(() => __t.S.allies(1, 2)),
-    await B.evaluate(() => __t.S.allies(1, 2)),
+    await A.evaluate(() => __t.partie.allies(1, 2)),
+    await B.evaluate(() => __t.partie.allies(1, 2)),
     '| tchat de Bob :',
     await B.$eval('#tlignes div:last-child', (x) => x.textContent),
     '| alerte :',
@@ -135,26 +135,26 @@ await jouer(async ({ pg, at }) => {
   await A.waitForTimeout(700);
   console.log(
     'Bob trahit :',
-    await A.evaluate(() => [__t.S.allies(1, 2), __t.S.estTraitre(__t.S.P[2])].join()),
+    await A.evaluate(() => [__t.partie.allies(1, 2), __t.partie.estTraitre(__t.partie.pays[2])].join()),
   );
   await A.click('#res button >> nth=2');
   await A.mouse.click(pb[0], pb[1]);
   await A.waitForTimeout(700);
   console.log(
     'émeraude puis clic : alliés',
-    await A.evaluate(() => __t.S.allies(1, 2)),
+    await A.evaluate(() => __t.partie.allies(1, 2)),
     'reste',
-    await A.evaluate(() => __t.S.P[1].res[2]),
+    await A.evaluate(() => __t.partie.pays[1].ressources[2]),
   );
   await A.click('#res button >> nth=2');
   console.log('plus rien :', await A.textContent('#annonce'));
   await A.waitForTimeout(400);
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);
@@ -169,11 +169,11 @@ await jouer(async ({ pg, at }) => {
   verif('empreintes identiques', x === y);
   // nuances : trois taches sur chaque pays, en local
   await A.evaluate(() => {
-    const S = __t.S;
-    for (const p of S.P) {
+    const S = __t.partie;
+    for (const p of S.pays) {
       if (p && p.vivant && p.sorte === 1) {
         const v = [];
-        S.o.forEach((q, i) => {
+        S.proprio.forEach((q, i) => {
           if (q === p.id) {
             v.push(i);
           }
@@ -186,8 +186,8 @@ await jouer(async ({ pg, at }) => {
         }
         for (const i of v) {
           const f = ((i % 1000) - x0) / (x1 - x0 + 1);
-          S.roc[i] = f < 0.25 ? 1 : f < 0.5 ? 2 : f < 0.75 ? 3 : 0;
-          S.sale.push(i);
+          S.minerais[i] = f < 0.25 ? 1 : f < 0.5 ? 2 : f < 0.75 ? 3 : 0;
+          S.casesModifiees.push(i);
         }
       }
     }

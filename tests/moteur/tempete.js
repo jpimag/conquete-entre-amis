@@ -7,10 +7,10 @@ function partie(T, g = 5) {
   const S = M.creer({ graine: g, niveau: 1, tribus: 100, joueurs: [{ nom: 'A', cle: 'a' }] });
   S.go = (n = 1) => {
     for (let i = 0; i < n; i++) {
-      S.ev = [];
+      S.evenements = [];
       S.pas([]);
     }
-    return S.ev;
+    return S.evenements;
   };
   S.pas([[1, 1, 1, 0, HU, 0, 0]]);
   while (S.phase !== 1) {
@@ -21,53 +21,53 @@ function partie(T, g = 5) {
   return S;
 }
 function comptes(S) {
-  const n = Array(S.P.length).fill(0);
+  const n = Array(S.pays.length).fill(0);
   const mal = [];
-  for (let i = 0; i < S.o.length; i++) {
-    n[S.o[i]]++;
+  for (let i = 0; i < S.proprio.length; i++) {
+    n[S.proprio[i]]++;
   }
   let bords = 0;
-  for (let i = 0; i < S.o.length; i++) {
-    const p = S.o[i];
+  for (let i = 0; i < S.proprio.length; i++) {
+    const p = S.proprio[i];
     if (!p) {
       continue;
     }
     const x = i % W;
     if (
-      (x && S.o[i - 1] !== p) ||
-      (x < W - 1 && S.o[i + 1] !== p) ||
-      (i >= W && S.o[i - W] !== p) ||
-      (i + W < S.o.length && S.o[i + W] !== p)
+      (x && S.proprio[i - 1] !== p) ||
+      (x < W - 1 && S.proprio[i + 1] !== p) ||
+      (i >= W && S.proprio[i - W] !== p) ||
+      (i + W < S.proprio.length && S.proprio[i + W] !== p)
     ) {
       bords++;
     }
   }
-  for (const p of S.P) {
+  for (const p of S.pays) {
     if (!p || !p.vivant) {
       continue;
     }
     bords -= p.bord.length;
-    if (n[p.id] !== p.n) {
+    if (n[p.id] !== p.cases) {
       mal.push('n ' + p.nom);
     }
     if (new Set(p.bord).size !== p.bord.length) {
       mal.push('doublon');
     }
-    const nb = G.BAT.map(() => 0);
-    for (const s of S.bat) {
-      if (s.o === p.id) {
+    const nb = G.BATIMENTS.map(() => 0);
+    for (const s of S.batiments) {
+      if (s.proprio === p.id) {
         nb[s.type] += s.niv;
       }
     }
-    if (nb.join() !== p.nb.join()) {
+    if (nb.join() !== p.nbBatiments.join()) {
       mal.push('nb ' + p.nom);
     }
   }
   if (bords) {
     mal.push('frontières ' + bords);
   }
-  for (const s of S.bat) {
-    if (S.o[s.c] !== s.o) {
+  for (const s of S.batiments) {
+    if (S.proprio[s.c] !== s.proprio) {
       mal.push('bâtiment');
     }
   }
@@ -77,18 +77,18 @@ function comptes(S) {
   const S = partie(0);
   const f = [];
   let avance = 0;
-  let sx = S.temp.x;
-  let sy = S.temp.y;
+  let sx = S.tempete.x;
+  let sy = S.tempete.y;
   let saut = 0;
   for (let i = 1; i <= 1500; i++) {
     S.go();
-    const d = Math.hypot(S.temp.x - sx, S.temp.y - sy);
-    sx = S.temp.x;
-    sy = S.temp.y;
+    const d = Math.hypot(S.tempete.x - sx, S.tempete.y - sy);
+    sx = S.tempete.x;
+    sy = S.tempete.y;
     saut = Math.max(saut, d);
     avance += d;
     if (i % 300 === 0) {
-      f.push(S.temp.f);
+      f.push(S.tempete.f);
     }
   }
   verif(
@@ -106,19 +106,19 @@ function comptes(S) {
 }
 // posée sur la frontière de deux pays
 function dessus(S, c, f = 100) {
-  S.debut = S.tour - Math.ceil(((f - 10) * G.R.tempete.monte) / 90);
-  Object.assign(S.temp, { x: (c % W) * 100, y: ((c / W) | 0) * 100, vx: 0, vy: 0, but: c });
+  S.debut = S.tour - Math.ceil(((f - 10) * G.REGLES.tempete.monte) / 90);
+  Object.assign(S.tempete, { x: (c % W) * 100, y: ((c / W) | 0) * 100, vx: 0, vy: 0, but: c });
 }
 {
   const S = partie(900);
-  const A = S.P.filter((p) => p && p.vivant).sort((a, b) => b.n - a.n)[0];
-  const c = A.bord.find((i) => S.o[i + 1] && S.o[i + 1] !== A.id) || A.bord[0];
+  const A = S.pays.filter((p) => p && p.vivant).sort((a, b) => b.cases - a.cases)[0];
+  const c = A.bord.find((i) => S.proprio[i + 1] && S.proprio[i + 1] !== A.id) || A.bord[0];
   const morceaux = () => {
     let m = 0;
     for (let y = -20; y <= 20; y++) {
       for (let x = -20; x < 20; x++) {
         const i = c + y * W + x;
-        if (S.o[i] !== S.o[i + 1]) {
+        if (S.proprio[i] !== S.proprio[i + 1]) {
           m++;
         }
       }
@@ -138,7 +138,7 @@ function dessus(S, c, f = 100) {
   for (let y = -25; y <= 25; y++) {
     for (let x = -25; x <= 25; x++) {
       if (x * x + y * y <= 625) {
-        const p = S.o[c + y * W + x];
+        const p = S.proprio[c + y * W + x];
         if (p) {
           n.set(p, (n.get(p) || 0) + 1);
         }
@@ -146,7 +146,7 @@ function dessus(S, c, f = 100) {
     }
   }
   const plus = [...n].sort((a, b) => b[1] - a[1])[0][0];
-  verif('le malus est pour le pays le plus couvert', S.temp.v === plus, S.P[plus].nom);
+  verif('le malus est pour le pays le plus couvert', S.tempete.v === plus, S.pays[plus].nom);
   const loin = HU;
   const poussieres = () => {
     let n = 0;
@@ -159,7 +159,7 @@ function dessus(S, c, f = 100) {
   };
   for (let k = 0; k < 45; k++) {
     dessus(S, loin);
-    S.att.length = 0;
+    S.attaques.length = 0;
     S.go();
   }
   verif(
@@ -169,46 +169,46 @@ function dessus(S, c, f = 100) {
   );
   let mal = 0;
   let nr = 0;
-  for (let i = 0; i < S.o.length; i++) {
+  for (let i = 0; i < S.proprio.length; i++) {
     if (S.radio[i]) {
       nr++;
-      if (S.o[i]) {
+      if (S.proprio[i]) {
         mal++;
       }
     }
   }
   verif(
     'traces libres et bien comptées',
-    !mal && nr === S.nRadio && !comptes(S).length,
-    nr + ' = ' + S.nRadio,
+    !mal && nr === S.nbRadio && !comptes(S).length,
+    nr + ' = ' + S.nbRadio,
   );
 }
 // Un seul clic nettoie toutes les traces à portée
 {
   const S = partie(700);
-  const p = S.P[1];
+  const p = S.pays[1];
   p.absent = false;
-  for (const q of S.P) {
+  for (const q of S.pays) {
     if (q && q.id > 1 && q.vivant) {
       if (S.touche(1, q.id)) {
-        q.tr = 0;
+        q.troupes = 0;
       }
     }
   }
   const c = p.bord[p.bord.length >> 1];
-  p.tr = 3e6;
+  p.troupes = 3e6;
   for (let k = 0; k < 60; k++) {
     dessus(S, c);
-    S.att.length = 0;
+    S.attaques.length = 0;
     S.go();
   }
   for (let k = 0; k < 45; k++) {
     dessus(S, 80 * 1000 + 850);
-    S.att.length = 0;
+    S.attaques.length = 0;
     S.go();
   }
   const l = S.traces(1);
-  const n0 = p.n;
+  const n0 = p.cases;
   const coul = () => {
     let n = 0;
     for (const i of l) {
@@ -220,68 +220,68 @@ function dessus(S, c, f = 100) {
   };
   const c0 = coul();
   verif('traces à portée trouvées', c0 > 40, l.length + ' cases, dont ' + c0 + ' de poussière');
-  const loin = S.radio.findIndex((v, i) => !v && !S.o[i] && M.terre[i]);
+  const loin = S.radio.findIndex((v, i) => !v && !S.proprio[i] && M.terre[i]);
   S.pas([[S.tour + 1, 1, 50, 20, 60, loin, 0]]);
-  verif('un clic ailleurs ne lance rien', !S.nets.length);
-  p.tr = 5e4;
+  verif('un clic ailleurs ne lance rien', !S.nettoyages.length);
+  p.troupes = 5e4;
   S.pas([[S.tour + 1, 1, 51, 20, 20, l[l.length >> 1], 0]]);
-  const env = S.nets[0] ? S.nets[0].tr : 0;
+  const env = S.nettoyages[0] ? S.nettoyages[0].troupes : 0;
   let k = 0;
   let rendu = 0;
-  while (S.nets.length && k++ < 100) {
-    S.att.length = 0;
-    rendu = S.nets[0].tr;
+  while (S.nettoyages.length && k++ < 100) {
+    S.attaques.length = 0;
+    rendu = S.nettoyages[0].troupes;
     dessus(S, 80 * 1000 + 850);
     S.go();
   }
   verif(
     'un seul clic à 20 % de 5K habitants les enlève toutes',
-    coul() <= c0 * 0.05 && p.n >= n0 + c0 * 0.8 && k < 60,
-    c0 + ' → ' + coul() + ' en ' + k / 10 + ' s, pays ' + n0 + ' → ' + p.n,
+    coul() <= c0 * 0.05 && p.cases >= n0 + c0 * 0.8 && k < 60,
+    c0 + ' → ' + coul() + ' en ' + k / 10 + ' s, pays ' + n0 + ' → ' + p.cases,
   );
   verif(
     'ça coûte des troupes, le reste revient',
-    env > 0 && !S.nets.length && !comptes(S).length,
+    env > 0 && !S.nettoyages.length && !comptes(S).length,
     'envoyé ' + env / 1e4 + 'K, reste environ ' + (rendu / 1e4).toFixed(2) + 'K',
   );
 }
 {
   const S = partie(500);
-  const p = S.P[1];
-  const n0 = p.n;
+  const p = S.pays[1];
+  const n0 = p.cases;
   let min = n0;
   for (let k = 0; k < 300; k++) {
     dessus(S, p.bord[0]);
     if (k === 50) {
       p.geante = 0;
     }
-    S.att.length = 0;
+    S.attaques.length = 0;
     S.go();
-    S.temp.gros = k < 200 ? S.tour + 9 : 0;
-    min = Math.min(min, p.n);
+    S.tempete.gros = k < 200 ? S.tour + 9 : 0;
+    min = Math.min(min, p.cases);
   }
   for (let k = 0; k < 60; k++) {
     dessus(S, 80 * 1000 + 850);
-    S.att.length = 0;
+    S.attaques.length = 0;
     S.go();
-    min = Math.min(min, p.n);
+    min = Math.min(min, p.cases);
   }
-  const record = p.maxn;
+  const record = p.maxCases;
   {
-    const n1 = p.n;
+    const n1 = p.cases;
     const l = S.traces(1);
     p.absent = false;
-    p.tr = 5e6;
+    p.troupes = 5e6;
     S.pas([[S.tour + 1, 1, 77, 20, 80, l[0], 0]]);
     for (let k = 0; k < 120; k++) {
       dessus(S, 80 * 1000 + 850);
-      S.att.length = 0;
+      S.attaques.length = 0;
       S.go();
     }
     verif(
       'ce qui est nettoyé reste acquis',
-      p.n > n1 + l.length * 0.5,
-      n1 + ' → ' + p.n + ' pour ' + l.length + ' cases à portée',
+      p.cases > n1 + l.length * 0.5,
+      n1 + ' → ' + p.cases + ' pour ' + l.length + ' cases à portée',
     );
   }
   verif(
@@ -293,29 +293,29 @@ function dessus(S, c, f = 100) {
 // Tempête géante
 {
   const S = partie(1300);
-  const p = S.P[1];
+  const p = S.pays[1];
   const k = G.SORTS.findIndex((s) => s.nom === 'Tempête géante');
   const o = () => S.pas([[S.tour + 1, 1, 90 + S.tour, 16, k, 0, 0]]);
   p.absent = false;
-  p.res[4] = 19;
+  p.ressources[4] = 19;
   o();
   verif('géante refusée à 19 de magie', !p.geante);
-  p.res[4] = 60;
-  const r0 = S.temp.r;
+  p.ressources[4] = 60;
+  const r0 = S.tempete.r;
   const l = [];
   o();
-  l.push(S.temp.r);
+  l.push(S.tempete.r);
   let pire = 0;
   for (let i = 0; i < 60; i++) {
     const a = performance.now();
     S.go();
     pire = Math.max(pire, performance.now() - a);
-    l.push(S.temp.r);
+    l.push(S.tempete.r);
   }
   const saut = Math.max(...l.map((v, i) => (i ? Math.abs(v - l[i - 1]) : 0)));
   verif(
     'diamètre ×5 pendant 3 s, avec transition',
-    p.res[4] === 40 &&
+    p.ressources[4] === 40 &&
       Math.max(...l) === r0 * 5 &&
       l.filter((v) => v === r0 * 5).length >= 29 &&
       saut <= r0 * 0.81 &&
@@ -332,40 +332,40 @@ function dessus(S, c, f = 100) {
   );
   verif('assez rapide', pire < 60, pire.toFixed(0) + ' ms au pire tour');
   o();
-  verif('une seule fois par partie', p.res[4] === 40);
+  verif('une seule fois par partie', p.ressources[4] === 40);
   verif('comptes justes après la géante', !comptes(S).length, comptes(S).slice(0, 3).join());
 }
 {
   const prises = (f) => {
     const S = partie(600);
-    const V = S.P.filter((p) => p && p.vivant && p.sorte === 1);
+    const V = S.pays.filter((p) => p && p.vivant && p.sorte === 1);
     let A;
     let d;
     for (const a of V) {
       for (const b of V) {
-        if (!d && a !== b && b.n > 600 && S.touche(a.id, b.id)) {
+        if (!d && a !== b && b.cases > 600 && S.touche(a.id, b.id)) {
           A = a;
           d = b.id;
         }
       }
     }
-    const D = S.P[d];
-    const n0 = D.n;
-    S.att.length = 0;
-    A.ally.delete(d);
-    D.ally.delete(A.id);
-    A.tr = 2e6;
-    D.tr = 2e5;
+    const D = S.pays[d];
+    const n0 = D.cases;
+    S.attaques.length = 0;
+    A.allies.delete(d);
+    D.allies.delete(A.id);
+    A.troupes = 2e6;
+    D.troupes = 2e5;
     S.essaiAttaque(A.id, d, 1.5e5);
-    const a = S.att.at(-1);
+    const a = S.attaques.at(-1);
     let t = 0;
     while (a && !a.fin && t++ < 400) {
-      S.temp.v = f ? d : 0;
-      S.temp.f = f;
-      D.tr = 2e5;
+      S.tempete.v = f ? d : 0;
+      S.tempete.f = f;
+      D.troupes = 2e5;
       S.avance(a);
     }
-    return n0 - D.n;
+    return n0 - D.cases;
   };
   const x = [0, 50, 100].map(prises);
   verif(
@@ -378,14 +378,14 @@ function dessus(S, c, f = 100) {
   let t = 0;
   for (let g = 5; g < 8; g++) {
     const S = partie(1500, g);
-    for (const s of [...S.bat].slice(0, 12)) {
-      if (!S.bat.includes(s)) {
+    for (const s of [...S.batiments].slice(0, 12)) {
+      if (!S.batiments.includes(s)) {
         continue;
       }
       for (let k = 0; k < 60; k++) {
         dessus(S, s.c);
         S.go();
-        t += S.ev.filter((e) => e.t === 'ravage').length;
+        t += S.evenements.filter((e) => e.t === 'ravage').length;
       }
     }
   }
@@ -393,31 +393,31 @@ function dessus(S, c, f = 100) {
 }
 {
   const S = partie(900);
-  const A = S.P.filter((p) => p && p.vivant).sort((a, b) => b.n - a.n)[0];
+  const A = S.pays.filter((p) => p && p.vivant).sort((a, b) => b.cases - a.cases)[0];
   const c = A.bord[0];
   const l = [];
   for (let y = -9; y <= 9; y++) {
     for (let x = -9; x <= 9; x++) {
       const i = c + y * W + x;
-      if (S.o[i] === A.id) {
-        if (!S.roc[i]) {
-          S.nRoc++;
+      if (S.proprio[i] === A.id) {
+        if (!S.minerais[i]) {
+          S.nbMinerais++;
         }
-        S.roc[i] = 3;
+        S.minerais[i] = 3;
         l.push(i);
       }
     }
   }
-  S.att.length = 0;
+  S.attaques.length = 0;
   for (let k = 0; k < 30; k++) {
     dessus(S, c);
-    S.att.length = 0;
+    S.attaques.length = 0;
     S.go();
   }
   verif(
     'le diamant et la netherite ne bougent pas',
-    l.filter((i) => S.o[i] === A.id).length >= l.length * 0.97,
-    l.filter((i) => S.o[i] === A.id).length + ' cases sur ' + l.length,
+    l.filter((i) => S.proprio[i] === A.id).length >= l.length * 0.97,
+    l.filter((i) => S.proprio[i] === A.id).length + ' cases sur ' + l.length,
   );
 }
 const deux = () => {

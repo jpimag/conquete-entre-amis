@@ -18,18 +18,18 @@ await jouer(async ({ c, pg, at, errs }) => {
   await A.mouse.click(...(await at(A, 3.6, 48.6)));
   await A.waitForTimeout(200);
   await B.mouse.click(...(await at(B, -4, 39.5)));
-  await A.waitForFunction(() => __t.S.phase === 1);
+  await A.waitForFunction(() => __t.partie.phase === 1);
   await A.waitForTimeout(500);
-  const T = (await A.evaluate(() => __t.S.tour)) + 8;
+  const T = (await A.evaluate(() => __t.partie.tour)) + 8;
   for (const g of [A, B]) {
     await g.evaluate((T) => {
-      const S = __t.Net.S;
+      const S = __t.Net.partie;
       const pas = S.pas;
       S.pas = (o) => {
         pas(o);
         if (S.tour === T) {
-          S.P[1].res[4] = 450;
-          S.P[1].res[1] = 45;
+          S.pays[1].ressources[4] = 450;
+          S.pays[1].ressources[1] = 45;
         }
       };
     }, T);
@@ -51,12 +51,12 @@ await jouer(async ({ c, pg, at, errs }) => {
   console.log('poison :', await an(A));
   const viser = (g, q) =>
     g.evaluate((q) => {
-      const S = __t.S;
-      const b = S.P[q].bb;
+      const S = __t.partie;
+      const b = S.pays[q].cadre;
       let m = null;
       let d = 1e9;
       for (let i = 0; i < 574000; i++) {
-        if (S.o[i] === q) {
+        if (S.proprio[i] === q) {
           const x = i % 1000;
           const y = (i / 1000) | 0;
           const e = (x - (b[0] + b[2]) / 2) ** 2 + (y - (b[1] + b[3]) / 2) ** 2;
@@ -106,7 +106,7 @@ await jouer(async ({ c, pg, at, errs }) => {
         let k = 0;
         for (let y = 0; y < 574; y++) {
           for (let x = X - 18; x <= X + 18; x++) {
-            if (__t.S.terre[y * 1000 + x]) {
+            if (__t.partie.terre[y * 1000 + x]) {
               k++;
             }
           }
@@ -123,14 +123,14 @@ await jouer(async ({ c, pg, at, errs }) => {
   await A.waitForTimeout(400);
   console.log(
     'clic droit annule :',
-    await A.evaluate(() => __t.S.P[1].res[1] === 25 && !__t.S.lasers.length),
+    await A.evaluate(() => __t.partie.pays[1].ressources[1] === 25 && !__t.partie.lasers.length),
   );
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 12;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 12;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);
@@ -157,9 +157,9 @@ await jouer(async ({ c, pg, at, errs }) => {
   await g.tap('#lancer');
   await g.waitForTimeout(300);
   await g.evaluate(() => __t.Net.ordre(0, 332 * 1000 + 378));
-  await g.waitForFunction(() => __t.S.phase === 1, null, { timeout: 15000 });
+  await g.waitForFunction(() => __t.partie.phase === 1, null, { timeout: 15000 });
   await g.evaluate(() => {
-    __t.S.P[1].res[1] = 20;
+    __t.partie.pays[1].ressources[1] = 20;
   });
   await g.waitForTimeout(300);
   await g.tap('#onglets [data-f=magies]');
@@ -173,11 +173,14 @@ await jouer(async ({ c, pg, at, errs }) => {
     'téléphone, 1er toucher :',
     await g.textContent('#annonce'),
     '| tiré',
-    await g.evaluate(() => __t.S.lasers.length),
+    await g.evaluate(() => __t.partie.lasers.length),
   );
   await g.screenshot({ path: capture('la-tel2') });
   await g.touchscreen.tap(252, 350);
   await g.waitForTimeout(500);
-  console.log('2e toucher : tiré', await g.evaluate(() => __t.S.lasers.length + ' / ' + __t.S.P[1].res[1]));
+  console.log(
+    '2e toucher : tiré',
+    await g.evaluate(() => __t.partie.lasers.length + ' / ' + __t.partie.pays[1].ressources[1]),
+  );
   await g.screenshot({ path: capture('la-tel3') });
 });

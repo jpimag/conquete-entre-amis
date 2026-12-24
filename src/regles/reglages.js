@@ -1,7 +1,7 @@
 // Tout ce qui se règle pour équilibrer le jeu
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 
-export const R = {
+export const REGLES = {
   version: 39, // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
   maxHumains: 4,
   victoire: 0.7,

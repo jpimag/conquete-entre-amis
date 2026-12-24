@@ -2,12 +2,12 @@
 import { Net } from '../reseau/net.js';
 import { Aspirateur } from './screamer.js';
 import { MiniJeux } from './mini-jeux.js';
-import { R, NIVEAU, orNet, AUTEL } from '../regles/index.js';
+import { REGLES, NIVEAU, orNet, AUTEL } from '../regles/index.js';
 import { Telephone } from './telephone.js';
 import { etat } from './etat.js';
 import { $, el } from './dom.js';
-import { nb } from './format.js';
-import { S, moi } from './terrain.js';
+import { nombre } from './format.js';
+import { partie, moi } from './terrain.js';
 import { tout } from './camera.js';
 import { dire } from './messages.js';
 import { fermer } from './roue.js';
@@ -53,7 +53,7 @@ export function ecrans() {
     $('copier').hidden = !!window.claude;
     $('places').hidden = $('avis').hidden = !Net.net;
     $('places').replaceChildren(
-      ...Array.from({ length: R.maxHumains }, (_, i) =>
+      ...Array.from({ length: REGLES.maxHumains }, (_, i) =>
         el(
           'li',
           g[i] ? '' : 'vide',
@@ -73,7 +73,7 @@ export function ecrans() {
     $('lancer').hidden = !lead;
     $('attente').textContent = !lead
       ? "L'hôte lance la partie quand tout le monde est là."
-      : g.length > R.maxHumains
+      : g.length > REGLES.maxHumains
         ? 'Les 4 premiers jouent, les autres regardent.'
         : Net.net
           ? 'Garde cette page ouverte pendant la partie.'
@@ -81,8 +81,8 @@ export function ecrans() {
             ? 'Astuce : laisse ton doigt appuyé sur la carte pour les alliances et la construction. Deux doigts pour zoomer.'
             : 'Astuce : clic droit (ou appui long) sur la carte pour les alliances et la construction.';
   }
-  if (m === 'fin' && Net.S) {
-    const w = Net.S.P[Net.S.gagnant];
+  if (m === 'fin' && Net.partie) {
+    const w = Net.partie.pays[Net.partie.gagnant];
     const eq = Net.cfg.equipe && Net.siege && w && w.sorte === 0;
     const g = w && (w.id === Net.siege || eq);
     $('ftitre').textContent = g ? 'Victoire !' : (w ? w.nom : 'Personne') + ' gagne';
@@ -183,10 +183,10 @@ $('quitter').onclick = () => {
   }
 };
 $('or').onclick = () => {
-  const p = S && moi && S.P[moi];
+  const p = partie && moi && partie.pays[moi];
   if (p) {
     dire(
-      `Or par seconde : base ${nb(orNet(p, R.or * 10))}, commerce et trains ${nb(p.moy)}${p.double ? ' (×2 acheté)' : ''}${p.nb[AUTEL] ? ` (−${R.autelOr} % avec l'autel maudit)` : ''}`,
+      `Or par seconde : base ${nombre(orNet(p, REGLES.or * 10))}, commerce et trains ${nombre(p.moy)}${p.double ? ' (×2 acheté)' : ''}${p.nbBatiments[AUTEL] ? ` (−${REGLES.autelOr} % avec l'autel maudit)` : ''}`,
       5000,
     );
   }

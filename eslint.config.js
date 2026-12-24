@@ -28,7 +28,7 @@ export default [
         ...globals.node,
         ...globals.browser,
         ...Object.fromEntries(
-          '__t __max __an __dit __yt __v __s __n MAPGEO MiniJeux Moteur OUTIL Pub R RESSOURCES SORTS Aspirateur Net Screamer Testeur'
+          '__t __max __an __dit __yt __v __s __n MAPGEO MiniJeux Moteur OUTIL Pub REGLES RESSOURCES SORTS Aspirateur Net Screamer Testeur'
             .split(' ')
             .map((nom) => [nom, 'writable']),
         ),

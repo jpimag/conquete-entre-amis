@@ -48,7 +48,7 @@ await jouer(async ({ pg, at }) => {
   await A.waitForTimeout(200);
   await B.mouse.click(...(await at(B, -4, 39.5)));
   await A.waitForTimeout(6800);
-  const or = () => __t.Net.S.P.slice(1, 3).map((p) => p.or);
+  const or = () => __t.Net.partie.pays.slice(1, 3).map((p) => p.or);
   console.log(
     'or vu par A',
     await A.evaluate(or),
@@ -65,7 +65,12 @@ await jouer(async ({ pg, at }) => {
   await A.waitForTimeout(300);
   await A.click('#cases button >> nth=1');
   await A.waitForTimeout(400);
-  console.log('mine niveau', await A.evaluate(() => __t.S.P[1].mine + 1), 'or', await A.textContent('#orT'));
+  console.log(
+    'mine niveau',
+    await A.evaluate(() => __t.partie.pays[1].mine + 1),
+    'or',
+    await A.textContent('#orT'),
+  );
   {
     // compte les minages de chacun
     await A.evaluate(() => {
@@ -107,7 +112,7 @@ await jouer(async ({ pg, at }) => {
       await A.waitForTimeout(250);
       v.push((await mg(A)) + ' (' + (await A.textContent('#annonce')) + ')');
     }
-    console.log('magie', v, '| vu par Bob', await B.evaluate(() => __t.Net.S.P[1].res[4]));
+    console.log('magie', v, '| vu par Bob', await B.evaluate(() => __t.Net.partie.pays[1].ressources[4]));
     await A.screenshot({ path: capture('s5') });
     await A.click('#res button >> nth=4');
     console.log('clic sur la magie :', await A.textContent('#annonce'));
@@ -119,7 +124,7 @@ await jouer(async ({ pg, at }) => {
       (await mg(g));
     for (const g of [A, B]) {
       await g.evaluate(() => {
-        __t.Net.S.P[1].res[4] = 5;
+        __t.Net.partie.pays[1].ressources[4] = 5;
       });
     }
     await A.waitForTimeout(250);
@@ -128,7 +133,7 @@ await jouer(async ({ pg, at }) => {
     console.log('clic trop cher :', await A.textContent('#annonce'));
     for (const g of [A, B]) {
       await g.evaluate(() => {
-        __t.Net.S.P[1].res[4] = 25;
+        __t.Net.partie.pays[1].ressources[4] = 25;
       });
     }
     await A.waitForTimeout(250);
@@ -145,7 +150,7 @@ await jouer(async ({ pg, at }) => {
     await A.screenshot({ path: capture('s6') });
     console.log(
       'vu par Bob ×',
-      await B.evaluate(() => __t.Net.S.P[1].multi),
+      await B.evaluate(() => __t.Net.partie.pays[1].multi),
       '| infobulle :',
       await A.getAttribute(cs, 'title'),
     );
@@ -156,12 +161,12 @@ await jouer(async ({ pg, at }) => {
   }
   console.log('tchat de Bob', await B.$$eval('#tlignes div', (l) => l.map((x) => x.textContent)));
   await A.screenshot({ path: capture('s2') });
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);
@@ -182,5 +187,5 @@ await jouer(async ({ pg, at }) => {
   console.log('solo :', await vu(B));
   await B.click('#lancer');
   await B.waitForTimeout(400);
-  console.log('solo testeur', await B.evaluate(() => __t.Net.S.P[1].testeur));
+  console.log('solo testeur', await B.evaluate(() => __t.Net.partie.pays[1].testeur));
 });

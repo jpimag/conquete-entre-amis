@@ -103,14 +103,15 @@ const at = (g, lon, lat) =>
 const etat = (g) =>
   g.evaluate(() => {
     const n = __t.Net;
-    const s = n.S;
+    const s = n.partie;
     return {
       hote: n.hote,
       mode: n.mode,
       tour: s && s.tour,
       log: n.log.length,
       siege: n.siege,
-      terres: s && s.P.slice(1, 5).map((p) => p.nom + (p.absent ? '*' : '') + ':' + p.n + ':' + p.tr),
+      terres:
+        s && s.pays.slice(1, 5).map((p) => p.nom + (p.absent ? '*' : '') + ':' + p.cases + ':' + p.troupes),
       h: s && s.tour,
     };
   });

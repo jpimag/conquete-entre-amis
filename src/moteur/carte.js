@@ -1,10 +1,10 @@
 // La carte et la géométrie des cases, communes à toutes les parties
 import { borne } from '../commun/nombres.js';
-import { R } from '../regles/index.js';
+import { REGLES } from '../regles/index.js';
 
-let W;
-let H;
-let N;
+let LARGEUR;
+let HAUTEUR;
+let NB_CASES;
 let terre;
 let mer;
 let genre;
@@ -12,26 +12,26 @@ let fleuve;
 let relief;
 let cote;
 let nbTerre;
-let capT;
+let capTroupes;
 let neuve; // la carte d'origine, chaque partie en a sa copie car le laser change la terre en eau
 let grandA;
 let grandD;
 let grandV;
-const HUM = 0;
-const NAT = 1;
-const TRI = 2;
+const HUMAIN = 0;
+const NATION = 1;
+const TRIBU = 2;
 function charger(octets, w, h) {
-  W = w;
-  H = h;
-  N = w * h;
-  terre = new Uint8Array(N);
-  mer = new Uint8Array(N);
-  genre = new Uint8Array(N);
-  fleuve = new Uint8Array(N);
-  relief = new Uint8Array(N);
-  cote = new Uint8Array(N);
+  LARGEUR = w;
+  HAUTEUR = h;
+  NB_CASES = w * h;
+  terre = new Uint8Array(NB_CASES);
+  mer = new Uint8Array(NB_CASES);
+  genre = new Uint8Array(NB_CASES);
+  fleuve = new Uint8Array(NB_CASES);
+  relief = new Uint8Array(NB_CASES);
+  cote = new Uint8Array(NB_CASES);
   nbTerre = 0;
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < NB_CASES; i++) {
     const b = octets[i];
     if (b === 0) {
       mer[i] = 1;
@@ -43,9 +43,9 @@ function charger(octets, w, h) {
       genre[i] = fleuve[i] ? 3 : relief[i] < 10 ? 0 : relief[i] < 20 ? 1 : 2;
     }
   }
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < NB_CASES; i++) {
     if (terre[i]) {
-      v4(i, (n) => {
+      voisines(i, (n) => {
         if (mer[n]) {
           cote[i] = 1;
         }
@@ -53,17 +53,17 @@ function charger(octets, w, h) {
     }
   }
   neuve = { terre, mer, cote };
-  capT = new Float64Array(nbTerre + 2);
-  for (let n = 0; n < capT.length; n++) {
-    capT[n] = Math.round(2 * (Math.pow(n * R.echelle, 0.6) * 1000 + 50000));
+  capTroupes = new Float64Array(nbTerre + 2);
+  for (let n = 0; n < capTroupes.length; n++) {
+    capTroupes[n] = Math.round(2 * (Math.pow(n * REGLES.echelle, 0.6) * 1000 + 50000));
   }
   // avantage des grands pays, arrondi pour donner le même résultat dans tous les navigateurs
-  const G = R.grand;
+  const G = REGLES.grand;
   const table = (prof) =>
-    Float64Array.from(capT, (_, n) =>
+    Float64Array.from(capTroupes, (_, n) =>
       n
         ? Math.round(
-            1e5 * (1 - prof / (1 + Math.exp(-G.pente * (Math.log(n * R.echelle) - Math.log(G.milieu))))),
+            1e5 * (1 - prof / (1 + Math.exp(-G.pente * (Math.log(n * REGLES.echelle) - Math.log(G.milieu))))),
           ) / 1e5
         : 1,
     );
@@ -79,46 +79,46 @@ function foule(n, m1, p1, m2, p2) {
   const g = (m, p) => 1 - 1 / (1 + Math.exp((-Math.LN2 / p) * (n - m)));
   return Math.round(1e5 * Math.max(g(m1, p1), 0.25 * g(m2, p2))) / 1e5;
 }
-function v4(i, f) {
-  const x = i % W;
+function voisines(i, f) {
+  const x = i % LARGEUR;
   if (x) {
     f(i - 1);
   }
-  if (x < W - 1) {
+  if (x < LARGEUR - 1) {
     f(i + 1);
   }
-  if (i >= W) {
-    f(i - W);
+  if (i >= LARGEUR) {
+    f(i - LARGEUR);
   }
-  if (i < N - W) {
-    f(i + W);
+  if (i < NB_CASES - LARGEUR) {
+    f(i + LARGEUR);
   }
 }
-function d2(a, b) {
-  const x = (a % W) - (b % W);
-  const y = ((a / W) | 0) - ((b / W) | 0);
+function distance2(a, b) {
+  const x = (a % LARGEUR) - (b % LARGEUR);
+  const y = ((a / LARGEUR) | 0) - ((b / LARGEUR) | 0);
   return x * x + y * y;
 }
-function dist(a, b) {
-  return Math.sqrt(d2(a, b));
+function distance(a, b) {
+  return Math.sqrt(distance2(a, b));
 }
 function couvre(c, r2, f) {
   const r = Math.ceil(Math.sqrt(r2));
-  const x = c % W;
-  const y = (c / W) | 0;
-  for (let b = Math.max(0, y - r); b <= Math.min(H - 1, y + r); b++) {
-    for (let a = Math.max(0, x - r); a <= Math.min(W - 1, x + r); a++) {
+  const x = c % LARGEUR;
+  const y = (c / LARGEUR) | 0;
+  for (let b = Math.max(0, y - r); b <= Math.min(HAUTEUR - 1, y + r); b++) {
+    for (let a = Math.max(0, x - r); a <= Math.min(LARGEUR - 1, x + r); a++) {
       const d = (a - x) ** 2 + (b - y) ** 2;
       if (d <= r2) {
-        f(b * W + a, d);
+        f(b * LARGEUR + a, d);
       }
     }
   }
 }
 export {
-  W,
-  H,
-  N,
+  LARGEUR,
+  HAUTEUR,
+  NB_CASES,
   terre,
   mer,
   genre,
@@ -126,19 +126,19 @@ export {
   relief,
   cote,
   nbTerre,
-  capT,
+  capTroupes,
   neuve,
   grandA,
   grandD,
   grandV,
-  HUM,
-  NAT,
-  TRI,
+  HUMAIN,
+  NATION,
+  TRIBU,
   charger,
   elan,
   foule,
-  v4,
-  d2,
-  dist,
+  voisines,
+  distance2,
+  distance,
   couvre,
 };

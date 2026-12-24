@@ -1,69 +1,69 @@
 // Changer de pays : deux adversaires échangent leurs terres
-import { N } from './carte.js';
-import { ent } from '../commun/nombres.js';
+import { NB_CASES } from './carte.js';
+import { entierEntre } from '../commun/nombres.js';
 
 export function installerEchange(jeu) {
-  const { S, o, P, NP, allies } = jeu;
+  const { partie, proprio, pays, nbPays, allies } = jeu;
 
   // changement de pays : deux adversaires échangent leurs terres, avec bâtiments et minerais. Troupes, or et améliorations restent à chacun
   function echangeable(p, x) {
-    return ent(x, 1, NP - 1) && P[x].vivant && P[p].vivant && !allies(p, x);
+    return entierEntre(x, 1, nbPays - 1) && pays[x].vivant && pays[p].vivant && !allies(p, x);
   }
   function echanger(a, b) {
-    const p = P[a];
-    const q = P[b];
+    const p = pays[a];
+    const q = pays[b];
     const autre = (x) => (x === a ? b : x === b ? a : x);
-    for (let i = 0; i < N; i++) {
-      if (o[i] === a) {
-        o[i] = b;
-      } else if (o[i] === b) {
-        o[i] = a;
+    for (let i = 0; i < NB_CASES; i++) {
+      if (proprio[i] === a) {
+        proprio[i] = b;
+      } else if (proprio[i] === b) {
+        proprio[i] = a;
       }
     }
-    for (const k of ['n', 'bord', 'bb', 'nb']) {
+    for (const k of ['cases', 'bord', 'cadre', 'nbBatiments']) {
       const v = p[k];
       p[k] = q[k];
       q[k] = v;
     }
-    for (const s of S.bat) {
-      if (s.o === a || s.o === b) {
-        const y = autre(s.o);
-        P[s.o].faits[s.type] -= s.paye[s.o] || 0;
-        P[y].faits[s.type] += s.paye[y] || 0;
-        s.o = y;
+    for (const s of partie.batiments) {
+      if (s.proprio === a || s.proprio === b) {
+        const y = autre(s.proprio);
+        pays[s.proprio].faits[s.type] -= s.paye[s.proprio] || 0;
+        pays[y].faits[s.type] += s.paye[y] || 0;
+        s.proprio = y;
       }
     }
     // les deux rappellent leurs troupes, les autres attaquants visent toujours les mêmes terres
-    for (const x of S.att) {
+    for (const x of partie.attaques) {
       if (x.fin) {
         continue;
       }
       if (x.f === a || x.f === b) {
-        P[x.f].tr += x.tr;
+        pays[x.f].troupes += x.troupes;
         x.fin = 1;
       } else {
         x.to = autre(x.to);
       }
     }
-    for (const e of S.nets) {
+    for (const e of partie.nettoyages) {
       if (e.p === a || e.p === b) {
-        P[e.p].tr += e.tr;
+        pays[e.p].troupes += e.troupes;
         e.fin = 1;
       }
     }
-    S.nets = S.nets.filter((e) => !e.fin);
-    for (const e of S.coulees) {
+    partie.nettoyages = partie.nettoyages.filter((e) => !e.fin);
+    for (const e of partie.coulees) {
       e.p = autre(e.p);
     }
-    for (const m of S.mis) {
+    for (const m of partie.missiles) {
       m.to = autre(m.to);
     }
     for (const x of [p, q]) {
-      x.maxn = x.n;
+      x.maxCases = x.cases;
       x.perdu = 1;
     }
-    q.rel[a] = -100;
-    S.refait = true;
+    q.relations[a] = -100;
+    partie.refait = true;
   }
   Object.assign(jeu, { echangeable, echanger });
 }

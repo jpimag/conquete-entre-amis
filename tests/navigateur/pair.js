@@ -32,14 +32,14 @@ const pg = async (h) => {
 const etat = (g) =>
   g.evaluate(() => {
     const n = __t.Net;
-    const s = n.S;
+    const s = n.partie;
     return JSON.stringify({
       hote: n.hote,
       mode: n.mode,
       tour: s && s.tour,
       ordres: n.log.length,
       gens: n.net && n.gens().map((x) => x.nom),
-      j: s && s.P.slice(1, 5).map((p) => p.nom + (p.absent ? '*' : '') + ':' + p.n),
+      j: s && s.pays.slice(1, 5).map((p) => p.nom + (p.absent ? '*' : '') + ':' + p.cases),
     });
   });
 const A = await pg();
@@ -77,12 +77,12 @@ const agir = async (l) => {
   for (let k = 0; k < 5; k++) {
     for (const g of l) {
       await g.evaluate(() => {
-        const S = __t.Net.S;
+        const S = __t.Net.partie;
         const m = __t.Net.siege;
-        for (const i of S.P[m].bord) {
+        for (const i of S.pays[m].bord) {
           for (const n of [i - 1, i + 1, i - 1000, i + 1000]) {
-            if (Moteur.terre[n] && S.o[n] !== m) {
-              return __t.Net.ordre(1, S.o[n], 25, n);
+            if (Moteur.terre[n] && S.proprio[n] !== m) {
+              return __t.Net.ordre(1, S.proprio[n], 25, n);
             }
           }
         }
@@ -102,7 +102,7 @@ if (process.argv[2]) {
 }
 const t0 = Date.now();
 const ok = await L[1]
-  .waitForFunction(() => __t.Net.S.tour > 130, null, { timeout: 25000 })
+  .waitForFunction(() => __t.Net.partie.tour > 130, null, { timeout: 25000 })
   .then(
     () => 1,
     () => 0,

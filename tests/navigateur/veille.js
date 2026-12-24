@@ -32,14 +32,14 @@ const pg = async (h) => {
 const etat = (g) =>
   g.evaluate(() => {
     const n = __t.Net;
-    const s = n.S;
+    const s = n.partie;
     return JSON.stringify({
       hote: n.hote,
       mode: n.mode,
       tour: s && s.tour,
       ordres: n.log.length,
       gens: n.net && n.gens().map((x) => x.nom),
-      j: s && s.P.slice(1, 5).map((p) => p.nom + (p.absent ? '*' : '') + ':' + p.n),
+      j: s && s.pays.slice(1, 5).map((p) => p.nom + (p.absent ? '*' : '') + ':' + p.cases),
     });
   });
 const A = await pg();
@@ -70,10 +70,10 @@ for (let i = 0; i < 3; i++) {
     dep[i],
   );
 }
-await A.waitForFunction(() => __t.Net.S.phase === 1, null, { timeout: 15000 });
+await A.waitForFunction(() => __t.Net.partie.phase === 1, null, { timeout: 15000 });
 const hotes = () => Promise.all(L.map((g) => g.evaluate(() => __t.Net.hote)));
 const dormir = async (i, n) => {
-  const T = await L[(i + 1) % 3].evaluate(() => __t.Net.S.tour);
+  const T = await L[(i + 1) % 3].evaluate(() => __t.Net.partie.tour);
   await L[i].evaluate(() => {
     const t = Date.now() + 15000;
     while (Date.now() < t) {
@@ -88,12 +88,12 @@ const dormir = async (i, n) => {
           (T) => {
             const N = __t.Net;
             return (
-              N.S &&
+              N.partie &&
               N.mode === 'jeu' &&
               !N.rattrape &&
-              N.S.tour > T + 150 &&
+              N.partie.tour > T + 150 &&
               N.gens().length === 3 &&
-              N.S.P.slice(1, 4).every((p) => !p.absent)
+              N.partie.pays.slice(1, 4).every((p) => !p.absent)
             );
           },
           T,
@@ -117,14 +117,14 @@ const dormir = async (i, n) => {
   }
   const h = await hotes();
   verif(n + ' : un seul hôte', h.filter((x) => x).length === 1, h.join());
-  const t = Math.max(...(await Promise.all(L.map((g) => g.evaluate(() => __t.Net.S.tour))))) + 15;
+  const t = Math.max(...(await Promise.all(L.map((g) => g.evaluate(() => __t.Net.partie.tour))))) + 15;
   const e = await Promise.all(
     L.map((g) =>
       g.evaluate(
         (t) =>
           new Promise((r) => {
             setTimeout(() => r('trop long'), 9000);
-            const S = __t.Net.S;
+            const S = __t.Net.partie;
             const pas = S.pas;
             S.pas = (o) => {
               pas(o);

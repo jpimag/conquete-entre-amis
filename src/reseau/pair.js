@@ -210,7 +210,7 @@ function salon(nom) {
       tous({ i: l.i, x: 1 });
     }
   }
-  const S = {
+  const partie = {
     name: nom,
     presence(o) {
       const m = { ...mien };
@@ -233,7 +233,7 @@ function salon(nom) {
     leave() {
       fini = true;
       essai++;
-      salons.delete(S);
+      salons.delete(partie);
       if (lien) {
         try {
           lien.close();
@@ -285,9 +285,9 @@ function salon(nom) {
       } catch {}
     }
   });
-  salons.add(S);
+  salons.add(partie);
   rejoindre();
-  return S;
+  return partie;
 }
 
 export const Pair = {

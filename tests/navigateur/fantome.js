@@ -24,15 +24,15 @@ await jouer(async ({ pg, at }) => {
     await A.waitForTimeout(500);
   }
   // au même tour chez les deux : A n'a plus de troupes et se fait envahir
-  const T0 = (await A.evaluate(() => __t.Net.S.tour)) + 8;
+  const T0 = (await A.evaluate(() => __t.Net.partie.tour)) + 8;
   for (const g of [A, B]) {
     await g.evaluate((T) => {
-      const S = __t.Net.S;
+      const S = __t.Net.partie;
       const pas = S.pas;
       let fait = false;
       S.pas = (o) => {
         pas(o);
-        const p = S.P[1];
+        const p = S.pays[1];
         if (fait || S.tour < T) {
           return;
         }
@@ -40,13 +40,13 @@ await jouer(async ({ pg, at }) => {
           fait = true;
           return;
         }
-        p.tr = 1;
+        p.troupes = 1;
         if (S.tour % 5 === 0) {
           const v =
-            S.P.find((q) => q && q.vivant && q.sorte === 1 && S.touche(q.id, 1)) ||
-            S.P.find((q) => q && q.vivant && q.sorte === 2 && S.touche(q.id, 1));
+            S.pays.find((q) => q && q.vivant && q.sorte === 1 && S.touche(q.id, 1)) ||
+            S.pays.find((q) => q && q.vivant && q.sorte === 2 && S.touche(q.id, 1));
           if (v) {
-            v.tr = Math.max(v.tr, 4e6);
+            v.troupes = Math.max(v.troupes, 4e6);
             S.essaiAttaque(v.id, 1, 3e6);
           }
         }
@@ -81,8 +81,8 @@ await jouer(async ({ pg, at }) => {
   console.log(
     'revenu',
     await A.evaluate(() => {
-      const p = __t.Net.S.P[1];
-      return [p.vivant, p.n, p.libre];
+      const p = __t.Net.partie.pays[1];
+      return [p.vivant, p.cases, p.libre];
     }),
     '|',
     await A.textContent('#annonce'),
@@ -107,7 +107,7 @@ await jouer(async ({ pg, at }) => {
     'après 4 actions :',
     await A.textContent('#aetat'),
     '| mine',
-    await A.evaluate(() => __t.Net.S.P[1].mine),
+    await A.evaluate(() => __t.Net.partie.pays[1].mine),
   );
   await A.click('#cases button >> nth=2');
   await A.waitForTimeout(200);
@@ -129,12 +129,12 @@ await jouer(async ({ pg, at }) => {
   await A.click('#cases button >> nth=3');
   await A.waitForTimeout(400);
   console.log('la suivante :', await A.textContent('#aetat'));
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);

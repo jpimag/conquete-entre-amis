@@ -11,15 +11,15 @@ await jouer(async ({ pg, at }) => {
   await g.waitForTimeout(3000);
   const m = () =>
     g.evaluate(() => {
-      const p = __t.Net.S.P[1];
-      return [p.mine, p.or, p.action - __t.Net.S.tour];
+      const p = __t.Net.partie.pays[1];
+      return [p.mine, p.or, p.action - __t.Net.partie.tour];
     });
   const b = g.locator('#cases button').nth(1);
   const dit = async (q) => console.log(q, await m(), await b.innerText(), 'bloqué', await b.isDisabled());
   await dit('pauvre');
   for (const or of [200000, 800000, 3100000, 9000000]) {
     await g.evaluate((o) => {
-      __t.Net.S.P[1].or = o;
+      __t.Net.partie.pays[1].or = o;
     }, or);
     await g.waitForTimeout(500);
     await dit('or ' + or);
@@ -30,7 +30,7 @@ await jouer(async ({ pg, at }) => {
     }
   }
   await g.evaluate(() => {
-    __t.Net.S.P[1].mine = 1;
+    __t.Net.partie.pays[1].mine = 1;
   });
   await g.waitForTimeout(400);
   await g.locator('#cases button').nth(0).click();
@@ -45,8 +45,8 @@ await jouer(async ({ pg, at }) => {
     await g.getAttribute('#cases button', 'title'),
   );
   await g.evaluate(() => {
-    const p = __t.Net.S.P[1];
-    p.res = [12, 3, 1, 2];
+    const p = __t.Net.partie.pays[1];
+    p.ressources = [12, 3, 1, 2];
     p.mine = 3;
     p.action = 0;
     p.or = 0;
@@ -62,23 +62,25 @@ await jouer(async ({ pg, at }) => {
     'vraie mort',
     await g.evaluate(() => {
       const n = __t.Net;
-      const S = n.S;
-      const p = S.P[1];
+      const S = n.partie;
+      const p = S.pays[1];
       let k = 0;
       for (; k < 3000 && p.vivant; k++) {
-        p.tr = 1;
-        const v = S.P.find((q) => q && q.vivant && q.sorte === 1 && !S.allies(1, q.id) && S.touche(q.id, 1));
+        p.troupes = 1;
+        const v = S.pays.find(
+          (q) => q && q.vivant && q.sorte === 1 && !S.allies(1, q.id) && S.touche(q.id, 1),
+        );
         if (v && k % 20 === 0) {
-          S.essaiAttaque(v.id, 1, v.tr * 0.5);
+          S.essaiAttaque(v.id, 1, v.troupes * 0.5);
         }
-        S.ev = [];
+        S.evenements = [];
         S.pas([]);
       }
-      const e = S.ev.filter((e) => e.t === 'mort' && e.a === 1);
+      const e = S.evenements.filter((e) => e.t === 'mort' && e.a === 1);
       window.__v = e[0] && e[0].p;
-      n.evts(S.ev);
-      S.ev = [];
-      return [k, p.vivant, e.length, S.P.filter((q) => q && q.vivant).length];
+      n.evts(S.evenements);
+      S.evenements = [];
+      return [k, p.vivant, e.length, S.pays.filter((q) => q && q.vivant).length];
     }),
   );
   await g.waitForTimeout(400);

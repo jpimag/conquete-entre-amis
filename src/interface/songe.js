@@ -1,11 +1,11 @@
 // Deuxième dimension, côté affichage
 import { Net } from '../reseau/net.js';
-import { R } from '../regles/index.js';
+import { REGLES } from '../regles/index.js';
 import { Screamer } from './screamer.js';
 import { etat } from './etat.js';
 import { $ } from './dom.js';
-import { S, adopter } from './terrain.js';
-import { fx } from './dessin.js';
+import { partie, adopter } from './terrain.js';
+import { effets } from './dessin.js';
 import { evenements } from './evenements.js';
 
 /* --- deuxième dimension : la victime voit une copie de la partie où tout le monde l'attaque.
@@ -17,16 +17,16 @@ export function partir() {
   if (Net.faux) {
     return;
   }
-  const F = Net.S.copie();
+  const F = Net.partie.copie();
   F.cauchemar(Net.siege);
   Net.fauxOrdres = [];
-  Net.finFaux = Net.S.tour + R.dimension.duree;
+  Net.finFaux = Net.partie.tour + REGLES.dimension.duree;
   Net.faux = F;
   retard = [];
   blanchit = false;
   adopter(F);
-  const l = F.ev;
-  F.ev = [];
+  const l = F.evenements;
+  F.evenements = [];
   Net.songer(l);
 }
 function blanchir() {
@@ -49,13 +49,13 @@ export function revenir() {
   for (const e of document.querySelectorAll('.reve')) {
     e.remove();
   }
-  fx.length = 0;
+  effets.length = 0;
   $('annonce').hidden = true;
   etat.tDire = 0;
   const l = retard;
   retard = [];
-  if (Net.S && Net.mode === 'jeu') {
-    adopter(Net.S);
+  if (Net.partie && Net.mode === 'jeu') {
+    adopter(Net.partie);
     evenements(l);
   }
 }
@@ -81,13 +81,13 @@ Net.songer = (evs) => {
   } finally {
     enSonge = false;
   }
-  if (Net.S.tour >= Net.finFaux || evs.some((e) => e.t === 'mort' && e.a === m)) {
+  if (Net.partie.tour >= Net.finFaux || evs.some((e) => e.t === 'mort' && e.a === m)) {
     blanchir();
   }
 };
 Net.evts = (evs) => {
   if (!Net.faux) {
-    return S === Net.S && evenements(evs);
+    return partie === Net.partie && evenements(evs);
   }
   const m = Net.siege;
   if (evs.some((e) => e.t === 'mort' && e.a === m)) {

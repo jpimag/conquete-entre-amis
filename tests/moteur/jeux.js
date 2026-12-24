@@ -7,14 +7,14 @@ const creer = () => {
   S.seq = 1;
   S.go = (n = 1) => {
     for (let i = 0; i < n; i++) {
-      S.ev = [];
+      S.evenements = [];
       S.pas([]);
     }
   };
   S.ordre = (...o) => {
-    S.ev = [];
+    S.evenements = [];
     S.pas([[S.tour + 1, 1, ++S.seq, ...o, 0, 0, 0].slice(0, 7)]);
-    return S.ev;
+    return S.evenements;
   };
   S.ordre(0, HU);
   while (S.phase !== 1) {
@@ -24,7 +24,7 @@ const creer = () => {
 };
 {
   const S = creer();
-  const p = S.P[1];
+  const p = S.pays[1];
   verif('×1,0 au début', p.jeux === 0);
   const ev = S.ordre(21);
   verif('un jeu fini : +1, annoncé', p.jeux === 1 && ev.some((e) => e.t === 'jeu' && e.p === 1));
@@ -49,34 +49,34 @@ const creer = () => {
   const prises = (k) => {
     const S = creer();
     S.go(600);
-    const V = S.P.filter((p) => p && p.vivant && p.sorte === 1);
+    const V = S.pays.filter((p) => p && p.vivant && p.sorte === 1);
     let A;
     let d;
     for (const a of V) {
       for (const b of V) {
-        if (!d && a !== b && b.n > 600 && S.touche(a.id, b.id)) {
+        if (!d && a !== b && b.cases > 600 && S.touche(a.id, b.id)) {
           A = a;
           d = b.id;
         }
       }
     }
-    const D = S.P[d];
-    const n0 = D.n;
-    S.temp.v = 0;
+    const D = S.pays[d];
+    const n0 = D.cases;
+    S.tempete.v = 0;
     D.jeux = k;
-    S.att.length = 0;
-    A.ally.delete(d);
-    D.ally.delete(A.id);
-    A.tr = 2e6;
-    D.tr = 2e5;
+    S.attaques.length = 0;
+    A.allies.delete(d);
+    D.allies.delete(A.id);
+    A.troupes = 2e6;
+    D.troupes = 2e5;
     S.essaiAttaque(A.id, d, 1.5e5);
-    const a = S.att.at(-1);
+    const a = S.attaques.at(-1);
     let t = 0;
     while (a && !a.fin && t++ < 400) {
-      D.tr = 2e5;
+      D.troupes = 2e5;
       S.avance(a);
     }
-    return n0 - D.n;
+    return n0 - D.cases;
   };
   const x = [0, 1, 5, 10].map(prises);
   verif(

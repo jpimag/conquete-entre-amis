@@ -2,21 +2,21 @@
 import { Pub } from './pub.js';
 import { MiniJeux } from './mini-jeux.js';
 import { Net } from '../reseau/net.js';
-import { ACTIONS, attente, R } from '../regles/index.js';
+import { ACTIONS, attente, REGLES } from '../regles/index.js';
 import { Telephone } from './telephone.js';
 import { etat } from './etat.js';
 import { $, el, set } from './dom.js';
-import { nb } from './format.js';
-import { IC, svg } from './icones.js';
-import { coul } from './drapeaux.js';
-import { S, moi } from './terrain.js';
+import { nombre } from './format.js';
+import { ICONES, svg } from './icones.js';
+import { couleur } from './drapeaux.js';
+import { partie, moi } from './terrain.js';
 import { dire } from './messages.js';
 import { resN, choisir, chances } from './ressources.js';
 import { troque, troquer } from './magie.js';
 import { peut } from './commandes.js';
 
 $('jouer').onclick = () => {
-  const p = moi && S.P[moi];
+  const p = moi && partie.pays[moi];
   if (Pub.attente) {
     return dire(`Regarde d'abord la pub : encore ${Pub.attente} s`, 1500);
   }
@@ -34,7 +34,7 @@ const cases = ACTIONS.map((a, i) => {
   b.type = 'button';
   if (a) {
     b.title = a.info || '';
-    if (IC[a.icone]) {
+    if (ICONES[a.icone]) {
       b.append(svg(a.icone));
     }
     b.append(el('span', '', a.nom));
@@ -46,7 +46,7 @@ const cases = ACTIONS.map((a, i) => {
     if (!peut()) {
       return;
     }
-    if (S.tour < S.P[moi].action && !(S.P[moi].libre && !(a && a.cher))) {
+    if (partie.tour < partie.pays[moi].action && !(partie.pays[moi].libre && !(a && a.cher))) {
       return dire('Attends la fin du temps de recharge');
     }
     if (a && a.pays) {
@@ -68,10 +68,12 @@ const cases = ACTIONS.map((a, i) => {
 });
 // Screamer : on choisit un vrai joueur, encore en vie et connecté
 function effrayables() {
-  return S.P.filter((q) => q && q.sorte === 0 && q.vivant && !q.absent && (q.id !== moi || q.testeur));
+  return partie.pays.filter(
+    (q) => q && q.sorte === 0 && q.vivant && !q.absent && (q.id !== moi || q.testeur),
+  );
 }
 export function viser(v, titre = 'À qui faire peur ?', agir = (q) => Net.ordre(15, q.id)) {
-  const l = v && moi && S ? effrayables() : [];
+  const l = v && moi && partie ? effrayables() : [];
   if (v && !l.length) {
     dire('Aucun autre vrai joueur à viser');
     v = false;
@@ -95,7 +97,7 @@ export function viser(v, titre = 'À qui faire peur ?', agir = (q) => Net.ordre(
       const b = el('button');
       const i = el('i');
       b.type = 'button';
-      i.style.background = coul(q);
+      i.style.background = couleur(q);
       b.append(i, q.id === moi ? 'Moi (essai)' : q.nom);
       b.onclick = () => {
         viser(false);
@@ -126,11 +128,11 @@ $('tiroir').onclick = () => {
 };
 tiroir(ouvert);
 export function recharge(p) {
-  p.res.forEach((n, i) => set(resN[i], n));
-  if (etat.enduit >= 0 && !p.res[etat.enduit]) {
+  p.ressources.forEach((n, i) => set(resN[i], n));
+  if (etat.enduit >= 0 && !p.ressources[etat.enduit]) {
     choisir(-1);
   }
-  const att = Math.max(0, p.action - S.tour);
+  const att = Math.max(0, p.action - partie.tour);
   const r = p.libre ? 0 : att;
   set(
     $('aetat'),
@@ -145,13 +147,15 @@ export function recharge(p) {
   cases.forEach((b, i) => {
     const a = ACTIONS[i];
     if (a && a.cible) {
-      const g = p.testeur || p.libre || p.res[1] >= R.screamer;
+      const g = p.testeur || p.libre || p.ressources[1] >= REGLES.screamer;
       b.disabled = r > 0 || !g;
       set(
         b.lastChild,
-        p.testeur || p.libre || !R.screamer ? 'Gratuit' : `${R.screamer} diamant${R.screamer > 1 ? 's' : ''}`,
+        p.testeur || p.libre || !REGLES.screamer
+          ? 'Gratuit'
+          : `${REGLES.screamer} diamant${REGLES.screamer > 1 ? 's' : ''}`,
       );
-      b.title = g ? a.info : `Il te faut ${R.screamer} diamant : mine pour en trouver`;
+      b.title = g ? a.info : `Il te faut ${REGLES.screamer} diamant : mine pour en trouver`;
       return;
     }
     if (!a || !a.prix) {
@@ -167,7 +171,7 @@ export function recharge(p) {
     const c = a.prix(p);
     const g = p.libre && !a.cher && !a.pays;
     b.disabled = c === undefined || (!g && (att > 0 || p.or < c));
-    set(b.lastChild, c === undefined ? a.fini || 'Niveau max' : g ? 'Gratuit' : nb(c).replace(',0', ''));
+    set(b.lastChild, c === undefined ? a.fini || 'Niveau max' : g ? 'Gratuit' : nombre(c).replace(',0', ''));
     b.classList.toggle('choix', !!a.pays && troque);
     b.title =
       a.info && a.nom !== 'Améliorer la mine'

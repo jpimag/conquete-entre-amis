@@ -1,14 +1,14 @@
 // Étage magie, autel maudit, changement de pays et sorts à viser
-import { SORTS, R } from '../regles/index.js';
+import { SORTS, REGLES } from '../regles/index.js';
 import { Net } from '../reseau/net.js';
 import { Testeur } from './panneau-testeur.js';
 import { Telephone } from './telephone.js';
 import { etat } from './etat.js';
 import { $, el, set } from './dom.js';
-import { W } from './camera.js';
-import { tr } from './format.js';
+import { LARGEUR } from './camera.js';
+import { nbTroupes } from './format.js';
 import { svg } from './icones.js';
-import { S, moi } from './terrain.js';
+import { partie, moi } from './terrain.js';
 import { poser } from './construction.js';
 import { dire } from './messages.js';
 import { dessin, choisir } from './ressources.js';
@@ -37,15 +37,15 @@ const sorts = Array.from({ length: 10 }, (_, i) => {
     if (!peut()) {
       return;
     }
-    const m = S.P[moi];
+    const m = partie.pays[moi];
     const c = s.prix(m);
-    if (s.bat && m.nb[s.bat]) {
-      return S.autel(moi) ? maudire(vise < 0) : dire('Autel maudit encore en construction');
+    if (s.bat && m.nbBatiments[s.bat]) {
+      return partie.autel(moi) ? maudire(vise < 0) : dire('Autel maudit encore en construction');
     }
     if (c === undefined) {
       return dire(`${s.nom} : déjà au maximum`);
     }
-    if (m.res[s.res ?? 4] < c) {
+    if (m.ressources[s.res ?? 4] < c) {
       return dire(manque(s, m));
     }
     if (s.pays || s.laser) {
@@ -53,7 +53,7 @@ const sorts = Array.from({ length: 10 }, (_, i) => {
     }
     if (s.cible) {
       return viser(true, s.cible, (q) => {
-        if ((q.dimFin || 0) > S.tour) {
+        if ((q.dimFin || 0) > partie.tour) {
           return dire(`${q.nom} y est déjà`);
         }
         Net.ordre(16, i, q.id);
@@ -75,8 +75,8 @@ export function boutique(p) {
     const s = SORTS[i];
     const c = s.prix(p);
     set(e.t, s.texte(p));
-    const pose_ = s.bat && p.nb[s.bat];
-    const pret = pose_ && S.autel(moi);
+    const pose_ = s.bat && p.nbBatiments[s.bat];
+    const pret = pose_ && partie.autel(moi);
     set(e.p, pose_ ? (pret ? 'Viser' : '5 s') : c === undefined ? s.fini || 'Max' : c);
     e.classList.toggle('pose', !!pose_);
     e.classList.toggle('pris', (!!s.bat && (etat.pose === s.bat || vise >= 0)) || lance === i);
@@ -85,7 +85,7 @@ export function boutique(p) {
       'aria-label',
       `${s.nom} ${s.texte(p)}, ${c === undefined ? 'maximum atteint' : c + (s.res === 1 ? ' diamants' : ' de magie')}`,
     );
-    e.classList.toggle('cher', pose_ ? !pret : c === undefined || p.res[s.res ?? 4] < c);
+    e.classList.toggle('cher', pose_ ? !pret : c === undefined || p.ressources[s.res ?? 4] < c);
   });
   malediction(p);
 }
@@ -99,7 +99,7 @@ export const malusT = el('b');
 {
   const t = el('span');
   t.append(
-    el('b', '', `−${R.autelOr} % d'or gagné`),
+    el('b', '', `−${REGLES.autelOr} % d'or gagné`),
     el('small', '', 'Effet de ton autel maudit, mine comprise'),
   );
   const b = el('button', '', 'Détruire');
@@ -141,7 +141,7 @@ const paliers = [1, 5, 10, 0].map((n) => {
     if (!peut() || vise < 1) {
       return;
     }
-    const m = S.P[moi].res[4];
+    const m = partie.pays[moi].ressources[4];
     const k = n || m;
     if (!k || m < k) {
       return dire('Pas assez de magie');
@@ -184,15 +184,18 @@ function jeter(k) {
 export function viserSort(i) {
   const k = lance;
   const s = SORTS[k];
-  const p = S.P[moi];
+  const p = partie.pays[moi];
   const r = s.res ?? 4;
-  if (p.res[r] < s.prix(p)) {
+  if (p.ressources[r] < s.prix(p)) {
     maudire(false);
     return dire(manque(s, p));
   }
   if (s.laser) {
-    const X = i % W;
-    if ((Telephone.actif && Math.abs(X - bandeX) > R.laser.largeur / 2) || (Telephone.actif && bandeX < 0)) {
+    const X = i % LARGEUR;
+    if (
+      (Telephone.actif && Math.abs(X - bandeX) > REGLES.laser.largeur / 2) ||
+      (Telephone.actif && bandeX < 0)
+    ) {
       bandeX = X;
       return dire('Touche encore la bande rouge pour tirer', 4000);
     }
@@ -200,26 +203,26 @@ export function viserSort(i) {
     dire('Feu !', 1500);
     return maudire(false);
   }
-  const to = S.o[i];
+  const to = partie.proprio[i];
   if (!to) {
     return dire('Clique sur un pays');
   }
   if (to === moi) {
     return dire('Tu ne peux pas empoisonner ton propre pays');
   }
-  if (S.allies(moi, to)) {
-    return dire(`${S.P[to].nom} est ton allié`);
+  if (partie.allies(moi, to)) {
+    return dire(`${partie.pays[to].nom} est ton allié`);
   }
-  if (!S.empoisonnable(moi, to)) {
-    return dire(`${S.P[to].nom} est déjà empoisonné`);
+  if (!partie.empoisonnable(moi, to)) {
+    return dire(`${partie.pays[to].nom} est déjà empoisonné`);
   }
   Net.ordre(16, k, to);
   maudire(false);
 }
 function manque(s, p) {
   return s.res === 1
-    ? `Il te faut ${s.prix(p)} diamants, tu en as ${p.res[1]}`
-    : `Il te faut ${s.prix(p)} de magie, tu en as ${p.res[4]}`;
+    ? `Il te faut ${s.prix(p)} diamants, tu en as ${p.ressources[1]}`
+    : `Il te faut ${s.prix(p)} de magie, tu en as ${p.ressources[4]}`;
 }
 export function troquer(v) {
   if (v) {
@@ -244,18 +247,18 @@ export function proposer(to) {
   if (to === moi) {
     return dire("C'est déjà ton pays");
   }
-  if (S.allies(moi, to)) {
-    return dire(`${S.P[to].nom} est ton allié`);
+  if (partie.allies(moi, to)) {
+    return dire(`${partie.pays[to].nom} est ton allié`);
   }
   troquer(false);
-  const p = S.P[moi];
-  if (!S.echangeable(moi, to)) {
+  const p = partie.pays[moi];
+  if (!partie.echangeable(moi, to)) {
     return dire('Échange impossible');
   }
-  if (p.or < R.echange) {
+  if (p.or < REGLES.echange) {
     return dire("Pas assez d'or");
   }
-  if (S.tour < p.action) {
+  if (partie.tour < p.action) {
     return dire('Attends la fin du temps de recharge');
   }
   Net.ordre(19, to);
@@ -286,8 +289,8 @@ export function cibler(to) {
   if (to === moi) {
     return dire('Tu ne peux pas maudire ton propre pays');
   }
-  if (S.allies(moi, to)) {
-    return dire(`${S.P[to].nom} est ton allié`);
+  if (partie.allies(moi, to)) {
+    return dire(`${partie.pays[to].nom} est ton allié`);
   }
   vise = to;
   etat.tHud = 0;
@@ -296,35 +299,35 @@ function malediction(p) {
   if (vise < 0) {
     return;
   }
-  if (!S.autel(moi)) {
+  if (!partie.autel(moi)) {
     return maudire(false);
   }
-  if (vise && !S.maudissable(moi, vise)) {
+  if (vise && !partie.maudissable(moi, vise)) {
     vise = 0;
   }
-  const q = S.P[vise];
-  const K = R.malediction;
-  const m = p.res[4];
-  const reste = q ? S.quota(q) : 0;
+  const q = partie.pays[vise];
+  const K = REGLES.malediction;
+  const m = p.ressources[4];
+  const reste = q ? partie.quota(q) : 0;
   const tout = Math.min(m, Math.ceil(reste / K));
-  const mini = q ? Math.ceil(((q.cap || S.max(q)) * R.mauditMin) / 100) : 0;
+  const mini = q ? Math.ceil(((q.cap || partie.max(q)) * REGLES.mauditMin) / 100) : 0;
   $('maudit').hidden = false;
   set(
     mTitre,
     q
       ? reste
-        ? `Maudire ${q.nom} : ${tr(q.tr)} troupes, minimum ${tr(mini)}`
-        : `${q.nom} est déjà au minimum : ${R.mauditMin} % de son maximum (${tr(mini)})`
+        ? `Maudire ${q.nom} : ${nbTroupes(q.troupes)} troupes, minimum ${nbTroupes(mini)}`
+        : `${q.nom} est déjà au minimum : ${REGLES.mauditMin} % de son maximum (${nbTroupes(mini)})`
       : 'Clique sur le pays à maudire',
   );
   paliers.forEach((b, i) => {
     const n = [1, 5, 10, tout][i];
     set(
       b.t,
-      `${i === 3 ? 'Tout ' : ''}−${tr(i === 3 ? Math.min(n * K, reste) : n * K).replace(/,0+(?=\D)/, '')}`,
+      `${i === 3 ? 'Tout ' : ''}−${nbTroupes(i === 3 ? Math.min(n * K, reste) : n * K).replace(/,0+(?=\D)/, '')}`,
     );
     set(b.p, n);
-    b.setAttribute('aria-label', `Tuer ${tr(n * K)} troupes pour ${n} de magie`);
+    b.setAttribute('aria-label', `Tuer ${nbTroupes(n * K)} troupes pour ${n} de magie`);
     b.disabled = !q || !n || n > tout;
   });
 }

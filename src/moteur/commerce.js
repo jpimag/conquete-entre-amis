@@ -1,14 +1,29 @@
 // Cargos, trains et navires de guerre
-import { R, PORT, USINE, VILLE } from '../regles/index.js';
-import { W, N, elan, foule, d2, dist } from './carte.js';
+import { REGLES, PORT, USINE, VILLE } from '../regles/index.js';
+import { LARGEUR, NB_CASES, elan, foule, distance2, distance } from './carte.js';
 
 export function installerCommerce(jeu) {
-  const { S, terre, mer, o, P, de, ev, prendre, gagner, allies, estTraitre, attaquer, chemin, eau } = jeu;
+  const {
+    partie,
+    terre,
+    mer,
+    proprio,
+    pays,
+    tirer,
+    annoncer,
+    prendre,
+    gagner,
+    allies,
+    estTraitre,
+    attaquer,
+    chemin,
+    eau,
+  } = jeu;
 
   /* --- commerce, trains, navires --- */
   const routes = new Map();
   function route(a, b) {
-    const k = a < b ? a * N + b : b * N + a;
+    const k = a < b ? a * NB_CASES + b : b * NB_CASES + a;
     let r = routes.get(k);
     if (r === undefined) {
       const A = eau(Math.min(a, b));
@@ -21,27 +36,27 @@ export function installerCommerce(jeu) {
   // deux pays font affaire s'ils ne se battent pas et si aucun n'est traître
   function negocie(a, b) {
     return (
-      !estTraitre(P[a]) &&
-      !estTraitre(P[b]) &&
-      !S.att.some((x) => (x.f === a && x.to === b) || (x.f === b && x.to === a))
+      !estTraitre(pays[a]) &&
+      !estTraitre(pays[b]) &&
+      !partie.attaques.some((x) => (x.f === a && x.to === b) || (x.f === b && x.to === a))
     );
   }
   // or d'un trajet : on compte les cases du vrai jeu, deux fois plus petites que les nôtres et sans diagonale
   function fret(ch) {
-    const C = R.commerce;
+    const C = REGLES.commerce;
     let d = 0;
     for (let k = 1; k < ch.length; k++) {
       const e = Math.abs(ch[k] - ch[k - 1]);
-      d += e === 1 || e === W ? 2 : 4;
+      d += e === 1 || e === LARGEUR ? 2 : 4;
     }
     return Math.round(C.plein / (1 + Math.exp(-0.03 * (d - C.portee))) + C.case * d);
   }
   // un cargo toutes les 12 s environ par niveau de port, 8 s pour le premier. Chaque essai raté augmente les chances du suivant
   function chargerCargo(s) {
-    const b = elan(P[s.o].nb[PORT]);
-    const f = foule(S.com.length, 165, 25, 400, 50);
+    const b = elan(pays[s.proprio].nbBatiments[PORT]);
+    const f = foule(partie.cargos.length, 165, 25, 400, 50);
     for (let k = 0; k < s.niv; k++) {
-      if (de(Math.max(1, Math.floor(100 / (b * b) / ((s.rate || 0) + 1) / f))) === 0) {
+      if (tirer(Math.max(1, Math.floor(100 / (b * b) / ((s.rate || 0) + 1) / f))) === 0) {
         s.rate = 0;
         return true;
       }
@@ -50,29 +65,31 @@ export function installerCommerce(jeu) {
     return false;
   }
   function naviguer(s) {
-    const loin = (t) => Math.abs((t.c % W) - (s.c % W)) + Math.abs(((t.c / W) | 0) - ((s.c / W) | 0));
+    const loin = (t) =>
+      Math.abs((t.c % LARGEUR) - (s.c % LARGEUR)) + Math.abs(((t.c / LARGEUR) | 0) - ((s.c / LARGEUR) | 0));
     const amis = new Map();
     const ok = (t) => {
-      let v = amis.get(t.o);
+      let v = amis.get(t.proprio);
       if (v === undefined) {
-        v = negocie(s.o, t.o);
-        amis.set(t.o, v);
+        v = negocie(s.proprio, t.proprio);
+        amis.set(t.proprio, v);
       }
       return v;
     };
-    const l = S.bat
-      .filter((t) => t.type === PORT && t.o !== s.o && t.pret <= S.tour && ok(t))
+    const l = partie.batiments
+      .filter((t) => t.type === PORT && t.proprio !== s.proprio && t.pret <= partie.tour && ok(t))
       .sort((a, b) => loin(a) - loin(b) || a.id - b.id);
     const pres = Math.min(l.length, Math.max(4, l.length / 3));
     const poids = l.map(
-      (t, i) => t.niv * (1 + (loin(t) >= 150 ? (i < pres ? 1 : 0) + (allies(s.o, t.o) ? 1 : 0) : 0)),
+      (t, i) =>
+        t.niv * (1 + (loin(t) >= 150 ? (i < pres ? 1 : 0) + (allies(s.proprio, t.proprio) ? 1 : 0) : 0)),
     );
-    let r = de(poids.reduce((a, b) => a + b, 0) || 1);
+    let r = tirer(poids.reduce((a, b) => a + b, 0) || 1);
     for (let i = 0; i < l.length; i++) {
       if (r < poids[i]) {
         const ch = route(s.c, l[i].c);
         if (ch && ch.length > 2) {
-          S.com.push({ id: jeu.ids++, o: s.o, to: l[i].o, ch, k: 0, or: fret(ch) });
+          partie.cargos.push({ id: jeu.ids++, proprio: s.proprio, to: l[i].proprio, ch, k: 0, or: fret(ch) });
         }
         return;
       }
@@ -81,13 +98,13 @@ export function installerCommerce(jeu) {
   }
   // un train toutes les 11 s pour la première usine, un peu moins vite pour chaque niveau de plus
   function chargerTrain(s) {
-    const n = P[s.o].nb[USINE];
+    const n = pays[s.proprio].nbBatiments[USINE];
     const t = Math.max(
       1,
-      Math.floor(((n + 20) * 165) / 21 / (foule(S.trains.length * 7, 560, 100, 900, 150) * elan(n))),
+      Math.floor(((n + 20) * 165) / 21 / (foule(partie.trains.length * 7, 560, 100, 900, 150) * elan(n))),
     );
     for (let k = 0; k < s.niv; k++) {
-      if (de(t) === 0) {
+      if (tirer(t) === 0) {
         return true;
       }
     }
@@ -96,7 +113,7 @@ export function installerCommerce(jeu) {
   // il va vers une ville ou un port au hasard, en s'arrêtant à toutes les gares sur le chemin
   const rails = new Map();
   function voie(a, b) {
-    const k = a < b ? a * N + b : b * N + a;
+    const k = a < b ? a * NB_CASES + b : b * NB_CASES + a;
     let r = rails.get(k);
     if (r === undefined) {
       r = plat(Math.min(a, b), Math.max(a, b));
@@ -105,35 +122,38 @@ export function installerCommerce(jeu) {
     return r;
   }
   function partir(s) {
-    const T = R.train;
+    const T = REGLES.train;
     const amis = new Map();
     const ok = (t) => {
-      if (t.o === s.o) {
+      if (t.proprio === s.proprio) {
         return true;
       }
-      let v = amis.get(t.o);
+      let v = amis.get(t.proprio);
       if (v === undefined) {
-        v = negocie(s.o, t.o);
-        amis.set(t.o, v);
+        v = negocie(s.proprio, t.proprio);
+        amis.set(t.proprio, v);
       }
       return v;
     };
-    const l = S.bat.filter(
+    const l = partie.batiments.filter(
       (t) =>
-        (t.type === VILLE || t.type === PORT) && t.pret <= S.tour && d2(t.c, s.c) <= T.trajet ** 2 && ok(t),
+        (t.type === VILLE || t.type === PORT) &&
+        t.pret <= partie.tour &&
+        distance2(t.c, s.c) <= T.trajet ** 2 &&
+        ok(t),
     );
     const buts = l.map((t) => t.c);
     for (let e = 0; e < 6 && buts.length; e++) {
-      const but = buts.splice(de(buts.length), 1)[0];
+      const but = buts.splice(tirer(buts.length), 1)[0];
       const r = [];
       let c = s.c;
       while (c !== but) {
         let b = -1;
         let m = T.rails ** 2 + 1;
-        const reste = d2(c, but);
+        const reste = distance2(c, but);
         for (const t of l) {
-          const d = d2(t.c, c);
-          if (t.c !== c && d < m && d2(t.c, but) < reste && voie(c, t.c)) {
+          const d = distance2(t.c, c);
+          if (t.c !== c && d < m && distance2(t.c, but) < reste && voie(c, t.c)) {
             m = d;
             b = t.c;
           }
@@ -145,93 +165,99 @@ export function installerCommerce(jeu) {
         c = b;
       }
       if (r.length) {
-        s.train = S.tour + 10;
-        S.trains.push({
-          o: s.o,
+        s.train = partie.tour + 10;
+        partie.trains.push({
+          proprio: s.proprio,
           a: s.c,
           b: r[0],
           l: r.slice(1),
           n: 0,
-          t0: S.tour,
-          fin: S.tour + Math.ceil(dist(s.c, r[0])),
+          t0: partie.tour,
+          fin: partie.tour + Math.ceil(distance(s.c, r[0])),
         });
         return;
       }
     }
   }
   function marine() {
-    for (const b of S.bato) {
+    for (const b of partie.bateaux) {
       b.k += b.retour ? -0.75 : 0.75;
       if (b.retour && b.k <= 0) {
-        P[b.f].tr += b.tr;
+        pays[b.f].troupes += b.troupes;
         b.fin = 1;
         continue;
       }
       if (b.k >= b.ch.length - 1) {
         b.fin = 1;
-        const to = o[b.dst];
+        const to = proprio[b.dst];
         // la plage a été rasée
         if (!terre[b.dst]) {
-          P[b.f].tr += b.tr;
+          pays[b.f].troupes += b.troupes;
           continue;
         }
         if (allies(b.f, to) && to) {
-          P[b.f].tr += b.tr;
+          pays[b.f].troupes += b.troupes;
           continue;
         }
         prendre(b.dst, b.f);
-        attaquer(b.f, to, b.tr, b.dst);
+        attaquer(b.f, to, b.troupes, b.dst);
       }
     }
-    S.bato = S.bato.filter((b) => !b.fin);
-    for (const s of S.bat) {
-      if (s.pret > S.tour) {
+    partie.bateaux = partie.bateaux.filter((b) => !b.fin);
+    for (const s of partie.batiments) {
+      if (s.pret > partie.tour) {
         continue;
       }
       if (s.type === PORT) {
-        if ((S.tour + s.id * 7) % 10 === 0 && chargerCargo(s)) {
+        if ((partie.tour + s.id * 7) % 10 === 0 && chargerCargo(s)) {
           naviguer(s);
         }
-      } else if (s.type === USINE && S.tour >= (s.train || 0) && chargerTrain(s)) {
+      } else if (s.type === USINE && partie.tour >= (s.train || 0) && chargerTrain(s)) {
         partir(s);
       }
     }
-    for (const t of S.trains) {
-      if (S.tour < t.fin) {
+    for (const t of partie.trains) {
+      if (partie.tour < t.fin) {
         continue;
       }
-      const g = S.bat.find((s) => s.c === t.b && (s.type === VILLE || s.type === PORT));
+      const g = partie.batiments.find((s) => s.c === t.b && (s.type === VILLE || s.type === PORT));
       t.ok = 1;
-      if (!g || !P[t.o].vivant) {
+      if (!g || !pays[t.proprio].vivant) {
         continue;
       }
-      const T = R.train;
+      const T = REGLES.train;
       const or = Math.max(
         T.mini,
-        (g.o === t.o ? T.moi : P[t.o].ally.has(g.o) ? T.allie : T.autre) - 5000 * Math.max(0, t.n - 9),
+        (g.proprio === t.proprio ? T.moi : pays[t.proprio].allies.has(g.proprio) ? T.allie : T.autre) -
+          5000 * Math.max(0, t.n - 9),
       );
       t.n++;
-      ev('train', { p: t.o, or: gagner(t.o, or), c: t.b });
-      if (g.o !== t.o) {
-        ev('train', { p: g.o, or: gagner(g.o, or), c: t.b });
+      annoncer('train', { p: t.proprio, or: gagner(t.proprio, or), c: t.b });
+      if (g.proprio !== t.proprio) {
+        annoncer('train', { p: g.proprio, or: gagner(g.proprio, or), c: t.b });
       }
       if (t.l.length) {
         t.ok = 0;
         t.a = t.b;
         t.b = t.l.shift();
-        t.t0 = S.tour;
-        t.fin = S.tour + Math.ceil(dist(t.a, t.b));
+        t.t0 = partie.tour;
+        t.fin = partie.tour + Math.ceil(distance(t.a, t.b));
       }
     }
-    S.trains = S.trains.filter((t) => !t.ok);
-    for (const b of S.com) {
+    partie.trains = partie.trains.filter((t) => !t.ok);
+    for (const b of partie.cargos) {
       b.k += 1;
       if (b.k >= b.ch.length - 1) {
         b.fin = 1;
-        ev('commerce', { p: b.o, to: b.to, or: gagner(b.o, b.or), or2: gagner(b.to, b.or) });
+        annoncer('commerce', {
+          p: b.proprio,
+          to: b.to,
+          or: gagner(b.proprio, b.or),
+          or2: gagner(b.to, b.or),
+        });
       }
     }
-    for (const n of S.nav) {
+    for (const n of partie.navires) {
       if (n.ch) {
         n.k += 0.6;
         if (n.k >= n.ch.length - 1) {
@@ -240,9 +266,9 @@ export function installerCommerce(jeu) {
         } else {
           n.c = n.ch[n.k | 0];
         }
-      } else if ((S.tour + n.id) % 25 === 0) {
-        const c = n.ronde + de(31) - 15 + (de(31) - 15) * W;
-        if (c >= 0 && c < N && mer[c] && Math.abs((c % W) - (n.ronde % W)) < 20) {
+      } else if ((partie.tour + n.id) % 25 === 0) {
+        const c = n.ronde + tirer(31) - 15 + (tirer(31) - 15) * LARGEUR;
+        if (c >= 0 && c < NB_CASES && mer[c] && Math.abs((c % LARGEUR) - (n.ronde % LARGEUR)) < 20) {
           const ch = chemin(c, (i) => i === n.c, 6000);
           if (ch) {
             n.ch = ch;
@@ -251,57 +277,66 @@ export function installerCommerce(jeu) {
         }
       }
       if (
-        (S.tour + n.id) % 50 === 0 &&
+        (partie.tour + n.id) % 50 === 0 &&
         n.pv < 1000 &&
-        S.bat.some((s) => s.type === PORT && s.o === n.o && d2(s.c, n.c) < 900)
+        partie.batiments.some((s) => s.type === PORT && s.proprio === n.proprio && distance2(s.c, n.c) < 900)
       ) {
         n.pv = Math.min(1000, n.pv + 100);
       }
-      if ((S.tour + n.id) % 3) {
+      if ((partie.tour + n.id) % 3) {
         continue;
       }
       const ou = (b) => b.ch[Math.min(b.ch.length - 1, Math.max(0, b.k | 0))];
-      for (const b of S.com) {
-        if (!b.fin && b.o !== n.o && b.to !== n.o && !allies(b.o, n.o) && !b.pris && d2(ou(b), n.c) < 240) {
+      for (const b of partie.cargos) {
+        if (
+          !b.fin &&
+          b.proprio !== n.proprio &&
+          b.to !== n.proprio &&
+          !allies(b.proprio, n.proprio) &&
+          !b.pris &&
+          distance2(ou(b), n.c) < 240
+        ) {
           b.fin = 1;
-          const g = gagner(n.o, b.or);
-          P[b.o].rel[n.o] = Math.max(-100, P[b.o].rel[n.o] - 4);
-          ev('capture', { p: n.o, to: b.o, or: g, c: n.c });
+          const g = gagner(n.proprio, b.or);
+          pays[b.proprio].relations[n.proprio] = Math.max(-100, pays[b.proprio].relations[n.proprio] - 4);
+          annoncer('capture', { p: n.proprio, to: b.proprio, or: g, c: n.c });
           break;
         }
       }
-      if (n.cd > S.tour) {
+      if (n.cd > partie.tour) {
         continue;
       }
-      const cb = S.bato.find((b) => !b.fin && !allies(b.f, n.o) && d2(ou(b), n.c) < 900);
+      const cb = partie.bateaux.find((b) => !b.fin && !allies(b.f, n.proprio) && distance2(ou(b), n.c) < 900);
       if (cb) {
         cb.fin = 1;
-        n.cd = S.tour + 20;
-        ev('coule', { p: n.o, to: cb.f, a: n.c, c: ou(cb), tr: cb.tr });
+        n.cd = partie.tour + 20;
+        annoncer('coule', { p: n.proprio, to: cb.f, a: n.c, c: ou(cb), troupes: cb.troupes });
         continue;
       }
-      const e = S.nav.find((e) => e.pv > 0 && !allies(e.o, n.o) && d2(e.c, n.c) < 900);
+      const e = partie.navires.find(
+        (e) => e.pv > 0 && !allies(e.proprio, n.proprio) && distance2(e.c, n.c) < 900,
+      );
       if (e) {
-        e.pv -= 200 + de(120);
-        n.cd = S.tour + 20;
-        ev('tir', { a: n.c, c: e.c });
+        e.pv -= 200 + tirer(120);
+        n.cd = partie.tour + 20;
+        annoncer('tir', { a: n.c, c: e.c });
         if (e.pv <= 0) {
-          ev('navire', { p: n.o, to: e.o });
+          annoncer('navire', { p: n.proprio, to: e.proprio });
         }
       }
     }
-    S.nav = S.nav.filter((n) => n.pv > 0);
-    S.com = S.com.filter((b) => !b.fin);
-    S.bato = S.bato.filter((b) => !b.fin);
+    partie.navires = partie.navires.filter((n) => n.pv > 0);
+    partie.cargos = partie.cargos.filter((b) => !b.fin);
+    partie.bateaux = partie.bateaux.filter((b) => !b.fin);
   }
   function plat(a, b) {
-    const D = Math.ceil(dist(a, b) / 3);
-    const ax = a % W;
-    const ay = (a / W) | 0;
-    const bx = b % W;
-    const by = (b / W) | 0;
+    const D = Math.ceil(distance(a, b) / 3);
+    const ax = a % LARGEUR;
+    const ay = (a / LARGEUR) | 0;
+    const bx = b % LARGEUR;
+    const by = (b / LARGEUR) | 0;
     for (let k = 1; k < D; k++) {
-      if (!terre[Math.round(ay + ((by - ay) * k) / D) * W + Math.round(ax + ((bx - ax) * k) / D)]) {
+      if (!terre[Math.round(ay + ((by - ay) * k) / D) * LARGEUR + Math.round(ax + ((bx - ax) * k) / D)]) {
         return false;
       }
     }

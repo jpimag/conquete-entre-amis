@@ -1,61 +1,65 @@
 // La couronne du Roi
-import { R } from '../regles/index.js';
-import { HUM } from './carte.js';
+import { REGLES } from '../regles/index.js';
+import { HUMAIN } from './carte.js';
 
 export function installerCouronne(jeu) {
-  const { equipe, S, P, ev, NP } = jeu;
+  const { equipe, partie, pays, annoncer, nbPays } = jeu;
 
   /* --- couronne : tenir assez de terres pendant R.couronne.duree. Tous les bots se retournent contre le Roi (ou contre l'équipe) --- */
   function estRoi(a) {
-    return S.roi > 0 && (a === S.roi || (!!equipe && a > 0 && P[a].sorte === HUM && P[S.roi].sorte === HUM));
+    return (
+      partie.roi > 0 &&
+      (a === partie.roi ||
+        (!!equipe && a > 0 && pays[a].sorte === HUMAIN && pays[partie.roi].sorte === HUMAIN))
+    );
   }
   function contre(p) {
-    return S.roi > 0 && !estRoi(p.id);
+    return partie.roi > 0 && !estRoi(p.id);
   } // ce bot fait partie de la coalition
   function regne() {
-    return Math.max(R.couronne.min, R.couronne.duree - R.couronne.moins * S.chutes);
+    return Math.max(REGLES.couronne.min, REGLES.couronne.duree - REGLES.couronne.moins * partie.chutes);
   }
   function sacrer(r) {
-    S.roi = r;
-    S.roiT = S.tour;
-    S.roiBas = 0;
-    for (const p of P) {
-      if (p && p.vivant && p.sorte !== HUM && contre(p)) {
-        for (const q of P) {
+    partie.roi = r;
+    partie.debutRegne = partie.tour;
+    partie.roiBas = 0;
+    for (const p of pays) {
+      if (p && p.vivant && p.sorte !== HUMAIN && contre(p)) {
+        for (const q of pays) {
           if (q && q.vivant && estRoi(q.id)) {
-            p.ally.delete(q.id);
-            q.ally.delete(p.id);
-            p.renouv.delete(q.id);
-            q.renouv.delete(p.id);
-            p.dem.delete(q.id);
-            q.dem.delete(p.id);
-            p.rel[q.id] = -100;
+            p.allies.delete(q.id);
+            q.allies.delete(p.id);
+            p.renouvellements.delete(q.id);
+            q.renouvellements.delete(p.id);
+            p.demandes.delete(q.id);
+            q.demandes.delete(p.id);
+            p.relations[q.id] = -100;
           }
         }
       }
     }
     // les bots cessent de se battre entre eux
-    for (const x of S.att) {
-      if (!x.fin && x.to && !estRoi(x.to) && !estRoi(x.f) && P[x.f].sorte !== HUM) {
-        P[x.f].tr += x.tr;
+    for (const x of partie.attaques) {
+      if (!x.fin && x.to && !estRoi(x.to) && !estRoi(x.f) && pays[x.f].sorte !== HUMAIN) {
+        pays[x.f].troupes += x.troupes;
         x.fin = 1;
       }
     }
-    for (const x of S.bato) {
-      if (x.to && !estRoi(x.to) && !estRoi(x.f) && P[x.f].sorte !== HUM) {
+    for (const x of partie.bateaux) {
+      if (x.to && !estRoi(x.to) && !estRoi(x.f) && pays[x.f].sorte !== HUMAIN) {
         x.retour = 1;
       }
     }
-    ev('roi', { p: r });
+    annoncer('roi', { p: r });
   }
   function regner() {
-    const tot = S.nTerre - S.nRadio;
+    const tot = partie.nbTerre - partie.nbRadio;
     let b = 0;
     const v = [];
-    for (let i = 1; i < NP; i++) {
-      if (P[i].vivant) {
+    for (let i = 1; i < nbPays; i++) {
+      if (pays[i].vivant) {
         v.push(i);
-        if (!b || P[i].n > P[b].n) {
+        if (!b || pays[i].cases > pays[b].cases) {
           b = i;
         }
       }
@@ -63,13 +67,13 @@ export function installerCouronne(jeu) {
     if (!v.length) {
       return;
     }
-    const eq = equipe ? v.filter((i) => P[i].sorte === HUM) : [];
-    const ne = eq.reduce((s, i) => s + P[i].n, 0);
-    const chef = eq.length ? eq.reduce((a, c) => (P[c].n > P[a].n ? c : a)) : 0;
+    const eq = equipe ? v.filter((i) => pays[i].sorte === HUMAIN) : [];
+    const ne = eq.reduce((s, i) => s + pays[i].cases, 0);
+    const chef = eq.length ? eq.reduce((a, c) => (pays[c].cases > pays[a].cases ? c : a)) : 0;
     const fin = (g) => {
-      S.phase = 2;
-      S.gagnant = g;
-      ev('fin', {});
+      partie.phase = 2;
+      partie.gagnant = g;
+      annoncer('fin', {});
     };
     if (chef && eq.length === v.length) {
       return fin(chef);
@@ -77,22 +81,22 @@ export function installerCouronne(jeu) {
     if (v.length === 1) {
       return fin(b);
     }
-    const r = chef && ne >= tot * R.victoire ? chef : P[b].n >= tot * R.victoire ? b : 0;
+    const r = chef && ne >= tot * REGLES.victoire ? chef : pays[b].cases >= tot * REGLES.victoire ? b : 0;
     if (r) {
       if (estRoi(r)) {
-        S.roi = r;
+        partie.roi = r;
       } else {
         sacrer(r);
       }
-      S.roiBas = 0;
-      if (S.tour - S.roiT >= regne()) {
+      partie.roiBas = 0;
+      if (partie.tour - partie.debutRegne >= regne()) {
         fin(r);
       }
-    } else if (S.roi && ++S.roiBas >= R.couronne.repit) {
-      const p = S.roi;
-      S.roi = 0;
-      S.chutes++;
-      ev('chute', { p });
+    } else if (partie.roi && ++partie.roiBas >= REGLES.couronne.repit) {
+      const p = partie.roi;
+      partie.roi = 0;
+      partie.chutes++;
+      annoncer('chute', { p });
     }
   }
   Object.assign(jeu, { estRoi, contre, regne, regner });

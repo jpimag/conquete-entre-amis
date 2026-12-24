@@ -1,24 +1,28 @@
 // Alliances, demandes et trahisons
-import { R } from '../regles/index.js';
-import { W, N, HUM, TRI } from './carte.js';
+import { REGLES } from '../regles/index.js';
+import { LARGEUR, NB_CASES, HUMAIN, TRIBU } from './carte.js';
 
 export function installerAlliances(jeu) {
-  const { niveau, equipe, S, terre, o, P, ev, NP } = jeu;
+  const { niveau, equipe, partie, terre, proprio, pays, annoncer, nbPays } = jeu;
 
   function allies(a, b) {
-    return a === b || P[a].ally.has(b) || (equipe && a && b && P[a].sorte === HUM && P[b].sorte === HUM);
+    return (
+      a === b ||
+      pays[a].allies.has(b) ||
+      (equipe && a && b && pays[a].sorte === HUMAIN && pays[b].sorte === HUMAIN)
+    );
   }
   function estTraitre(p) {
-    return p.traitre > S.tour;
+    return p.traitre > partie.tour;
   }
   function touche(a, b) {
-    for (const i of P[a].bord) {
-      const x = i % W;
+    for (const i of pays[a].bord) {
+      const x = i % LARGEUR;
       if (
-        (x && o[i - 1] === b && terre[i - 1]) ||
-        (x < W - 1 && o[i + 1] === b && terre[i + 1]) ||
-        (i >= W && o[i - W] === b && terre[i - W]) ||
-        (i < N - W && o[i + W] === b && terre[i + W])
+        (x && proprio[i - 1] === b && terre[i - 1]) ||
+        (x < LARGEUR - 1 && proprio[i + 1] === b && terre[i + 1]) ||
+        (i >= LARGEUR && proprio[i - LARGEUR] === b && terre[i - LARGEUR]) ||
+        (i < NB_CASES - LARGEUR && proprio[i + LARGEUR] === b && terre[i + LARGEUR])
       ) {
         return true;
       }
@@ -28,85 +32,88 @@ export function installerAlliances(jeu) {
 
   /* --- alliances --- */
   function allier(a, b, force) {
-    const fin = S.tour + R.alliance;
-    P[a].ally.set(b, fin);
-    P[b].ally.set(a, fin);
-    P[a].dem.delete(b);
-    P[b].dem.delete(a);
-    P[a].renouv.delete(b);
-    P[b].renouv.delete(a);
-    P[a].rel[b] = Math.min(100, P[a].rel[b] + 30);
-    P[b].rel[a] = Math.min(100, P[b].rel[a] + 30);
-    for (const x of S.att) {
+    const fin = partie.tour + REGLES.alliance;
+    pays[a].allies.set(b, fin);
+    pays[b].allies.set(a, fin);
+    pays[a].demandes.delete(b);
+    pays[b].demandes.delete(a);
+    pays[a].renouvellements.delete(b);
+    pays[b].renouvellements.delete(a);
+    pays[a].relations[b] = Math.min(100, pays[a].relations[b] + 30);
+    pays[b].relations[a] = Math.min(100, pays[b].relations[a] + 30);
+    for (const x of partie.attaques) {
       if ((x.f === a && x.to === b) || (x.f === b && x.to === a)) {
-        P[x.f].tr += x.tr;
+        pays[x.f].troupes += x.troupes;
         x.fin = 1;
       }
     }
-    ev('allies', { a, b, force });
+    annoncer('allies', { a, b, force });
   }
   function demander(a, b) {
-    const p = P[a];
-    const q = P[b];
+    const p = pays[a];
+    const q = pays[b];
     if (!q || a === b || !q.vivant || !p.vivant) {
       return;
     }
-    if (p.ally.has(b)) {
-      if (p.ally.get(b) - S.tour > 600) {
+    if (p.allies.has(b)) {
+      if (p.allies.get(b) - partie.tour > 600) {
         return;
       }
-      p.renouv.add(b);
-      if (q.renouv.has(a) || ((q.sorte !== HUM || q.absent) && q.rel[a] >= 0 && !estTraitre(p))) {
+      p.renouvellements.add(b);
+      if (
+        q.renouvellements.has(a) ||
+        ((q.sorte !== HUMAIN || q.absent) && q.relations[a] >= 0 && !estTraitre(p))
+      ) {
         allier(a, b);
       } else {
-        ev('renouv', { a, b });
+        annoncer('renouv', { a, b });
       }
       return;
     }
-    if (allies(a, b) || q.dem.has(a) || (p['r' + b] || 0) > S.tour) {
+    if (allies(a, b) || q.demandes.has(a) || (p.prochaineDemande.get(b) || 0) > partie.tour) {
       return;
     }
-    if (p.dem.has(b)) {
+    if (p.demandes.has(b)) {
       return allier(a, b);
     }
-    q.dem.set(a, S.tour + R.demande);
-    p['r' + b] = S.tour + 300;
-    ev('demande', { a, b });
+    q.demandes.set(a, partie.tour + REGLES.demande);
+    p.prochaineDemande.set(b, partie.tour + 300);
+    annoncer('demande', { a, b });
   }
   function trahir(a, b) {
-    const p = P[a];
-    const q = P[b];
-    if (!p.ally.has(b)) {
+    const p = pays[a];
+    const q = pays[b];
+    if (!p.allies.has(b)) {
       return;
     }
-    p.ally.delete(b);
-    q.ally.delete(a);
+    p.allies.delete(b);
+    q.allies.delete(a);
     const juste = estTraitre(q);
     if (!juste) {
       p.trahisons++;
-      p.traitre = S.tour + R.traitre * p.trahisons;
-      q.rel[a] = -100;
-      for (let i = 1; i < NP; i++) {
-        if (i !== a && i !== b && P[i].sorte !== HUM) {
-          P[i].rel[a] = Math.max(-100, P[i].rel[a] - 40);
+      p.traitre = partie.tour + REGLES.traitre * p.trahisons;
+      q.relations[a] = -100;
+      for (let i = 1; i < nbPays; i++) {
+        if (i !== a && i !== b && pays[i].sorte !== HUMAIN) {
+          pays[i].relations[a] = Math.max(-100, pays[i].relations[a] - 40);
         }
       }
     }
-    ev('trahison', { a, b, juste, s: (p.trahisons * R.traitre) / 10 });
+    annoncer('trahison', { a, b, juste, s: (p.trahisons * REGLES.traitre) / 10 });
   }
   function veut(q, a) {
     // un bot accepte-t-il l'alliance de a ?
-    const p = P[a];
-    if (estTraitre(p) || q.rel[a] < 0) {
+    const p = pays[a];
+    if (estTraitre(p) || q.relations[a] < 0) {
       return false;
     }
-    if (q.sorte === TRI) {
-      return p.tr > q.tr * 0.6;
+    if (q.sorte === TRIBU) {
+      return p.troupes > q.troupes * 0.6;
     }
-    if (q.ally.size >= 3 + (3 - niveau)) {
+    if (q.allies.size >= 3 + (3 - niveau)) {
       return false;
     }
-    return p.tr > q.tr * (0.35 + niveau * 0.15) || q.rel[a] > 40;
+    return p.troupes > q.troupes * (0.35 + niveau * 0.15) || q.relations[a] > 40;
   }
   Object.assign(jeu, { allies, estTraitre, touche, allier, demander, trahir, veut });
 }

@@ -1,7 +1,19 @@
 // Création d'une partie
 import { MAPGEO } from '../donnees/carte-europe.js';
-import { NATIONS, R, NIVEAU, RESSOURCES, BAT, TRIBU1, TRIBU2 } from '../regles/index.js';
-import { W, H, N, fleuve, nbTerre, neuve, HUM, NAT, TRI, d2, couvre } from './carte.js';
+import { NATIONS, REGLES, NIVEAU, RESSOURCES, BATIMENTS, TRIBU1, TRIBU2 } from '../regles/index.js';
+import {
+  LARGEUR,
+  HAUTEUR,
+  NB_CASES,
+  fleuve,
+  nbTerre,
+  neuve,
+  HUMAIN,
+  NATION,
+  TRIBU,
+  distance2,
+  couvre,
+} from './carte.js';
 import { Tas } from './tas.js';
 import { installerTerritoire } from './territoire.js';
 import { installerAlliances } from './alliances.js';
@@ -27,88 +39,89 @@ import { installerDimension } from './dimension.js';
 export function creer(cfg, photo) {
   const jeu = {};
   const { graine, niveau = 1, tribus = 100, nations = NATIONS.length, equipe = false, joueurs } = cfg;
-  const S = photo
-    ? photo.S
+  const partie = photo
+    ? photo.partie
     : {
         tour: 0,
         phase: 0,
         gagnant: 0,
         niveau,
         equipe,
-        o: new Uint8Array(N),
-        radio: new Uint8Array(N),
-        mele: new Uint8Array(N),
-        nets: [],
-        P: [null],
-        att: [],
-        bat: [],
-        bato: [],
-        com: [],
-        nav: [],
-        mis: [],
+        proprio: new Uint8Array(NB_CASES),
+        radio: new Uint8Array(NB_CASES),
+        melanges: new Uint8Array(NB_CASES),
+        nettoyages: [],
+        pays: [null],
+        attaques: [],
+        batiments: [],
+        bateaux: [],
+        cargos: [],
+        navires: [],
+        missiles: [],
         trains: [],
         coulees: [],
-        roc: new Uint8Array(N),
-        nRoc: 0,
-        ev: [],
-        sale: [],
+        minerais: new Uint8Array(NB_CASES),
+        nbMinerais: 0,
+        evenements: [],
+        casesModifiees: [],
         mirvs: 0,
         roi: 0,
-        roiT: 0,
+        debutRegne: 0,
         roiBas: 0,
         chutes: 0,
         fige: 0,
-        finChoix: joueurs.length > 1 ? R.choixDepart : joueurs.length ? 3000 : 1,
+        finChoix: joueurs.length > 1 ? REGLES.choixDepart : joueurs.length ? 3000 : 1,
         vide: nbTerre,
-        nRadio: 0,
-        nTerre: nbTerre,
+        nbRadio: 0,
+        nbTerre: nbTerre,
         lasers: [],
         terre: neuve.terre.slice(),
         mer: neuve.mer.slice(),
         cote: neuve.cote.slice(),
       };
-  const { terre, mer, cote } = S;
+  const { terre, mer, cote } = partie;
   let g = photo ? photo.g : graine | 0;
   jeu.ids = photo ? photo.ids : 1;
-  const o = S.o;
-  const P = S.P;
-  const L = NIVEAU[niveau];
+  const proprio = partie.proprio;
+  const pays = partie.pays;
+  const reglagesBots = NIVEAU[niveau];
   function alea() {
     g = (g + 0x6d2b79f5) | 0;
     let t = Math.imul(g ^ (g >>> 15), 1 | g);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
-  function de(n) {
+  function tirer(n) {
     return Math.floor(alea() * n);
   }
-  const pos = photo ? photo.pos : new Int32Array(N).fill(-1);
-  const batA = photo ? photo.batA : new Map();
-  function ev(t, d) {
-    return S.ev.push({ t, ...d });
+  const rangBord = photo ? photo.rangBord : new Int32Array(NB_CASES).fill(-1);
+  const batimentSur = photo ? photo.batimentSur : new Map();
+  function annoncer(t, d) {
+    return partie.evenements.push({ t, ...d });
   }
 
-  const ROC = [null, R.couche.fer, R.couche.diamant, R.couche.netherite];
+  const COUCHES = [null, REGLES.couche.fer, REGLES.couche.diamant, REGLES.couche.netherite];
   jeu.cause = '';
   jeu.tueur = 0; // comment meurt un pays : siège, bombe ou combat (pour le tchat)
   /* --- joueurs --- */
   function ajouter(sorte, nom, x) {
     const p = {
-      id: P.length,
+      id: pays.length,
       sorte,
       nom,
-      tr: sorte === HUM ? R.troupesDepart : sorte === NAT ? L.depart : 10000,
+      troupes: sorte === HUMAIN ? REGLES.troupesDepart : sorte === NATION ? reglagesBots.depart : 10000,
       or: 0,
-      n: 0,
+      cases: 0,
       bord: [],
-      ally: new Map(),
-      dem: new Map(),
-      renouv: new Set(),
+      allies: new Map(),
+      demandes: new Map(),
+      prochaineDemande: new Map(),
+      renouvellements: new Set(),
       traitre: 0,
       trahisons: 0,
       vivant: true,
       absent: false,
-      rel: null,
+      relations: null,
       action: 0,
       mine: 0,
       multi: 1,
@@ -116,35 +129,36 @@ export function creer(cfg, photo) {
       double: 0,
       geante: 0,
       jeux: 0,
-      jeuT: 0,
+      prochainJeu: 0,
       libre: 0,
       blinde: 0,
       poison: 0,
-      res: RESSOURCES.map(() => 0),
-      nb: BAT.map(() => 0),
-      faits: BAT.map(() => 0),
+      ressources: RESSOURCES.map(() => 0),
+      nbBatiments: BATIMENTS.map(() => 0),
+      faits: BATIMENTS.map(() => 0),
       rev: 0,
       var: 0,
       moy: 0,
-      bb: [W, H, 0, 0],
+      cadre: [LARGEUR, HAUTEUR, 0, 0],
       perdu: 0,
-      maxn: 0,
+      maxCases: 0,
       dimFin: 0,
       dimPar: 0,
       ...x,
     };
-    P.push(p);
+    pays.push(p);
     return p;
   }
   if (!photo) {
-    joueurs.forEach((j, k) => ajouter(HUM, j.nom, { cle: j.cle, ci: k, testeur: !!j.testeur }));
+    joueurs.forEach((j, k) => ajouter(HUMAIN, j.nom, { cle: j.cle, ci: k, testeur: !!j.testeur }));
   }
   if (!photo) {
     const places = [];
     for (let k = 0; k < Math.min(nations, NATIONS.length); k++) {
       const n = NATIONS[k];
       let c =
-        Math.floor((MAPGEO.lat0 - n[2]) * MAPGEO.ppd) * W + Math.floor((n[1] - MAPGEO.lon0) * MAPGEO.ppd);
+        Math.floor((MAPGEO.lat0 - n[2]) * MAPGEO.ppd) * LARGEUR +
+        Math.floor((n[1] - MAPGEO.lon0) * MAPGEO.ppd);
       if (!terre[c]) {
         let b = 1e9;
         let m = c;
@@ -157,54 +171,54 @@ export function creer(cfg, photo) {
         c = m;
       }
       places.push(c);
-      S._n = S._n || [];
-      S._n.push([ajouter(NAT, n[0], { ni: k }), c]);
+      partie._n = partie._n || [];
+      partie._n.push([ajouter(NATION, n[0], { ni: k }), c]);
     }
     const noms = new Set();
     let essais = 0;
     const ecart2 = (nbTerre / (tribus + nations + 1)) * 0.55;
-    S._t = [];
-    while (S._t.length < tribus && essais++ < 20000) {
-      const c = de(N);
+    partie._t = [];
+    while (partie._t.length < tribus && essais++ < 20000) {
+      const c = tirer(NB_CASES);
       if (!terre[c] || fleuve[c]) {
         continue;
       }
-      if (places.some((q) => d2(q, c) < ecart2)) {
+      if (places.some((q) => distance2(q, c) < ecart2)) {
         continue;
       }
       let nom;
       do {
-        nom = TRIBU1[de(TRIBU1.length)] + ' des ' + TRIBU2[de(TRIBU2.length)];
+        nom = TRIBU1[tirer(TRIBU1.length)] + ' des ' + TRIBU2[tirer(TRIBU2.length)];
       } while (noms.has(nom));
       noms.add(nom);
       places.push(c);
-      S._t.push([ajouter(TRI, nom, {}), c]);
+      partie._t.push([ajouter(TRIBU, nom, {}), c]);
     }
   }
-  const NP = P.length;
+  const nbPays = pays.length;
   if (!photo) {
-    for (let i = 1; i < NP; i++) {
-      P[i].rel = new Int16Array(NP);
+    for (let i = 1; i < nbPays; i++) {
+      pays[i].relations = new Int16Array(nbPays);
     }
   }
   Object.assign(jeu, {
     niveau,
     equipe,
     joueurs,
-    S,
+    partie,
     terre,
     mer,
     cote,
-    o,
-    P,
-    L,
+    proprio,
+    pays,
+    L: reglagesBots,
     alea,
-    de,
-    pos,
-    batA,
-    ev,
-    ROC,
-    NP,
+    tirer,
+    rangBord,
+    batimentSur,
+    annoncer,
+    COUCHES,
+    nbPays,
   });
   installerTerritoire(jeu);
   installerAlliances(jeu);
@@ -227,56 +241,66 @@ export function creer(cfg, photo) {
   installerTour(jeu);
   installerDimension(jeu);
 
-  for (const [p, c] of [...(S._n || []), ...(S._t || [])]) {
+  for (const [p, c] of [...(partie._n || []), ...(partie._t || [])]) {
     jeu.poser(p, c);
   }
-  delete S._n;
-  delete S._t;
-  S.de = de;
+  delete partie._n;
+  delete partie._t;
+  partie.tirer = tirer;
   /* --- deuxième dimension : une copie de la partie, vue par la seule victime. La vraie partie n'en sait rien --- */
-  S.copie = () => {
+  partie.copie = () => {
     const d = {};
-    for (const k in S) {
-      if (typeof S[k] !== 'function' && k !== 'source') {
-        d[k] = S[k];
+    for (const k in partie) {
+      if (typeof partie[k] !== 'function' && k !== 'source') {
+        d[k] = partie[k];
       }
     }
-    d.ev = [];
-    const c = structuredClone({ S: d, g, ids: jeu.ids, pos, batA });
-    for (const a of c.S.att) {
+    d.evenements = [];
+    const c = structuredClone({ partie: d, g, ids: jeu.ids, rangBord, batimentSur });
+    for (const a of c.partie.attaques) {
       if (a.tas) {
         a.tas = Object.assign(new Tas(), a.tas);
       }
     }
     const F = creer(cfg, c);
-    F.source = S;
+    F.source = partie;
     return F;
   };
-  S.empreinte = () => {
+  partie.empreinte = () => {
     let h =
       g ^
-      S.tour ^
-      (S.nRoc << 8) ^
-      (S.nRadio << 4) ^
-      Math.imul(S.roi * 7919 + S.roiT + S.chutes, 31) ^
-      Math.imul(S.nTerre, 40503);
-    if (S.temp) {
-      h = Math.imul(h ^ S.temp.x, 16777619) ^ S.temp.y;
+      partie.tour ^
+      (partie.nbMinerais << 8) ^
+      (partie.nbRadio << 4) ^
+      Math.imul(partie.roi * 7919 + partie.debutRegne + partie.chutes, 31) ^
+      Math.imul(partie.nbTerre, 40503);
+    if (partie.tempete) {
+      h = Math.imul(h ^ partie.tempete.x, 16777619) ^ partie.tempete.y;
     }
-    for (let i = 1; i < NP; i++) {
-      const p = P[i];
-      h = Math.imul(h ^ p.n, 16777619);
-      h = Math.imul(h ^ (p.tr | 0), 16777619);
+    for (let i = 1; i < nbPays; i++) {
+      const p = pays[i];
+      h = Math.imul(h ^ p.cases, 16777619);
+      h = Math.imul(h ^ (p.troupes | 0), 16777619);
       h = Math.imul(h ^ (p.or | 0), 16777619);
-      if (p.sorte === HUM) {
-        for (const k of [p.poison, p.mine, p.multi, p.hate, p.double, p.geante, p.jeux, p.libre, ...p.res]) {
+      if (p.sorte === HUMAIN) {
+        for (const k of [
+          p.poison,
+          p.mine,
+          p.multi,
+          p.hate,
+          p.double,
+          p.geante,
+          p.jeux,
+          p.libre,
+          ...p.ressources,
+        ]) {
           h = Math.imul(h ^ k, 16777619);
         }
       }
     }
     return (h >>> 0) % 1e9;
   };
-  return Object.assign(S, {
+  return Object.assign(partie, {
     max: jeu.max,
     cout: jeu.cout,
     placer: jeu.placer,
@@ -298,10 +322,10 @@ export function creer(cfg, photo) {
     quota: jeu.quota,
     essaiAttaque: jeu.attaquer,
     avance: jeu.avancer,
-    mienne: (id) => P[id],
+    mienne: (id) => pays[id],
     couvrable: jeu.couvrable,
     fret: jeu.fret,
     portee: jeu.portee,
-    total: () => Math.max(1, S.nTerre - S.nRadio),
+    total: () => Math.max(1, partie.nbTerre - partie.nbRadio),
   });
 }

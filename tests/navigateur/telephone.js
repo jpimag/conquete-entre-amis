@@ -87,8 +87,8 @@ await Promise.all(
       await dodo(100);
       await g.touchscreen.tap(w / 2, h * 0.6);
       await dodo(300);
-      V('départ choisi au doigt', await ev(() => __t.S.P[1].depart !== undefined));
-      await g.waitForFunction(() => __t.S.phase === 1, null, { timeout: 15000 });
+      V('départ choisi au doigt', await ev(() => __t.partie.pays[1].depart !== undefined));
+      await g.waitForFunction(() => __t.partie.phase === 1, null, { timeout: 15000 });
       await dodo(700);
       await propre('panneau testeur ouvert', '#ptest');
       await g.tap('#ptest header button');
@@ -120,11 +120,11 @@ await Promise.all(
       V('la page elle-même ne zoome pas', await ev(() => visualViewport.scale === 1));
       const chez = (k) =>
         ev((k) => {
-          const S = __t.S;
+          const S = __t.partie;
           const W = 1000;
-          const P = S.P[1];
+          const P = S.pays[1];
           if (k === 'moi') {
-            const b = P.bb;
+            const b = P.cadre;
             const c = (((b[1] + b[3]) / 2) | 0) * W + (((b[0] + b[2]) / 2) | 0);
             return [c % W, (c / W) | 0];
           }
@@ -132,7 +132,7 @@ await Promise.all(
             for (const d of [-1, 1, -W, W]) {
               for (let n = 2; n < 9; n++) {
                 const j = i + d * n;
-                if (Moteur.terre[j] && !S.o[j] && Moteur.terre[i + d] && !S.o[i + d]) {
+                if (Moteur.terre[j] && !S.proprio[j] && Moteur.terre[i + d] && !S.proprio[i + d]) {
                   return [j % W, (j / W) | 0];
                 }
               }
@@ -151,9 +151,9 @@ await Promise.all(
       await doigt('touchMove', [X + 3, h / 2 + 3]);
       await doigt('touchEnd');
       await dodo(250);
-      V("toucher en tremblant : j'attaque", await ev(() => __t.S.att.some((a) => a.f === 1)));
+      V("toucher en tremblant : j'attaque", await ev(() => __t.partie.attaques.some((a) => a.f === 1)));
       await ev(() => {
-        for (const a of __t.S.att) {
+        for (const a of __t.partie.attaques) {
           if (a.f === 1) {
             __t.Net.ordre(7, a.id);
           }
@@ -189,7 +189,7 @@ await Promise.all(
       await vise('moi');
       await g.touchscreen.tap(X, h / 2);
       await dodo(350);
-      V('ville posée au doigt', await ev(() => __t.S.P[1].nb[0] === 1));
+      V('ville posée au doigt', await ev(() => __t.partie.pays[1].nbBatiments[0] === 1));
       await f('magies');
       await dodo(250);
       await propre('Magie');
@@ -199,7 +199,7 @@ await Promise.all(
       await g.screenshot({ path: capture(`tph-${q}-3`) });
       await g.tap('#cases button >> nth=0');
       await dodo(300);
-      V('miner', await ev(() => __t.S.P[1].res.some((n) => n) || true));
+      V('miner', await ev(() => __t.partie.pays[1].ressources.some((n) => n) || true));
       await g.tap('#cases button >> nth=2');
       await dodo(250);
       await propre('choix de la cible');
@@ -242,7 +242,7 @@ await Promise.all(
         await g.tap(`.mnb button >> text=/^${i}$/`);
       }
       await dodo(1200);
-      V('nombres finis', await ev(() => __t.S.P[1].jeux === 1 && !MiniJeux.ouvert));
+      V('nombres finis', await ev(() => __t.partie.pays[1].jeux === 1 && !MiniJeux.ouvert));
       await ev(() => {
         MiniJeux.tirer = () => 1;
       });
@@ -270,7 +270,9 @@ await Promise.all(
       );
       V('câbles assez écartés pour un doigt', ec >= 26, ec.toFixed(0) + ' px');
       await g.screenshot({ path: capture(`tph-${q}-6`) });
-      await g.waitForFunction(() => __t.S.tour >= __t.S.P[1].jeuT, null, { timeout: 9000 }); // 6 s au moins entre deux jeux
+      await g.waitForFunction(() => __t.partie.tour >= __t.partie.pays[1].prochainJeu, null, {
+        timeout: 9000,
+      }); // 6 s au moins entre deux jeux
       for (const q in g1) {
         const [x, y] = g1[q];
         const [x2, y2] = g2[q];
@@ -282,10 +284,10 @@ await Promise.all(
       await dodo(1200);
       V(
         'câbles finis',
-        await ev(() => __t.S.P[1].jeux === 2 && !MiniJeux.ouvert),
+        await ev(() => __t.partie.pays[1].jeux === 2 && !MiniJeux.ouvert),
         await ev(
           () =>
-            __t.S.P[1].jeux +
+            __t.partie.pays[1].jeux +
             ' jeux, ' +
             document.querySelectorAll('.lampe.on').length +
             ' câbles, ' +
@@ -326,7 +328,7 @@ await Promise.all(
       await propre('écran de mort', '#mort');
       await g.tap('#mfantome');
       await dodo(900);
-      V('revenu en fantôme', await ev(() => __t.S.P[1].vivant));
+      V('revenu en fantôme', await ev(() => __t.partie.pays[1].vivant));
     } catch (e) {
       verif(q + ' interrompu', false, e.message.split('\n')[0]);
     }

@@ -18,54 +18,54 @@ for (const sorte of [+process.argv[2] || 1]) {
     let dn = 0;
     for (let g = 1; g <= 4; g++) {
       const S = M.creer({ graine: g, niveau: 1, tribus: 100, joueurs: [{ nom: 'Moi', cle: 'a' }] });
-      const p = S.P[1];
+      const p = S.pays[1];
       S.pas([
         [1, 1, 1, 0, Math.floor((71.6 - 44.5 - g * 0.4) * 13.5) * 1000 + Math.floor(25.6 * 13.5), 0, 0],
       ]);
       for (let t = 2; t < 900 && p.vivant; t++) {
         S.pas(t === 25 ? [[t, 1, 2, 12, 1, 0, 0]] : []);
-        S.ev = [];
+        S.evenements = [];
       }
       if (!p.vivant) {
         continue;
       }
-      const v = S.P.filter(
+      const v = S.pays.filter(
         (q) =>
           q &&
           q.vivant &&
           q.sorte === sorte &&
-          q.n > 150 &&
+          q.cases > 150 &&
           !S.allies(1, q.id) &&
           S.touche(1, q.id) &&
-          !q.nb[3],
+          !q.nbBatiments[3],
       )[0];
       if (!v) {
         continue;
       }
-      for (const q of S.P) {
+      for (const q of S.pays) {
         if (q) {
           q.penser = 0;
           q.absent = false;
         }
       }
       S.gel = true;
-      S.att.length = 0;
-      const T = v.n * 90;
-      v.tr = T * sien;
-      p.tr = T * mien;
-      const n0 = v.n;
-      const t0 = v.tr;
-      const env = p.tr * part;
+      S.attaques.length = 0;
+      const T = v.cases * 90;
+      v.troupes = T * sien;
+      p.troupes = T * mien;
+      const n0 = v.cases;
+      const t0 = v.troupes;
+      const env = p.troupes * part;
       dn += n0;
       const a = S.essaiAttaque(1, v.id, env);
       let k = 0;
-      while (S.att.includes(a) && !a.fin && k < 600) {
+      while (S.attaques.includes(a) && !a.fin && k < 600) {
         S.avance(a);
         k++;
       }
       n++;
-      pris += (n0 - v.n) / n0;
-      perD += (t0 - v.tr) / t0;
+      pris += (n0 - v.cases) / n0;
+      perD += (t0 - v.troupes) / t0;
       dur += k;
     }
     if (n) {

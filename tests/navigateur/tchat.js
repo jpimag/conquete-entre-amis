@@ -30,7 +30,7 @@ await jouer(async ({ pg, at }) => {
   console.log('B voit', JSON.stringify(await B.$$eval('#tlignes div', (l) => l.map((x) => x.textContent))));
   for (const g of [A, B]) {
     await g.evaluate(() => {
-      R.filons[0] = [['netherite', 1, 1, 100]];
+      REGLES.filons[0] = [['netherite', 1, 1, 100]];
     });
   }
   await B.click('#cases button >> nth=0');
@@ -43,8 +43,8 @@ await jouer(async ({ pg, at }) => {
   }
   {
     const f = () => {
-      const q = __t.Net.S.P[2];
-      return JSON.stringify([q.res, q.action, q.or - (q.or % 1000) > 20000]);
+      const q = __t.Net.partie.pays[2];
+      return JSON.stringify([q.ressources, q.action, q.or - (q.or % 1000) > 20000]);
     };
     console.log(
       'Bob a miné, vu par lui',
@@ -63,26 +63,27 @@ await jouer(async ({ pg, at }) => {
     'cases bloquées',
     await A.$$eval('#cases button:disabled', (l) => l.length),
     'même tour',
-    (await A.evaluate(() => __t.Net.S.P[1].action)) === (await B.evaluate(() => __t.Net.S.P[1].action)),
+    (await A.evaluate(() => __t.Net.partie.pays[1].action)) ===
+      (await B.evaluate(() => __t.Net.partie.pays[1].action)),
   );
   await A.evaluate(() => {
-    const S = __t.Net.S;
-    const i = (n) => S.P.findIndex((p) => p && p.nom === n);
+    const S = __t.Net.partie;
+    const i = (n) => S.pays.findIndex((p) => p && p.nom === n);
     __t.Net.evts([
-      { t: 'mort', a: S.P.findIndex((p) => p && p.sorte === 2), p: 1, or: 5000, c: '' },
+      { t: 'mort', a: S.pays.findIndex((p) => p && p.sorte === 2), p: 1, or: 5000, c: '' },
       { t: 'mort', a: i('Pologne'), p: 1, or: 120000, c: '' },
       { t: 'mort', a: i('Belgique'), p: i('France'), or: 0, c: 'siege' },
       { t: 'mort', a: i('Suisse'), p: 1, or: 0, c: 'bombe' },
       { t: 'trahison', a: i('Italie'), b: i('Autriche') },
-      { t: 'coule', p: 2, to: 1, a: S.P[1].bord[0], c: S.P[1].bord[0] },
+      { t: 'coule', p: 2, to: 1, a: S.pays[1].bord[0], c: S.pays[1].bord[0] },
       { t: 'absent', p: 2, x: 1 },
     ]);
   });
   await A.evaluate(() => {
-    const S = __t.Net.S;
-    for (const i of S.P[1].bord) {
+    const S = __t.Net.partie;
+    for (const i of S.pays[1].bord) {
       for (const n of [i - 1, i + 1]) {
-        if (Moteur.terre[n] && !S.o[n]) {
+        if (Moteur.terre[n] && !S.proprio[n]) {
           return __t.Net.ordre(1, 0, 20, n);
         }
       }

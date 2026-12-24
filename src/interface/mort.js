@@ -1,9 +1,9 @@
 // Écran de mort
 import { Net } from '../reseau/net.js';
-import { R } from '../regles/index.js';
+import { REGLES } from '../regles/index.js';
 import { $, el, set } from './dom.js';
 import { svg } from './icones.js';
-import { S, moi } from './terrain.js';
+import { partie, moi } from './terrain.js';
 import { fermer } from './roue.js';
 
 /* --- écran de mort --- */
@@ -15,15 +15,15 @@ const revenants = ['mfantome', 'fantome'].map((i) => {
   b.append(svg('fantome'), t, s);
   t.textContent = 'Revenir en fantôme';
   b.onclick = () => {
-    if (moi && S.peutRevenir(S.P[moi])) {
+    if (moi && partie.peutRevenir(partie.pays[moi])) {
       Net.ordre(22);
     }
   };
   return { b, s };
 });
 export function hanter(p) {
-  const v = Net.mode === 'jeu' && !Net.faux && !Net.rattrape && !!p && !p.vivant && S.peutRevenir(p);
-  const r = v ? Math.ceil((R.fantome.limite - (S.tour - S.debut)) / 10) : 0;
+  const v = Net.mode === 'jeu' && !Net.faux && !Net.rattrape && !!p && !p.vivant && partie.peutRevenir(p);
+  const r = v ? Math.ceil((REGLES.fantome.limite - (partie.tour - partie.debut)) / 10) : 0;
   for (const { b, s } of revenants) {
     b.hidden = !v || (b.id === 'fantome' && !$('mort').hidden);
     if (v) {
@@ -33,9 +33,9 @@ export function hanter(p) {
 }
 let bilan = '';
 export function mourir() {
-  const s = Math.max(0, ((S.tour - S.debut) / 10) | 0);
+  const s = Math.max(0, ((partie.tour - partie.debut) / 10) | 0);
   const t = `${(s / 60) | 0}min ${s % 60}s`;
-  const r = `#${S.P.filter((q) => q && q.vivant && q.id !== moi).length + 1}/${S.P.length - 1}`;
+  const r = `#${partie.pays.filter((q) => q && q.vivant && q.id !== moi).length + 1}/${partie.pays.length - 1}`;
   $('mtemps').replaceChildren(svg('sablier'), t);
   $('mrang').replaceChildren(svg('barres'), r);
   $('mpart').replaceChildren(svg('partage'));
@@ -44,7 +44,7 @@ export function mourir() {
     (window.claude ? 'https://jpimag.github.io/conquete-entre-amis/' : location.href.split('#')[0]);
   fermer();
   $('mort').hidden = false;
-  hanter(S.P[moi]);
+  hanter(partie.pays[moi]);
   ($('mfantome').hidden ? $('mvoir') : $('mfantome')).focus();
 }
 $('mvoir').onclick = () => ($('mort').hidden = true);

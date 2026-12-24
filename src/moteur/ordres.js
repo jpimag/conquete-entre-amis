@@ -1,20 +1,20 @@
 // Exécution des ordres envoyés par les joueurs
-import { ACTIONS, attente, R, MONSTRES, SORTS, AUTEL } from '../regles/index.js';
-import { W, N, HUM, couvre } from './carte.js';
-import { borne, ent } from '../commun/nombres.js';
+import { ACTIONS, attente, REGLES, MONSTRES, SORTS, AUTEL } from '../regles/index.js';
+import { LARGEUR, NB_CASES, HUMAIN, couvre } from './carte.js';
+import { borne, entierEntre } from '../commun/nombres.js';
 
 export function installerOrdres(jeu) {
   const {
     joueurs,
-    S,
+    partie,
     terre,
     mer,
-    o,
-    P,
-    de,
-    ev,
+    proprio,
+    pays,
+    tirer,
+    annoncer,
     poser,
-    NP,
+    nbPays,
     detruire,
     allies,
     touche,
@@ -45,7 +45,7 @@ export function installerOrdres(jeu) {
   /* --- ordres des joueurs --- */
 
   function ordre(siege, t, x, y, z) {
-    const p = P[siege];
+    const p = pays[siege];
     if (t === 22) {
       if (peutRevenir(p)) {
         revenir(p);
@@ -53,7 +53,7 @@ export function installerOrdres(jeu) {
       return;
     }
     if (t === 23) {
-      if (p && p.testeur && !p.absent && S.phase === 1) {
+      if (p && p.testeur && !p.absent && partie.phase === 1) {
         jeu.divin = true;
         try {
           tester(p, x, y, z);
@@ -63,19 +63,19 @@ export function installerOrdres(jeu) {
       }
       return;
     }
-    if (!p || (!p.vivant && S.phase)) {
+    if (!p || (!p.vivant && partie.phase)) {
       return;
     }
     if (t === 0) {
-      if (S.phase === 0 && ent(x, 0, N - 1) && terre[x] && !o[x]) {
+      if (partie.phase === 0 && entierEntre(x, 0, NB_CASES - 1) && terre[x] && !proprio[x]) {
         couvre(p.depart ?? x, 9, (i) => {
-          if (o[i] === p.id) {
+          if (proprio[i] === p.id) {
             prendre0(i);
           }
         });
         poser(p, x);
-        if (P.every((q) => !q || q.sorte !== HUM || q.absent || q.depart !== undefined)) {
-          S.finChoix = Math.min(S.finChoix, S.tour + (joueurs.length > 1 ? 50 : 20));
+        if (pays.every((q) => !q || q.sorte !== HUMAIN || q.absent || q.depart !== undefined)) {
+          partie.finChoix = Math.min(partie.finChoix, partie.tour + (joueurs.length > 1 ? 50 : 20));
         }
       }
       return;
@@ -85,179 +85,190 @@ export function installerOrdres(jeu) {
       if (x && p.testeur) {
         p.or = 0;
       }
-      ev('absent', { p: siege, x });
+      annoncer('absent', { p: siege, x });
       return;
     }
-    if (S.phase !== 1) {
+    if (partie.phase !== 1) {
       return;
     }
     const pct = (v) => borne(v, 1, 100);
-    if (t === 1 && ent(x, 0, NP - 1) && ent(y, 1, 100)) {
+    if (t === 1 && entierEntre(x, 0, nbPays - 1) && entierEntre(y, 1, 100)) {
       if (x !== siege && !allies(siege, x) && touche(siege, x)) {
-        attaquer(siege, x, (p.tr * pct(y)) / 100);
+        attaquer(siege, x, (p.troupes * pct(y)) / 100);
       }
-    } else if (t === 2 && ent(x, 0, N - 1) && ent(y, 1, 100) && terre[x]) {
+    } else if (t === 2 && entierEntre(x, 0, NB_CASES - 1) && entierEntre(y, 1, 100) && terre[x]) {
       debarquer(siege, x, y);
-    } else if (t === 3 && ent(x, 0, 9) && ent(y, 0, N - 1)) {
+    } else if (t === 3 && entierEntre(x, 0, 9) && entierEntre(y, 0, NB_CASES - 1)) {
       construire(p, x, y);
-    } else if (t === 4 && ent(x, 1, NP - 1)) {
+    } else if (t === 4 && entierEntre(x, 1, nbPays - 1)) {
       demander(siege, x);
-    } else if (t === 5 && ent(x, 1, NP - 1) && p.dem.has(x)) {
-      if (y && P[x].vivant) {
+    } else if (t === 5 && entierEntre(x, 1, nbPays - 1) && p.demandes.has(x)) {
+      if (y && pays[x].vivant) {
         allier(x, siege);
       } else {
-        p.dem.delete(x);
-        ev('refus', { a: x, b: siege });
+        p.demandes.delete(x);
+        annoncer('refus', { a: x, b: siege });
       }
-    } else if (t === 6 && ent(x, 1, NP - 1)) {
+    } else if (t === 6 && entierEntre(x, 1, nbPays - 1)) {
       trahir(siege, x);
     } else if (t === 7) {
-      const a = S.att.find((a) => a.id === x && a.f === siege && !a.repli);
+      const a = partie.attaques.find((a) => a.id === x && a.f === siege && !a.repli);
       if (a) {
-        a.repli = S.tour + 20;
+        a.repli = partie.tour + 20;
       }
-      const b = S.bato.find((b) => b.id === x && b.f === siege);
+      const b = partie.bateaux.find((b) => b.id === x && b.f === siege);
       if (b) {
         b.retour = 1;
       }
     } else if (
       (t === 8 || t === 9) &&
-      ent(x, 1, NP - 1) &&
+      entierEntre(x, 1, nbPays - 1) &&
       x !== siege &&
       allies(siege, x) &&
-      ent(y, 1, 100) &&
-      !(t === 8 && P[x].poison > S.tour)
+      entierEntre(y, 1, 100) &&
+      !(t === 8 && pays[x].poison > partie.tour)
     ) {
-      const c = t === 8 ? 'tr' : 'or';
+      const c = t === 8 ? 'troupes' : 'or';
       const n = Math.floor(((t === 9 && p.testeur ? Math.min(p.or, 1e7) : p[c]) * y) / 100);
       p[c] -= n;
-      P[x][c] += n;
-      P[x].rel[siege] = Math.min(100, P[x].rel[siege] + 20);
-      ev('don', { a: siege, b: x, n, k: t });
-    } else if (t === 10 && ent(x, 0, ACTIONS.length - 1) && ACTIONS[x] && ACTIONS[x].prix) {
+      pays[x][c] += n;
+      pays[x].relations[siege] = Math.min(100, pays[x].relations[siege] + 20);
+      annoncer('don', { a: siege, b: x, n, k: t });
+    } else if (t === 10 && entierEntre(x, 0, ACTIONS.length - 1) && ACTIONS[x] && ACTIONS[x].prix) {
       if (ACTIONS[x].pays) {
         return;
       }
       const a = ACTIONS[x];
       const c = a.prix(p);
       const g = p.libre > 0 && !a.cher;
-      if (c !== undefined && (g || (p.or >= c && S.tour >= p.action))) {
+      if (c !== undefined && (g || (p.or >= c && partie.tour >= p.action))) {
         if (g) {
           p.libre--;
         } else {
           p.or -= c;
-          p.action = S.tour + (p.testeur ? 0 : attente(p));
+          p.action = partie.tour + (p.testeur ? 0 : attente(p));
         }
-        a.effet(S, p);
-        ev('action', { p: siege, x });
+        a.effet(partie, p);
+        annoncer('action', { p: siege, x });
       }
     } else if (
       t === 10 &&
-      ent(x, 0, ACTIONS.length - 1) &&
+      entierEntre(x, 0, ACTIONS.length - 1) &&
       !(ACTIONS[x] && ACTIONS[x].cible) &&
-      (p.libre > 0 || S.tour >= p.action)
+      (p.libre > 0 || partie.tour >= p.action)
     ) {
       servir(p);
       const a = ACTIONS[x];
-      const r = a && a.effet ? a.effet(S, p) : null;
-      ev('action', { p: siege, x, r });
-    } else if (t === 19 && echangeable(siege, x) && p.or >= R.echange && S.tour >= p.action) {
-      p.or -= R.echange;
-      p.action = S.tour + (p.testeur ? 0 : attente(p));
+      const r = a && a.effet ? a.effet(partie, p) : null;
+      annoncer('action', { p: siege, x, r });
+    } else if (t === 19 && echangeable(siege, x) && p.or >= REGLES.echange && partie.tour >= p.action) {
+      p.or -= REGLES.echange;
+      p.action = partie.tour + (p.testeur ? 0 : attente(p));
       echanger(siege, x);
-      ev('echange', { p: siege, to: x });
-    } else if (t === 21 && p.sorte === HUM && S.phase === 1 && S.tour >= p.jeuT) {
+      annoncer('echange', { p: siege, to: x });
+    } else if (t === 21 && p.sorte === HUMAIN && partie.phase === 1 && partie.tour >= p.prochainJeu) {
       p.jeux++;
-      p.jeuT = S.tour + R.jeu.attente;
-      ev('jeu', { p: siege });
-    } else if (t === 20 && ent(x, 1, 100) && ent(y, 0, N - 1) && S.nets.every((e) => e.p !== siege)) {
+      p.prochainJeu = partie.tour + REGLES.jeu.attente;
+      annoncer('jeu', { p: siege });
+    } else if (
+      t === 20 &&
+      entierEntre(x, 1, 100) &&
+      entierEntre(y, 0, NB_CASES - 1) &&
+      partie.nettoyages.every((e) => e.p !== siege)
+    ) {
       const l = traces(siege, y);
-      const n = Math.floor((p.tr * x) / 100);
+      const n = Math.floor((p.troupes * x) / 100);
       if (l.length && n >= 100) {
-        p.tr -= n;
-        S.nets.push({ p: siege, tr: n, l, k: 0 });
+        p.troupes -= n;
+        partie.nettoyages.push({ p: siege, troupes: n, l, k: 0 });
       }
-    } else if (t === 13 && (x === 0 || x === 1 || x === 3) && ent(y, 0, N - 1)) {
+    } else if (t === 13 && (x === 0 || x === 1 || x === 3) && entierEntre(y, 0, NB_CASES - 1)) {
       couvrir(p, x, y);
-    } else if (t === 14 && ent(x, 1, NP - 1) && p.res[2] > 0 && P[x].vivant && !allies(siege, x)) {
-      p.res[2]--;
+    } else if (
+      t === 14 &&
+      entierEntre(x, 1, nbPays - 1) &&
+      p.ressources[2] > 0 &&
+      pays[x].vivant &&
+      !allies(siege, x)
+    ) {
+      p.ressources[2]--;
       allier(siege, x, 1);
     } else if (
       t === 15 &&
-      ent(x, 1, NP - 1) &&
-      P[x].sorte === HUM &&
-      P[x].vivant &&
-      !P[x].absent &&
+      entierEntre(x, 1, nbPays - 1) &&
+      pays[x].sorte === HUMAIN &&
+      pays[x].vivant &&
+      !pays[x].absent &&
       (x !== siege || p.testeur) &&
-      (p.libre > 0 || (S.tour >= p.action && (p.testeur || p.res[1] >= R.screamer)))
+      (p.libre > 0 || (partie.tour >= p.action && (p.testeur || p.ressources[1] >= REGLES.screamer)))
     ) {
       if (!p.libre && !p.testeur) {
-        p.res[1] -= R.screamer;
+        p.ressources[1] -= REGLES.screamer;
       }
       servir(p);
-      ev('screamer', { a: siege, b: x, k: de(MONSTRES.length) });
-    } else if (t === 16 && ent(x, 0, SORTS.length - 1)) {
+      annoncer('screamer', { a: siege, b: x, k: tirer(MONSTRES.length) });
+    } else if (t === 16 && entierEntre(x, 0, SORTS.length - 1)) {
       const a = SORTS[x];
       const c = a.prix(p);
       const k = a.res ?? 4;
-      if (c !== undefined && p.res[k] >= c) {
+      if (c !== undefined && p.ressources[k] >= c) {
         if (a.pays) {
           if (empoisonnable(siege, y)) {
-            p.res[4] -= c;
-            const q = P[y];
-            q.poison = S.tour + R.poison.duree;
-            if (q.sorte !== HUM) {
-              q.rel[siege] = -100;
+            p.ressources[4] -= c;
+            const q = pays[y];
+            q.poison = partie.tour + REGLES.poison.duree;
+            if (q.sorte !== HUMAIN) {
+              q.relations[siege] = -100;
             }
-            ev('poison', { p: siege, to: y });
+            annoncer('poison', { p: siege, to: y });
           }
         } else if (a.laser) {
-          if (ent(y, 0, W - 1)) {
-            p.res[k] -= c;
-            S.lasers.push({ p: siege, x: y, l: 0, t: 0 });
-            ev('laser', { p: siege, x: y });
+          if (entierEntre(y, 0, LARGEUR - 1)) {
+            p.ressources[k] -= c;
+            partie.lasers.push({ p: siege, x: y, l: 0, t: 0 });
+            annoncer('laser', { p: siege, x: y });
           }
         } else if (a.cible) {
           if (envoyable(siege, y)) {
-            const q = P[y];
-            p.res[4] -= c;
-            q.dimFin = S.tour + R.dimension.duree;
+            const q = pays[y];
+            p.ressources[4] -= c;
+            q.dimFin = partie.tour + REGLES.dimension.duree;
             q.dimPar = siege;
-            ev('dimension', { p: siege, to: y });
+            annoncer('dimension', { p: siege, to: y });
           }
         } else if (a.bat) {
-          const r = ent(y, 0, N - 1) ? placer(p, a.bat, y) : { non: 1 };
+          const r = entierEntre(y, 0, NB_CASES - 1) ? placer(p, a.bat, y) : { non: 1 };
           if (!r.non) {
-            p.res[4] -= c;
+            p.ressources[4] -= c;
             batir(p, a.bat, r);
           }
         } else {
-          p.res[4] -= c;
-          a.effet(S, p);
-          ev('sort', { p: siege, x });
+          p.ressources[4] -= c;
+          a.effet(partie, p);
+          annoncer('sort', { p: siege, x });
         }
       }
     } else if (t === 18) {
-      const l = S.bat.filter((s) => s.type === AUTEL && s.o === siege);
+      const l = partie.batiments.filter((s) => s.type === AUTEL && s.proprio === siege);
       for (const s of l) {
         detruire(s);
       }
       if (l.length) {
-        ev('casse', { p: siege, c: l[0].c });
+        annoncer('casse', { p: siege, c: l[0].c });
       }
-    } else if (t === 17 && ent(x, 1, NP - 1) && ent(y, 1, 1e6) && maudissable(siege, x)) {
-      const q = P[x];
+    } else if (t === 17 && entierEntre(x, 1, nbPays - 1) && entierEntre(y, 1, 1e6) && maudissable(siege, x)) {
+      const q = pays[x];
       const reste = quota(q);
-      const n = Math.min(y, p.res[4], Math.ceil(reste / R.malediction));
+      const n = Math.min(y, p.ressources[4], Math.ceil(reste / REGLES.malediction));
       if (n > 0) {
-        const k = Math.min(reste, n * R.malediction);
-        p.res[4] -= n;
-        q.tr -= k;
-        q.rel[siege] = Math.max(-100, q.rel[siege] - 10);
-        ev('maudit', { p: siege, to: x, n, tr: k });
+        const k = Math.min(reste, n * REGLES.malediction);
+        p.ressources[4] -= n;
+        q.troupes -= k;
+        q.relations[siege] = Math.max(-100, q.relations[siege] - 10);
+        annoncer('maudit', { p: siege, to: x, n, troupes: k });
       }
-    } else if (t === 11 && ent(y, 0, N - 1) && mer[y]) {
-      const n = S.nav.find((n) => n.id === x && n.o === siege);
+    } else if (t === 11 && entierEntre(y, 0, NB_CASES - 1) && mer[y]) {
+      const n = partie.navires.find((n) => n.id === x && n.proprio === siege);
       if (n) {
         const ch = chemin(y, (i) => i === n.c);
         if (ch) {

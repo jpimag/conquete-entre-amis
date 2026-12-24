@@ -141,14 +141,14 @@ await jouer(async ({ pg, at }) => {
     !(await A.isVisible('#mjeu')),
     await A.textContent('#boost'),
     '| chez Bob :',
-    await B.evaluate(() => __t.Net.S.P[1].jeux),
+    await B.evaluate(() => __t.Net.partie.pays[1].jeux),
   );
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);

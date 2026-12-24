@@ -19,14 +19,14 @@ const go = (n, ...o) => {
   }
 };
 const vu = (t) => {
-  const r = S.ev.filter((e) => e.t === t);
+  const r = S.evenements.filter((e) => e.t === t);
   return r.length;
 };
 go(1, [1, 0, at(2, 47.6)], [2, 0, at(5.5, 46.2)]);
 go(60);
-const [, A, B] = S.P;
+const [, A, B] = S.pays;
 A.or = B.or = 2e8;
-A.tr = B.tr = 300000;
+A.troupes = B.troupes = 300000;
 for (let k = 0; k < 30; k++) {
   go(10, [1, 1, 0, 15, 0], [2, 1, 0, 15, 0]);
 }
@@ -34,24 +34,24 @@ const pl = (p, t) => {
   for (const i of p.bord) {
     for (const d of [0, 3, 3000, -3, -3000, 6, 6000]) {
       const j = i + d;
-      if (S.o[j] === p.id && !S.placer(p, t, j).non) {
+      if (S.proprio[j] === p.id && !S.placer(p, t, j).non) {
         return j;
       }
     }
   }
 };
-const n0 = A.n;
+const n0 = A.cases;
 go(130, [1, 3, 4, pl(A, 4)]);
-console.log('cases', n0, 'silo', A.nb[4]);
-S.ev = [];
+console.log('cases', n0, 'silo', A.nbBatiments[4]);
+S.evenements = [];
 const c = B.bord[0];
-const bn = B.n;
+const bn = B.cases;
 go(90, [1, 3, 7, c]);
-console.log('bombe A: impacts', vu('boum'), 'irradié', S.nRadio, 'cases de B', bn, '->', B.n);
+console.log('bombe A: impacts', vu('boum'), 'irradié', S.nbRadio, 'cases de B', bn, '->', B.cases);
 go(330, [2, 3, 5, pl(B, 5)]);
 go(1);
-S.ev = [];
-const s = S.bat.find((s) => s.type === 5);
+S.evenements = [];
+const s = S.batiments.find((s) => s.type === 5);
 go(90, [
   1,
   3,
@@ -59,16 +59,16 @@ go(90, [
   B.bord.find((i) => Math.hypot((i % 1000) - (s.c % 1000), ((i / 1000) | 0) - ((s.c / 1000) | 0)) < 25),
 ]);
 console.log('avec antimissile: abattu', vu('abattu'), 'impacts', vu('boum'));
-S.ev = [];
-const h = S.P.find((p) => p && p.vivant && p.sorte === 1 && p.nom === 'Allemagne');
+S.evenements = [];
+const h = S.pays.find((p) => p && p.vivant && p.sorte === 1 && p.nom === 'Allemagne');
 go(140, [1, 3, 8, h.bord[0]]);
-console.log('bombe H: impacts', vu('boum'), 'abattu', vu('abattu'), 'irradié', S.nRadio);
-S.ev = [];
-const g = S.P.find((p) => p && p.vivant && p.sorte === 1 && p.nom === 'Pologne');
-const gn = g.n;
-const gt = g.tr;
+console.log('bombe H: impacts', vu('boum'), 'abattu', vu('abattu'), 'irradié', S.nbRadio);
+S.evenements = [];
+const g = S.pays.find((p) => p && p.vivant && p.sorte === 1 && p.nom === 'Pologne');
+const gn = g.cases;
+const gt = g.troupes;
 go(160, [1, 3, 9, g.bord[0]]);
-console.log('MIRV: impacts', vu('boum'), 'Pologne', gn, '->', g.n, 'troupes', gt, '->', g.tr);
+console.log('MIRV: impacts', vu('boum'), 'Pologne', gn, '->', g.cases, 'troupes', gt, '->', g.troupes);
 go(5, [1, 4, 2]);
 go(3, [2, 5, 1, 1]);
 console.log(
@@ -77,12 +77,12 @@ console.log(
   'attaque alliée refusée',
   (() => {
     go(1, [1, 1, 2, 50, 0]);
-    return !S.att.some((a) => a.f === 1 && a.to === 2);
+    return !S.attaques.some((a) => a.f === 1 && a.to === 2);
   })(),
 );
-const t0 = B.tr;
+const t0 = B.troupes;
 go(1, [1, 8, 2, 10]);
-console.log('don reçu', B.tr > t0 + 1000);
+console.log('don reçu', B.troupes > t0 + 1000);
 go(1, [1, 6, 2]);
 console.log(
   'trahison: traître',
@@ -90,7 +90,7 @@ console.log(
   'durée',
   (A.traitre - S.tour) / 10,
   's, avis de B',
-  B.rel[1],
+  B.relations[1],
 );
 go(420);
 go(1, [1, 4, 2]);

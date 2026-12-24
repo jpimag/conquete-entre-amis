@@ -1,7 +1,7 @@
 // Démarrage du jeu
 import * as Moteur from './moteur/index.js';
 import * as Regles from './regles/index.js';
-import { BAT, RESSOURCES, SORTS, R } from './regles/index.js';
+import { BATIMENTS, RESSOURCES, SORTS, REGLES } from './regles/index.js';
 import { Testeur } from './interface/panneau-testeur.js';
 import { Telephone } from './interface/telephone.js';
 import { Net } from './reseau/net.js';
@@ -13,8 +13,8 @@ import { MAPGEO } from './donnees/carte-europe.js';
 import { etat } from './interface/etat.js';
 import './interface/gestes.js';
 import { $ } from './interface/dom.js';
-import { W, H, cam, taille, vers, tout, ex, ey } from './interface/camera.js';
-import { S, fond } from './interface/terrain.js';
+import { LARGEUR, HAUTEUR, cam, taille, vers, tout, ecranX, ecranY } from './interface/camera.js';
+import { partie, fond } from './interface/terrain.js';
 import { image } from './interface/dessin.js';
 import { poser } from './interface/construction.js';
 import { dire } from './interface/messages.js';
@@ -27,7 +27,7 @@ import { ecrans } from './interface/ecrans.js';
 // ce que j'ai en main ; « ' ' » : l'autel maudit a déjà son propre panneau
 function enMain() {
   return etat.pose >= 0
-    ? BAT[etat.pose].nom
+    ? BATIMENTS[etat.pose].nom
     : etat.enduit >= 0
       ? OBJET[RESSOURCES[etat.enduit]][0]
       : troque
@@ -71,7 +71,8 @@ Telephone.init({
 
 /* --- pub --- */
 Pub.init({
-  libre: () => !MiniJeux.ouvert && !Net.faux && !Net.rattrape && S && S.phase === 1 && $('mort').hidden,
+  libre: () =>
+    !MiniJeux.ouvert && !Net.faux && !Net.rattrape && partie && partie.phase === 1 && $('mort').hidden,
   pause: () => Net.pause,
 });
 
@@ -83,7 +84,7 @@ function battre() {
     for (let k = 0; k < 2; k++) {
       etat.demo.pas([]);
     }
-    etat.demo.ev.length = 0;
+    etat.demo.evenements.length = 0;
     if (etat.demo.phase === 2) {
       creerDemo();
     }
@@ -128,7 +129,7 @@ async function demarrer(d) {
   try {
     const b = Uint8Array.from(atob(MAPGEO.data), (x) => x.charCodeAt(0));
     const r = new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
-    Moteur.charger(new Uint8Array(await r.arrayBuffer()), W, H);
+    Moteur.charger(new Uint8Array(await r.arrayBuffer()), LARGEUR, HAUTEUR);
   } catch (e) {
     $('etat').textContent = 'La carte ne se charge pas : mets ton navigateur à jour.';
     console.error(e);
@@ -139,7 +140,7 @@ async function demarrer(d) {
   for (let k = 0; k < 500; k++) {
     etat.demo.pas([]);
   }
-  etat.demo.ev.length = 0;
+  etat.demo.evenements.length = 0;
   etat.pret = true;
   $('etat').textContent = 'Connexion au multijoueur…';
   ecrans();
@@ -156,7 +157,7 @@ async function demarrer(d) {
     ? "Multijoueur prêt, jusqu'à 4 joueurs."
     : 'Multijoueur indisponible dans cette vue. Le jeu en solo marche.';
   ecrans();
-  if (d && d.e && d.e.v === R.version && Net.mode === 'accueil') {
+  if (d && d.e && d.e.v === REGLES.version && Net.mode === 'accueil') {
     Net.reprendre(d.e);
   }
 }
@@ -175,10 +176,10 @@ window.__t = {
   Net,
   cam,
   vers,
-  ex,
-  ey,
-  get S() {
-    return S;
+  ex: ecranX,
+  ey: ecranY,
+  get partie() {
+    return partie;
   },
   modules: { ...Regles, Aspirateur, MAPGEO, MiniJeux, Moteur, Net, Pair, Pub, Screamer, Telephone, Testeur },
 };

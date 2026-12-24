@@ -3,7 +3,7 @@ import { G, M, verif } from '../outils/moteur.js';
 
 const W = 1000;
 const H = 574;
-const L2 = G.R.laser.largeur >> 1;
+const L2 = G.REGLES.laser.largeur >> 1;
 const PO = G.SORTS.findIndex((s) => s.pays);
 const LA = G.SORTS.findIndex((s) => s.laser);
 function partie(T, niveau = 1) {
@@ -18,11 +18,11 @@ function partie(T, niveau = 1) {
   });
   S.log = [];
   S.go = (...l) => {
-    S.ev = [];
+    S.evenements = [];
     const o = l.map((q) => [S.tour + 1, q[0], S.log.length + 1, q[1], q[2] || 0, q[3] || 0, q[4] || 0]);
     S.log.push(...o);
     S.pas(o);
-    return S.ev;
+    return S.evenements;
   };
   S.go([1, 0, 332 * W + 378], [2, 0, ((31.6 * 13.5) | 0) * W + ((20.5 * 13.5) | 0)]);
   while (S.phase !== 1) {
@@ -37,15 +37,15 @@ function partie(T, niveau = 1) {
 }
 // tout ce qui est compté doit correspondre à la carte
 function sain(S) {
-  const n = S.P.map(() => 0);
+  const n = S.pays.map(() => 0);
   let t = 0;
   let ro = 0;
   let mal = '';
   for (let i = 0; i < W * H; i++) {
-    n[S.o[i]]++;
+    n[S.proprio[i]]++;
     if (S.terre[i]) {
       t++;
-    } else if (S.o[i]) {
+    } else if (S.proprio[i]) {
       mal = 'eau possédée';
     }
     if (S.radio[i]) {
@@ -53,7 +53,7 @@ function sain(S) {
         mal = "radio sur l'eau";
       }
     }
-    if (S.roc[i]) {
+    if (S.minerais[i]) {
       ro++;
       if (!S.terre[i]) {
         mal = "minerai sur l'eau";
@@ -70,88 +70,91 @@ function sain(S) {
       mal = 'côte fausse';
     }
   }
-  for (const p of S.P) {
-    if (p && (p.n !== n[p.id] || p.vivant !== p.n > 0)) {
+  for (const p of S.pays) {
+    if (p && (p.cases !== n[p.id] || p.vivant !== p.cases > 0)) {
       mal = 'compte de ' + p.nom;
     }
   }
-  for (const s of S.bat) {
-    if (!S.terre[s.c] || S.o[s.c] !== s.o) {
+  for (const s of S.batiments) {
+    if (!S.terre[s.c] || S.proprio[s.c] !== s.proprio) {
       mal = "bâtiment dans l'eau";
     }
   }
-  if (t !== S.nTerre) {
+  if (t !== S.nbTerre) {
     mal = 'nTerre';
   }
-  if (ro !== S.nRoc) {
+  if (ro !== S.nbMinerais) {
     mal = 'nRoc';
   }
   return mal;
 }
 {
   const S = partie(700);
-  const A = S.P[1];
-  const B = S.P[2];
-  const bot = S.P.find((q) => q && q.vivant && q.sorte === 1);
-  A.res[4] = 199;
+  const A = S.pays[1];
+  const B = S.pays[2];
+  const bot = S.pays.find((q) => q && q.vivant && q.sorte === 1);
+  A.ressources[4] = 199;
   S.go([1, 16, PO, 2]);
-  verif('poison refusé à 199 de magie', !B.poison && A.res[4] === 199);
-  A.res[4] = 900;
+  verif('poison refusé à 199 de magie', !B.poison && A.ressources[4] === 199);
+  A.ressources[4] = 900;
   S.go([1, 16, PO, 1]);
   S.go([1, 16, PO, 0]);
   S.go([1, 16, PO, 99999]);
   S.go([1, 16, PO, -1]);
-  A.ally.set(bot.id, S.tour + 999);
-  bot.ally.set(1, S.tour + 999);
+  A.allies.set(bot.id, S.tour + 999);
+  bot.allies.set(1, S.tour + 999);
   S.go([1, 16, PO, bot.id]);
-  verif("refusé sur soi, un allié ou n'importe quoi", A.res[4] === 900);
-  A.ally.clear();
-  bot.ally.clear();
+  verif("refusé sur soi, un allié ou n'importe quoi", A.ressources[4] === 900);
+  A.allies.clear();
+  bot.allies.clear();
   S.fige = 1;
-  S.att = [];
+  S.attaques = [];
   const temoin = S.copie();
-  B.tr = temoin.P[2].tr = 20000;
+  B.troupes = temoin.pays[2].troupes = 20000;
   const e = S.go([1, 16, PO, 2]);
   temoin.pas([]);
-  verif('empoisonné pour 200 de magie', A.res[4] === 700 && e.some((e) => e.t === 'poison' && e.to === 2));
+  verif(
+    'empoisonné pour 200 de magie',
+    A.ressources[4] === 700 && e.some((e) => e.t === 'poison' && e.to === 2),
+  );
   S.go([1, 16, PO, 2]);
   temoin.pas([]);
-  verif('pas deux fois en même temps', A.res[4] === 700);
+  verif('pas deux fois en même temps', A.ressources[4] === 700);
   let max = 0;
   for (let i = 0; i < 290; i++) {
     S.go();
     temoin.pas([]);
-    max = Math.max(max, B.tr);
+    max = Math.max(max, B.troupes);
   }
   verif(
     'aucune troupe gagnée pendant 30 s',
     max <= 20000,
-    `${max / 1e4}K, sans poison ${(temoin.P[2].tr / 1e4).toFixed(1)}K`,
+    `${max / 1e4}K, sans poison ${(temoin.pays[2].troupes / 1e4).toFixed(1)}K`,
   );
-  const bt = B.tr;
-  A.ally.set(2, S.tour + 999);
-  B.ally.set(1, S.tour + 999);
+  const bt = B.troupes;
+  A.allies.set(2, S.tour + 999);
+  B.allies.set(1, S.tour + 999);
   S.go([1, 8, 2, 50]);
-  verif('ne peut pas recevoir de troupes', B.tr === bt);
+  verif('ne peut pas recevoir de troupes', B.troupes === bt);
   while (S.tour < B.poison) {
     S.go();
   }
-  const b0 = B.tr;
+  const b0 = B.troupes;
   for (let i = 0; i < 20; i++) {
     S.go();
   }
-  verif('puis elles repoussent', B.tr > b0);
-  A.ally.clear();
-  B.ally.clear();
+  verif('puis elles repoussent', B.troupes > b0);
+  A.allies.clear();
+  B.allies.clear();
   S.go([1, 16, PO, bot.id]);
-  verif('marche aussi sur un bot, qui nous en veut', bot.poison > S.tour && bot.rel[1] < -90);
+  verif('marche aussi sur un bot, qui nous en veut', bot.poison > S.tour && bot.relations[1] < -90);
 }
 {
   const S = partie(900);
-  const A = S.P[1];
-  const b = A.bb;
+  const A = S.pays[1];
+  const b = A.cadre;
   const X = (b[0] + b[2]) >> 1;
-  const n0 = A.n;
+  const n0 = A.cases;
   const T0 = S.total();
   verif('carte saine avant', !sain(S), sain(S));
   const seche = [];
@@ -162,17 +165,17 @@ function sain(S) {
       }
     }
   }
-  A.res[1] = 19;
+  A.ressources[1] = 19;
   S.go([1, 16, LA, X]);
-  verif('laser refusé à 19 diamants', !S.lasers.length && A.res[1] === 19);
-  A.res[1] = 60;
+  verif('laser refusé à 19 diamants', !S.lasers.length && A.ressources[1] === 19);
+  A.ressources[1] = 60;
   S.go([1, 16, LA, -1]);
   S.go([1, 16, LA, W]);
-  verif('refusé hors de la carte', A.res[1] === 60);
+  verif('refusé hors de la carte', A.ressources[1] === 60);
   const copie = S.copie();
-  const vrais = S.nTerre;
+  const vrais = S.nbTerre;
   const e = S.go([1, 16, LA, X]);
-  verif('tiré pour 20 diamants', A.res[1] === 40 && e.some((e) => e.t === 'laser' && e.x === X));
+  verif('tiré pour 20 diamants', A.ressources[1] === 40 && e.some((e) => e.t === 'laser' && e.x === X));
   const lignes = [];
   let pire = 0;
   let k = 0;
@@ -190,31 +193,31 @@ function sain(S) {
   );
   verif(
     "tout est devenu de l'eau",
-    seche.every((i) => !S.terre[i] && S.mer[i] && !S.o[i]),
+    seche.every((i) => !S.terre[i] && S.mer[i] && !S.proprio[i]),
     seche.length + ' cases',
   );
   verif('carte saine après', !sain(S), sain(S) + ' pire tour ' + pire.toFixed(0) + ' ms');
-  verif('mes terres aussi', A.n < n0, n0 + ' → ' + A.n);
+  verif('mes terres aussi', A.cases < n0, n0 + ' → ' + A.cases);
   verif('le total des terres baisse', S.total() < T0 - seche.length * 0.9, T0 + ' → ' + S.total());
   for (let i = 0; i < 900; i++) {
     S.go();
   }
   verif(
     "90 s plus tard, personne n'a repris la mer",
-    seche.every((i) => !S.terre[i] && !S.o[i]) && !sain(S),
+    seche.every((i) => !S.terre[i] && !S.proprio[i]) && !sain(S),
     sain(S),
   );
-  verif("la copie d'avant n'a pas bougé", copie.nTerre === vrais && seche.every((i) => copie.terre[i]));
+  verif("la copie d'avant n'a pas bougé", copie.nbTerre === vrais && seche.every((i) => copie.terre[i]));
   const g = seche[seche.length >> 1];
   S.go([1, 1, 0, 30, g]);
   S.go([1, 3, 0, g]);
-  verif('impossible de bâtir ou conquérir la mer', !S.o[g] && !S.bat.some((s) => s.c === g));
+  verif('impossible de bâtir ou conquérir la mer', !S.proprio[g] && !S.batiments.some((s) => s.c === g));
   // une copie prise après le laser, et la partie rejouée depuis le début
   const F = S.copie();
   let ok = true;
   for (let i = 0; i < 300; i++) {
     S.go();
-    F.ev = [];
+    F.evenements = [];
     F.pas([]);
     if (S.empreinte() !== F.empreinte()) {
       ok = false;
@@ -232,8 +235,8 @@ function sain(S) {
   });
   verif(
     'une nouvelle partie retrouve toute la carte',
-    seche.every((i) => Z.terre[i]) && Z.nTerre > S.nTerre,
-    Z.nTerre + ' cases',
+    seche.every((i) => Z.terre[i]) && Z.nbTerre > S.nbTerre,
+    Z.nbTerre + ' cases',
   );
 }
 // identique chez tout le monde : deux parties avec les mêmes ordres, plusieurs lasers à la fois, bots en guerre et bateaux
@@ -242,8 +245,8 @@ function sain(S) {
     const S = partie(600, 2);
     const h = [];
     for (const i of [1, 2]) {
-      S.P[i].res[1] = 200;
-      S.P[i].res[4] = 900;
+      S.pays[i].ressources[1] = 200;
+      S.pays[i].ressources[4] = 900;
     }
     for (let t = 0; t < 500; t++) {
       const l = [];
@@ -263,21 +266,21 @@ function sain(S) {
   };
   const [a, S] = jeu();
   const [b] = jeu();
-  verif('identique chez tout le monde', a.join() === b.join(), S.nTerre + ' cases restantes');
+  verif('identique chez tout le monde', a.join() === b.join(), S.nbTerre + ' cases restantes');
   verif('carte saine après une pluie de lasers', !sain(S), sain(S));
 }
 // raser toute l'Europe ne plante pas
 {
   const S = partie(60);
-  const A = S.P[1];
-  A.res[1] = 1e6;
+  const A = S.pays[1];
+  A.ressources[1] = 1e6;
   S.go(...Array.from({ length: 41 }, (_, k) => [1, 16, LA, Math.min(W - 1, k * 25)]));
   for (let i = 0; i < 200; i++) {
     S.go();
   }
   verif(
     'toute la carte rasée : la partie tient',
-    S.nTerre === 0 || S.phase === 2,
-    'phase ' + S.phase + ', ' + S.nTerre + ' cases',
+    S.nbTerre === 0 || S.phase === 2,
+    'phase ' + S.phase + ', ' + S.nbTerre + ' cases',
   );
 }

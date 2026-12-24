@@ -25,21 +25,21 @@ await jouer(async ({ pg, at }) => {
   }
   const an = () => A.textContent('#annonce');
   const c = (i) => '#cases button >> nth=' + i;
-  const n = (g) => g.evaluate(() => [1, 2].map((i) => __t.Net.S.P[i].n));
+  const n = (g) => g.evaluate(() => [1, 2].map((i) => __t.Net.partie.pays[i].cases));
   const jo = (g) => g.$$eval('#journal div', (l) => l.map((x) => x.textContent));
   console.log(
     'cases',
     await A.$$eval('#cases button', (l) => l.map((b) => b.textContent + (b.disabled ? ' bloqué' : ''))),
   ); // l'or est donné au même tour chez les deux, sinon le test lui-même crée un écart d'un tour de revenus
-  const T0 = (await A.evaluate(() => __t.Net.S.tour)) + 8;
+  const T0 = (await A.evaluate(() => __t.Net.partie.tour)) + 8;
   for (const g of [A, B]) {
     await g.evaluate((T) => {
-      const S = __t.Net.S;
+      const S = __t.Net.partie;
       const pas = S.pas;
       S.pas = (o) => {
         pas(o);
         if (S.tour === T) {
-          S.P[1].or = 161e6;
+          S.pays[1].or = 161e6;
         }
       };
     }, T0);
@@ -50,7 +50,7 @@ await jouer(async ({ pg, at }) => {
       g.evaluate(
         (T) =>
           new Promise((r) => {
-            const S = __t.Net.S;
+            const S = __t.Net.partie;
             const pas = S.pas;
             S.pas = (o) => {
               pas(o);
@@ -79,7 +79,7 @@ await jouer(async ({ pg, at }) => {
   );
   for (const g of [A, B]) {
     await g.evaluate(() => {
-      const p = __t.Net.S.P[1];
+      const p = __t.Net.partie.pays[1];
       p.action = 0;
     });
   }
@@ -89,13 +89,13 @@ await jouer(async ({ pg, at }) => {
   console.log(await an(), '| case active', await A.$eval(c(5), (b) => b.classList.contains('choix')));
   await A.screenshot({ path: capture('e1') });
   await A.evaluate(() => {
-    const b = __t.Net.S.P[2].bb;
+    const b = __t.Net.partie.pays[2].cadre;
     __t.vers((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 6);
   });
   await A.waitForTimeout(250);
   const pb = await A.evaluate(() => {
-    const S = __t.Net.S;
-    const l = [...S.o.keys()].filter((i) => S.o[i] === 2);
+    const S = __t.Net.partie;
+    const l = [...S.proprio.keys()].filter((i) => S.proprio[i] === 2);
     const i = l[l.length >> 1];
     return [__t.ex(i), __t.ey(i)];
   });
@@ -109,12 +109,12 @@ await jouer(async ({ pg, at }) => {
   console.log('tchat', await B.$$eval('#tlignes div', (l) => l.slice(-1).map((x) => x.textContent)));
   await A.evaluate(() => {});
   await A.keyboard.press('Escape');
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);

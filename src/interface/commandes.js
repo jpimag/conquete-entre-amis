@@ -1,11 +1,11 @@
 // Clics sur la carte
 import { Net } from '../reseau/net.js';
-import { R, AUTEL, prixMagie, SORTS } from '../regles/index.js';
+import { REGLES, AUTEL, prixMagie, SORTS } from '../regles/index.js';
 import { Testeur } from './panneau-testeur.js';
 import { etat } from './etat.js';
 import { $ } from './dom.js';
-import { W, NC, caseA, ex, ey } from './camera.js';
-import { S, moi, vueS } from './terrain.js';
+import { LARGEUR, NB_CASES, caseA, ecranX, ecranY } from './camera.js';
+import { partie, moi, vueS } from './terrain.js';
 import { poser } from './construction.js';
 import { dire } from './messages.js';
 import { choisir, forcer, enduire } from './ressources.js';
@@ -18,24 +18,24 @@ export function pct() {
   return +$('pct').value;
 }
 export function peut() {
-  return moi && S.P[moi].vivant && S.phase === 1 && S === vueS() && !Net.rattrape;
+  return moi && partie.pays[moi].vivant && partie.phase === 1 && partie === vueS() && !Net.rattrape;
 }
 function frapper(i) {
-  const to = S.o[i];
-  if (!S.terre[i]) {
+  const to = partie.proprio[i];
+  if (!partie.terre[i]) {
     return dire("C'est de l'eau : vise une terre");
   }
   if (to === moi) {
     return;
   }
-  if (!to && S.radio[i] && S.traces(moi, i).length) {
+  if (!to && partie.radio[i] && partie.traces(moi, i).length) {
     Net.ordre(20, pct(), i);
     return dire('Ton armée nettoie toutes les traces');
   }
-  if (to && S.allies(moi, to)) {
-    return dire(`${S.P[to].nom} est ton allié`);
+  if (to && partie.allies(moi, to)) {
+    return dire(`${partie.pays[to].nom} est ton allié`);
   }
-  if (S.touche(moi, to) && (to || pres(i))) {
+  if (partie.touche(moi, to) && (to || pres(i))) {
     return Net.ordre(1, to, pct(), i);
   }
   naviguer(i);
@@ -46,13 +46,13 @@ function pres(i) {
   const v = new Set(t);
   for (let k = 0; k < t.length && k < 9000; k++) {
     const n = t[k];
-    const x = n % W;
-    for (const j of [x ? n - 1 : -1, x < W - 1 ? n + 1 : -1, n - W, n + W]) {
-      if (j >= 0 && j < NC && !v.has(j)) {
-        if (S.o[j] === moi) {
+    const x = n % LARGEUR;
+    for (const j of [x ? n - 1 : -1, x < LARGEUR - 1 ? n + 1 : -1, n - LARGEUR, n + LARGEUR]) {
+      if (j >= 0 && j < NB_CASES && !v.has(j)) {
+        if (partie.proprio[j] === moi) {
           return true;
         }
-        if (S.terre[j] && !S.o[j]) {
+        if (partie.terre[j] && !partie.proprio[j]) {
           v.add(j);
           t.push(j);
         }
@@ -62,11 +62,11 @@ function pres(i) {
   return t.length >= 9000;
 }
 export function naviguer(i) {
-  const r = S.trajet(moi, i);
+  const r = partie.trajet(moi, i);
   if (typeof r === 'string') {
     return dire(
       {
-        max: `${R.bateaux} débarquements au maximum`,
+        max: `${REGLES.bateaux} débarquements au maximum`,
         loin: 'Pas de côte assez proche de ce point',
         mer: 'Aucun passage par la mer',
         allie: "C'est ton allié",
@@ -78,7 +78,7 @@ export function naviguer(i) {
 }
 Testeur.init({
   Net,
-  S: () => S,
+  partie: () => partie,
   moi: () => moi,
   dire,
   garde: Net.garde,
@@ -97,16 +97,16 @@ export function clic(x, y) {
   if (i < 0 || !moi || Net.rattrape) {
     return;
   }
-  etat.survol = S.o[i];
+  etat.survol = partie.proprio[i];
   etat.tVu = performance.now();
-  if (S.phase === 1 && S === vueS() && Testeur.clic(i)) {
+  if (partie.phase === 1 && partie === vueS() && Testeur.clic(i)) {
     return;
   }
-  if (S.phase === 0) {
-    if (!S.terre[i]) {
+  if (partie.phase === 0) {
+    if (!partie.terre[i]) {
       return dire('Choisis une terre');
     }
-    if (S.o[i] && S.o[i] !== moi) {
+    if (partie.proprio[i] && partie.proprio[i] !== moi) {
       return dire('Cette place est prise');
     }
     return Net.ordre(0, i);
@@ -115,24 +115,24 @@ export function clic(x, y) {
     return;
   }
   if (troque) {
-    return proposer(S.o[i]);
+    return proposer(partie.proprio[i]);
   }
   if (lance >= 0) {
     return viserSort(i);
   }
   if (vise >= 0) {
-    return cibler(S.o[i]);
+    return cibler(partie.proprio[i]);
   }
   if (etat.enduit >= 0) {
-    return etat.enduit === 2 ? forcer(S.o[i]) : enduire(i);
+    return etat.enduit === 2 ? forcer(partie.proprio[i]) : enduire(i);
   }
   if (etat.pose >= 0) {
-    const v = S.placer(S.P[moi], etat.pose, i);
+    const v = partie.placer(partie.pays[moi], etat.pose, i);
     if (v.non) {
       return dire(v.non);
     }
     if (etat.pose === AUTEL) {
-      if (S.P[moi].res[4] < prixMagie(R.autel)) {
+      if (partie.pays[moi].ressources[4] < prixMagie(REGLES.autel)) {
         return dire('Pas assez de magie');
       }
       Net.ordre(
@@ -143,7 +143,7 @@ export function clic(x, y) {
       dire('Autel maudit en construction : prêt dans 5 s', 3000);
       return poser(-1);
     }
-    if (S.P[moi].or < S.cout(S.P[moi], etat.pose)) {
+    if (partie.pays[moi].or < partie.cout(partie.pays[moi], etat.pose)) {
       return dire("Pas assez d'or");
     }
     Net.ordre(3, etat.pose, i);
@@ -152,12 +152,14 @@ export function clic(x, y) {
     }
     return;
   }
-  const n = S.nav.find((n) => n.o === moi && Math.hypot(ex(n.c) - x, ey(n.c) - y) < 18);
+  const n = partie.navires.find(
+    (n) => n.proprio === moi && Math.hypot(ecranX(n.c) - x, ecranY(n.c) - y) < 18,
+  );
   if (n) {
     etat.sel = etat.sel === n.id ? 0 : n.id;
     return dire(etat.sel ? 'Navire choisi : clique en mer pour le déplacer' : 'Navire désélectionné');
   }
-  if (etat.sel && S.mer[i]) {
+  if (etat.sel && partie.mer[i]) {
     Net.ordre(11, etat.sel, i);
     etat.sel = 0;
     return dire('Navire en route');

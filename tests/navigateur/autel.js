@@ -26,14 +26,14 @@ await jouer(async ({ pg, at }) => {
   console.log('sans magie :', await an());
   for (const g of [A, B]) {
     await g.evaluate(() => {
-      __t.Net.S.P[1].res[4] = 60;
+      __t.Net.partie.pays[1].ressources[4] = 60;
     });
   }
   await A.waitForTimeout(300);
   await A.click(cs);
   const mi = await A.evaluate(() => {
-    const S = __t.Net.S;
-    const c = [...S.o.keys()].filter((i) => S.o[i] === 1);
+    const S = __t.Net.partie;
+    const c = [...S.proprio.keys()].filter((i) => S.proprio[i] === 1);
     const i = c[c.length >> 1];
     return [__t.ex(i), __t.ey(i)];
   });
@@ -58,13 +58,13 @@ await jouer(async ({ pg, at }) => {
   await A.mouse.click(...mi);
   console.log('sur soi :', await an());
   await A.evaluate(() => {
-    const b = __t.Net.S.P[2].bord[0];
+    const b = __t.Net.partie.pays[2].bord[0];
     __t.vers(b % 1000, (b / 1000) | 0, 6);
   });
   await A.waitForTimeout(200);
   const bb = await A.evaluate(() => {
-    const S = __t.Net.S;
-    const c = [...S.o.keys()].filter((i) => S.o[i] === 2);
+    const S = __t.Net.partie;
+    const c = [...S.proprio.keys()].filter((i) => S.proprio[i] === 2);
     const i = c[c.length >> 1];
     return [__t.ex(i), __t.ey(i)];
   });
@@ -75,7 +75,7 @@ await jouer(async ({ pg, at }) => {
     await A.textContent('#maudit b'),
     await A.$$eval('#maudit button', (l) => l.map((b) => b.textContent)),
   );
-  const tr = (g) => g.evaluate(() => Math.round(__t.Net.S.P[2].tr / 10));
+  const tr = (g) => g.evaluate(() => Math.round(__t.Net.partie.pays[2].troupes / 10));
   const ti = () => A.textContent('#maudit b');
   const bl = () =>
     A.$$eval('#maudit button', (l) => l.map((b) => b.textContent + (b.disabled ? ' bloqué' : '')));
@@ -127,12 +127,12 @@ await jouer(async ({ pg, at }) => {
     await bo('#apan'),
   );
   await A.screenshot({ path: capture('m3') });
-  const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+  const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
   const h = (g) =>
     g.evaluate(
       (t) =>
         new Promise((r) => {
-          const S = __t.Net.S;
+          const S = __t.Net.partie;
           const pas = S.pas;
           S.pas = (o) => {
             pas(o);
@@ -169,13 +169,13 @@ await jouer(async ({ pg, at }) => {
     await B.$$eval('#tlignes div', (l) => l.slice(-1).map((x) => x.textContent)),
   );
   {
-    const t = (await A.evaluate(() => __t.Net.S.tour)) + 6;
+    const t = (await A.evaluate(() => __t.Net.partie.tour)) + 6;
     const [x, y] = await Promise.all(
       [A, B].map((g) =>
         g.evaluate(
           (t) =>
             new Promise((r) => {
-              const S = __t.Net.S;
+              const S = __t.Net.partie;
               const pas = S.pas;
               S.pas = (o) => {
                 pas(o);

@@ -1,13 +1,13 @@
 // Les cases : à qui elles sont, les frontières, la mort d'un pays
 import { FORT, orNet } from '../regles/index.js';
-import { W, N, HUM, v4, couvre } from './carte.js';
+import { LARGEUR, NB_CASES, HUMAIN, voisines, couvre } from './carte.js';
 
 export function installerTerritoire(jeu) {
-  const { S, terre, o, P, pos, batA, ev } = jeu;
+  const { partie, terre, proprio, pays, rangBord, batimentSur, annoncer } = jeu;
 
   function poser(p, c) {
     couvre(c, 6, (i) => {
-      if (terre[i] && !o[i]) {
+      if (terre[i] && !proprio[i]) {
         prendre(i, p.id);
       }
     });
@@ -16,67 +16,67 @@ export function installerTerritoire(jeu) {
 
   /* --- cases et frontières --- */
   function bordure(i) {
-    const p = o[i];
+    const p = proprio[i];
     let b = false;
     if (p) {
-      const x = i % W;
+      const x = i % LARGEUR;
       b =
-        (x > 0 && o[i - 1] !== p) ||
-        (x < W - 1 && o[i + 1] !== p) ||
-        (i >= W && o[i - W] !== p) ||
-        (i < N - W && o[i + W] !== p);
+        (x > 0 && proprio[i - 1] !== p) ||
+        (x < LARGEUR - 1 && proprio[i + 1] !== p) ||
+        (i >= LARGEUR && proprio[i - LARGEUR] !== p) ||
+        (i < NB_CASES - LARGEUR && proprio[i + LARGEUR] !== p);
     }
     if (b) {
-      if (pos[i] < 0) {
-        const t = P[p].bord;
-        pos[i] = t.length;
+      if (rangBord[i] < 0) {
+        const t = pays[p].bord;
+        rangBord[i] = t.length;
         t.push(i);
       }
-    } else if (pos[i] >= 0 && p) {
+    } else if (rangBord[i] >= 0 && p) {
       oter(i, p);
     }
   }
   function oter(i, p) {
-    const t = P[p].bord;
-    const k = pos[i];
+    const t = pays[p].bord;
+    const k = rangBord[i];
     const z = t.pop();
     if (z !== i) {
       t[k] = z;
-      pos[z] = k;
+      rangBord[z] = k;
     }
-    pos[i] = -1;
+    rangBord[i] = -1;
   }
   jeu.divin = false; // le panneau testeur passe outre l'invincibilité
   function prendre(i, p) {
-    const a = o[i];
-    if (a === p || (a && P[a].blinde && !jeu.divin)) {
+    const a = proprio[i];
+    if (a === p || (a && pays[a].blinde && !jeu.divin)) {
       return;
     }
     if (a) {
-      if (pos[i] >= 0) {
+      if (rangBord[i] >= 0) {
         oter(i, a);
       }
-      P[a].n--;
-      P[a].perdu = 1;
+      pays[a].cases--;
+      pays[a].perdu = 1;
     } else {
-      S.vide--;
+      partie.vide--;
     }
-    o[i] = p;
-    S.mele[i] = 0;
-    S.sale.push(i);
-    if (S.roc[i]) {
-      S.roc[i] = 0;
-      S.nRoc--;
+    proprio[i] = p;
+    partie.melanges[i] = 0;
+    partie.casesModifiees.push(i);
+    if (partie.minerais[i]) {
+      partie.minerais[i] = 0;
+      partie.nbMinerais--;
     }
     if (p) {
-      const q = P[p];
-      q.n++;
-      if (q.n > q.maxn) {
-        q.maxn = q.n;
+      const q = pays[p];
+      q.cases++;
+      if (q.cases > q.maxCases) {
+        q.maxCases = q.cases;
       }
-      const x = i % W;
-      const y = (i / W) | 0;
-      const b = q.bb;
+      const x = i % LARGEUR;
+      const y = (i / LARGEUR) | 0;
+      const b = q.cadre;
       if (x < b[0]) {
         b[0] = x;
       }
@@ -89,87 +89,87 @@ export function installerTerritoire(jeu) {
       if (y > b[3]) {
         b[3] = y;
       }
-      if (S.radio[i]) {
-        S.radio[i] = 0;
-        S.nRadio--;
+      if (partie.radio[i]) {
+        partie.radio[i] = 0;
+        partie.nbRadio--;
       }
     } else {
-      S.vide++;
+      partie.vide++;
     }
     bordure(i);
-    const x = i % W;
+    const x = i % LARGEUR;
     if (x) {
       bordure(i - 1);
     }
-    if (x < W - 1) {
+    if (x < LARGEUR - 1) {
       bordure(i + 1);
     }
-    if (i >= W) {
-      bordure(i - W);
+    if (i >= LARGEUR) {
+      bordure(i - LARGEUR);
     }
-    if (i < N - W) {
-      bordure(i + W);
+    if (i < NB_CASES - LARGEUR) {
+      bordure(i + LARGEUR);
     }
-    const s = batA.get(i);
+    const s = batimentSur.get(i);
     if (s) {
-      if (s.o) {
-        P[s.o].nb[s.type] -= s.niv;
-        P[s.o].faits[s.type] -= s.paye[s.o] || 0;
+      if (s.proprio) {
+        pays[s.proprio].nbBatiments[s.type] -= s.niv;
+        pays[s.proprio].faits[s.type] -= s.paye[s.proprio] || 0;
       }
       if (!p || s.type === FORT) {
         detruire(s, true);
       } else {
-        s.o = p;
-        P[p].nb[s.type] += s.niv;
-        P[p].faits[s.type] += s.paye[p] || 0;
+        s.proprio = p;
+        pays[p].nbBatiments[s.type] += s.niv;
+        pays[p].faits[s.type] += s.paye[p] || 0;
       }
     }
-    if (a && !P[a].n) {
+    if (a && !pays[a].cases) {
       mort(a, p);
     }
   }
   function detruire(s, compte) {
     if (!compte) {
-      P[s.o].nb[s.type] -= s.niv;
-      P[s.o].faits[s.type] -= s.paye[s.o] || 0;
+      pays[s.proprio].nbBatiments[s.type] -= s.niv;
+      pays[s.proprio].faits[s.type] -= s.paye[s.proprio] || 0;
     }
-    batA.delete(s.c);
-    S.bat.splice(S.bat.indexOf(s), 1);
+    batimentSur.delete(s.c);
+    partie.batiments.splice(partie.batiments.indexOf(s), 1);
   }
   function mort(a, p) {
-    const q = P[a];
-    const butin = p && !q.testeur ? orNet(P[p], Math.floor(q.or * (q.sorte === HUM ? 0.5 : 1))) : 0;
+    const q = pays[a];
+    const butin = p && !q.testeur ? orNet(pays[p], Math.floor(q.or * (q.sorte === HUMAIN ? 0.5 : 1))) : 0;
     if (p) {
-      P[p].or += butin;
-      ev('mort', { a, p, or: butin, c: jeu.cause });
+      pays[p].or += butin;
+      annoncer('mort', { a, p, or: butin, c: jeu.cause });
     } else {
-      ev('mort', { a, p: jeu.tueur, or: 0, c: jeu.cause });
+      annoncer('mort', { a, p: jeu.tueur, or: 0, c: jeu.cause });
     }
     clore(a);
   }
   function clore(a) {
-    const q = P[a];
+    const q = pays[a];
     q.vivant = false;
     q.or = 0;
-    q.tr = 0;
-    for (const x of q.ally.keys()) {
-      P[x].ally.delete(a);
+    q.troupes = 0;
+    for (const x of q.allies.keys()) {
+      pays[x].allies.delete(a);
     }
-    q.ally.clear();
-    S.att = S.att.filter((x) => x.f !== a);
-    S.bato = S.bato.filter((x) => x.f !== a);
-    S.nav = S.nav.filter((x) => x.o !== a);
+    q.allies.clear();
+    partie.attaques = partie.attaques.filter((x) => x.f !== a);
+    partie.bateaux = partie.bateaux.filter((x) => x.f !== a);
+    partie.navires = partie.navires.filter((x) => x.proprio !== a);
   }
   function prendre0(i) {
-    const a = o[i];
-    if (pos[i] >= 0) {
+    const a = proprio[i];
+    if (rangBord[i] >= 0) {
       oter(i, a);
     }
-    P[a].n--;
-    S.vide++;
-    o[i] = 0;
-    S.sale.push(i);
-    v4(i, bordure);
+    pays[a].cases--;
+    partie.vide++;
+    proprio[i] = 0;
+    partie.casesModifiees.push(i);
+    voisines(i, bordure);
   }
   Object.assign(jeu, { poser, prendre, detruire, clore, prendre0 });
 }

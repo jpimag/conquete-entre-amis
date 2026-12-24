@@ -6,6 +6,6 @@ export function borne(v, a, b) {
 }
 
 // v est-il un nombre entier entre a et b ? Les ordres reçus des autres joueurs passent tous par là
-export function ent(v, a, b) {
+export function entierEntre(v, a, b) {
   return Number.isInteger(v) && v >= a && v <= b;
 }

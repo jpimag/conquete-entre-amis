@@ -9,19 +9,19 @@ function partie(fin = 900) {
   S.go([[0, Math.floor((71.6 - 44.5) * 13.5) * 1000 + Math.floor(25.6 * 13.5)]]);
   for (let t = 2; t < fin; t++) {
     S.go(t === 25 ? [[12, 1]] : []);
-    S.ev = [];
+    S.evenements = [];
   }
   S.go([[12, 0]]);
-  S.att.length = 0;
+  S.attaques.length = 0;
   return S;
 }
 const compte = (S, r) => {
   let n = 0;
   let mal = 0;
-  for (let i = 0; i < S.roc.length; i++) {
-    if (S.roc[i] === r) {
+  for (let i = 0; i < S.minerais.length; i++) {
+    if (S.minerais[i] === r) {
       n++;
-      if (S.o[i] !== 1) {
+      if (S.proprio[i] !== 1) {
         mal++;
       }
     }
@@ -30,10 +30,10 @@ const compte = (S, r) => {
 };
 {
   const S = partie();
-  const p = S.P[1];
-  const c = [...S.o.keys()].filter((i) => S.o[i] === 1);
+  const p = S.pays[1];
+  const c = [...S.proprio.keys()].filter((i) => S.proprio[i] === 1);
   const mi = c[c.length >> 1];
-  p.res = [5, 2, 2, 1];
+  p.ressources = [5, 2, 2, 1];
   const etale = () => {
     let k = 0;
     while (S.coulees.length && k++ < 60) {
@@ -53,48 +53,48 @@ const compte = (S, r) => {
   verif(
     '1 fer = 200 cases, 3 fers = 600',
     a[0] === 200 && b[0] === 600 && !b[1],
-    `${a[0]} puis ${b[0]}, reste ${p.res[0]} fer`,
+    `${a[0]} puis ${b[0]}, reste ${p.ressources[0]} fer`,
   );
   S.go([[13, 1, mi]]);
   const td = etale();
   verif(
     'le diamant remplace le fer',
-    compte(S, 2)[0] === G.R.couche.diamant.cases && p.res[1] === 1,
+    compte(S, 2)[0] === G.REGLES.couche.diamant.cases && p.ressources[1] === 1,
     compte(S, 2)[0],
   );
   S.go([[13, 0, mi]]);
   for (let k = 0; k < 8; k++) {
     S.go();
   }
-  verif("le fer s'étale autour du diamant sans l'enlever", compte(S, 2)[0] === G.R.couche.diamant.cases);
+  verif("le fer s'étale autour du diamant sans l'enlever", compte(S, 2)[0] === G.REGLES.couche.diamant.cases);
   S.go([[13, 3, mi]]);
   const tn = etale();
   console.log('      étalement : diamant', td / 10, 's, netherite', tn / 10, 's');
   verif(
     '1 netherite = 6000 cases, 1 diamant = 1350',
-    compte(S, 3)[0] === 6000 && G.R.couche.diamant.cases === 1350,
+    compte(S, 3)[0] === 6000 && G.REGLES.couche.diamant.cases === 1350,
     compte(S, 3)[0],
   );
-  const e = [...S.o.keys()].find((i) => S.o[i] > 1);
-  const f = p.res[0];
+  const e = [...S.proprio.keys()].find((i) => S.proprio[i] > 1);
+  const f = p.ressources[0];
   S.go([
     [13, 0, e],
     [13, 2, mi],
     [13, 0, -4],
   ]);
-  verif('refusé hors de chez soi', p.res[0] === f && p.res[2] === 2);
-  const v = S.P.find((q) => q && q.vivant && q.sorte === 1 && !S.allies(1, q.id));
-  v.rel[1] = -90;
-  S.ev = [];
+  verif('refusé hors de chez soi', p.ressources[0] === f && p.ressources[2] === 2);
+  const v = S.pays.find((q) => q && q.vivant && q.sorte === 1 && !S.allies(1, q.id));
+  v.relations[1] = -90;
+  S.evenements = [];
   S.go([[14, v.id]]);
   verif(
     "1 émeraude force l'alliance avec un pays hostile",
-    S.allies(1, v.id) && p.res[2] === 1 && S.ev.some((e) => e.t === 'allies' && e.force),
+    S.allies(1, v.id) && p.ressources[2] === 1 && S.evenements.some((e) => e.t === 'allies' && e.force),
     v.nom,
   );
   S.go([[14, v.id]]);
-  verif("pas d'émeraude gâchée sur un allié", p.res[2] === 1);
-  v.tr = 9e6;
+  verif("pas d'émeraude gâchée sur un allié", p.ressources[2] === 1);
+  v.troupes = 9e6;
   verif("l'allié forcé ne peut pas attaquer", S.essaiAttaque(v.id, 1, 1e6) === null);
   S.pas([[S.tour + 1, v.id, 1, 6, 1, 0, 0]]);
   verif(
@@ -102,33 +102,33 @@ const compte = (S, r) => {
     S.estTraitre(v) && !S.allies(1, v.id),
     `${(v.traitre - S.tour) / 10} s`,
   );
-  p.res[2] = 0;
+  p.ressources[2] = 0;
   S.go([[14, v.id]]);
   verif('sans émeraude, rien', !S.allies(1, v.id));
 }
 // combat : combien de cases tombent pour la même armée ?
 const essai = (rang, fort) => {
   const S = partie();
-  const p = S.P[1];
-  const v = S.P.filter((q) => q && q.vivant && q.sorte === 1 && S.touche(q.id, 1)).sort(
-    (a, b) => b.n - a.n,
-  )[0];
-  p.ally.clear();
-  v.ally.clear();
-  const T = p.n * 90;
-  p.tr = T;
-  v.tr = T * 3;
-  const n0 = p.n;
+  const p = S.pays[1];
+  const v = S.pays
+    .filter((q) => q && q.vivant && q.sorte === 1 && S.touche(q.id, 1))
+    .sort((a, b) => b.cases - a.cases)[0];
+  p.allies.clear();
+  v.allies.clear();
+  const T = p.cases * 90;
+  p.troupes = T;
+  v.troupes = T * 3;
+  const n0 = p.cases;
   let k = 0;
-  for (let i = 0; i < S.o.length; i++) {
-    if (S.o[i] === 1) {
+  for (let i = 0; i < S.proprio.length; i++) {
+    if (S.proprio[i] === 1) {
       if (rang) {
-        S.roc[i] = rang;
-        S.nRoc++;
+        S.minerais[i] = rang;
+        S.nbMinerais++;
       }
       if (fort && (i % W) % 12 === 0 && ((i / W) | 0) % 12 === 0) {
-        S.bat.push({ id: 1e6 + k++, type: 3, c: i, o: 1, niv: 1, pret: 0, cd: 0, paye: {} });
-        p.nb[3]++;
+        S.batiments.push({ id: 1e6 + k++, type: 3, c: i, proprio: 1, niv: 1, pret: 0, cd: 0, paye: {} });
+        p.nbBatiments[3]++;
       }
     }
   }
@@ -139,12 +139,12 @@ const essai = (rang, fort) => {
     t++;
   }
   let r = 0;
-  for (let i = 0; i < S.o.length; i++) {
-    if (S.roc[i] && S.o[i] !== 1) {
+  for (let i = 0; i < S.proprio.length; i++) {
+    if (S.minerais[i] && S.proprio[i] !== 1) {
       r++;
     }
   }
-  return { pris: n0 - p.n, sec: t / 10, reste: r };
+  return { pris: n0 - p.cases, sec: t / 10, reste: r };
 };
 const X = {
   normal: essai(0),
@@ -174,16 +174,16 @@ verif(
 // bombes
 const boum = (rang, type) => {
   const S = partie();
-  const p = S.P[1];
+  const p = S.pays[1];
   let b = -1;
   let m = 1e9;
-  const l = [...S.o.keys()].filter((i) => S.o[i] === 1);
+  const l = [...S.proprio.keys()].filter((i) => S.proprio[i] === 1);
   const cx = l.reduce((a, i) => a + (i % W), 0) / l.length;
   const cy = l.reduce((a, i) => a + ((i / W) | 0), 0) / l.length;
   for (const i of l) {
     if (rang) {
-      S.roc[i] = rang;
-      S.nRoc++;
+      S.minerais[i] = rang;
+      S.nbMinerais++;
     }
     const d = ((i % W) - cx) ** 2 + (((i / W) | 0) - cy) ** 2;
     if (d < m) {
@@ -191,23 +191,23 @@ const boum = (rang, type) => {
       b = i;
     }
   }
-  S.bat = S.bat.filter((s) => s.type !== 5);
-  p.tr = 5e5;
-  S.bat.push({ id: 1e6, type: 0, c: b, o: 1, niv: 1, pret: 0, cd: 0, paye: {} });
-  p.nb[0]++;
-  const n0 = p.n;
+  S.batiments = S.batiments.filter((s) => s.type !== 5);
+  p.troupes = 5e5;
+  S.batiments.push({ id: 1e6, type: 0, c: b, proprio: 1, niv: 1, pret: 0, cd: 0, paye: {} });
+  p.nbBatiments[0]++;
+  const n0 = p.cases;
   S.gel = 1;
-  S.mis.push({ id: 1e6, o: 2, type, de: b, c: b, t0: S.tour, fin: S.tour + 1, to: 1 });
+  S.missiles.push({ id: 1e6, proprio: 2, type, tirer: b, c: b, t0: S.tour, fin: S.tour + 1, to: 1 });
   S.go();
   if (rang === 3) {
     const nu = l.filter((i) => S.radio[i]).length;
     verif(
       '  netherite : bâtiment visé debout, aucune case irradiée',
-      S.bat.some((s) => s.id === 1e6) && !nu,
-      `bâtiment ${S.bat.some((s) => s.id === 1e6)}, irradiées chez moi ${nu}, ailleurs ${S.nRadio - nu}`,
+      S.batiments.some((s) => s.id === 1e6) && !nu,
+      `bâtiment ${S.batiments.some((s) => s.id === 1e6)}, irradiées chez moi ${nu}, ailleurs ${S.nbRadio - nu}`,
     );
   }
-  return n0 - p.n;
+  return n0 - p.cases;
 };
 for (const [t, n] of [
   [7, 'bombe A'],
@@ -230,8 +230,8 @@ for (const [t, n] of [
 // même partie rejouée deux fois
 const deux = () => {
   const S = partie(400);
-  S.P[1].res = [9, 9, 9, 9];
-  const c = S.P[1].bord[0];
+  S.pays[1].ressources = [9, 9, 9, 9];
+  const c = S.pays[1].bord[0];
   const h = [];
   for (let k = 0; k < 600; k++) {
     S.go(
@@ -242,7 +242,7 @@ const deux = () => {
           ]
         : [],
     );
-    S.ev = [];
+    S.evenements = [];
     if (k % 100 === 0) {
       h.push(S.empreinte());
     }

@@ -1,7 +1,7 @@
 // Icônes, dessinées pour ce jeu
 
 /* --- icônes (dessinées pour ce jeu) : f = plein, s = trait --- */
-export const IC = {
+export const ICONES = {
   fantome:
     'M12 2a8 8 0 0 0-8 8v12l2.700-2.300L9.300 22l2.700-2.300 2.700 2.300 2.600-2.300L20 22V10a8 8 0 0 0-8-8zM9 8.200a1.700 2 0 1 1 0 4 1.700 2 0 0 1 0-4zM15 8.200a1.700 2 0 1 1 0 4 1.700 2 0 0 1 0-4z',
   tempete: 'M3 3h18v2.500H3zM5 7.500h15V10H5zM8 12h10v2.500H8zM10 16.500h6V19h-6zM12.500 21h2.500v2h-2.500z',
@@ -52,10 +52,10 @@ const NS = 'http://www.w3.org/2000/svg';
 export function svg(n, c = 'currentColor') {
   const s = document.createElementNS(NS, 'svg');
   const p = document.createElementNS(NS, 'path');
-  const t = IC[n].startsWith('s:');
+  const t = ICONES[n].startsWith('s:');
   s.setAttribute('viewBox', '0 0 24 24');
   s.setAttribute('aria-hidden', 'true');
-  p.setAttribute('d', t ? IC[n].slice(2) : IC[n]);
+  p.setAttribute('d', t ? ICONES[n].slice(2) : ICONES[n]);
   p.setAttribute(t ? 'stroke' : 'fill', c);
   if (t) {
     p.setAttribute('fill', 'none');
@@ -65,14 +65,14 @@ export function svg(n, c = 'currentColor') {
   return s;
 }
 const CH = {};
-for (const k in IC) {
-  CH[k] = new Path2D(IC[k].replace('s:', ''));
+for (const k in ICONES) {
+  CH[k] = new Path2D(ICONES[k].replace('s:', ''));
 }
 export function pic(c, n, x, y, t, col) {
   c.save();
   c.translate(x - t / 2, y - t / 2);
   c.scale(t / 24, t / 24);
-  if (IC[n].startsWith('s:')) {
+  if (ICONES[n].startsWith('s:')) {
     c.strokeStyle = col;
     c.lineWidth = 2.6;
     c.stroke(CH[n]);

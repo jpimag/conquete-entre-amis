@@ -1,11 +1,11 @@
 // Territoires encerclés : ils tombent sans combat
-import { W, N, v4 } from './carte.js';
+import { LARGEUR, NB_CASES, voisines } from './carte.js';
 
 export function installerEncerclement(jeu) {
-  const { S, terre, mer, o, P, batA, prendre, allies } = jeu;
+  const { partie, terre, mer, proprio, pays, batimentSur, prendre, allies } = jeu;
 
   /* --- territoires encerclés --- */
-  const vue = new Int32Array(N);
+  const vue = new Int32Array(NB_CASES);
   let tampon = 0;
   function encercles(p) {
     if (p.blinde) {
@@ -23,22 +23,22 @@ export function installerEncerclement(jeu) {
       let ok = true;
       for (let k = 0; k < l.length; k++) {
         const i = l[k];
-        const x = i % W;
-        if (!x || x === W - 1 || i < W || i >= N - W) {
+        const x = i % LARGEUR;
+        if (!x || x === LARGEUR - 1 || i < LARGEUR || i >= NB_CASES - LARGEUR) {
           ok = false;
         }
-        v4(i, (n) => {
-          if (o[n] === p.id) {
+        voisines(i, (n) => {
+          if (proprio[n] === p.id) {
             if (vue[n] !== tampon) {
               vue[n] = tampon;
               l.push(n);
             }
           } else if (terre[n]) {
-            if (!o[n]) {
+            if (!proprio[n]) {
               ok = false;
             } else if (ennemi < 0) {
-              ennemi = o[n];
-            } else if (ennemi !== o[n]) {
+              ennemi = proprio[n];
+            } else if (ennemi !== proprio[n]) {
               ok = false;
             }
           } else if (mer[n]) {
@@ -60,10 +60,10 @@ export function installerEncerclement(jeu) {
         let m = 0;
         let garde = false;
         for (const i of x.l) {
-          if (S.mele[i]) {
+          if (partie.melanges[i]) {
             m++;
           }
-          if (S.mele[i] === 2 || batA.has(i) || S.roc[i] > 1) {
+          if (partie.melanges[i] === 2 || batimentSur.has(i) || partie.minerais[i] > 1) {
             garde = true;
           }
         }
@@ -74,22 +74,26 @@ export function installerEncerclement(jeu) {
           }
           // 2 : miette gardée pour de bon
           if (!garde) {
-            const reste = p.n - x.l.length > p.maxn / 2;
+            const reste = p.cases - x.l.length > p.maxCases / 2;
             for (const i of x.l) {
               if (reste) {
                 jeu.poussiere(i);
               } else {
-                S.mele[i] = 2;
+                partie.melanges[i] = 2;
               }
             }
             continue;
           }
-          if (x.l.some((i) => S.mele[i] === 2)) {
+          if (x.l.some((i) => partie.melanges[i] === 2)) {
             continue;
           }
         }
       }
-      if (x.e > 0 && !allies(p.id, x.e) && (x !== g1 || (P[x.e].n > 3 * p.n && P[x.e].tr > p.tr))) {
+      if (
+        x.e > 0 &&
+        !allies(p.id, x.e) &&
+        (x !== g1 || (pays[x.e].cases > 3 * p.cases && pays[x.e].troupes > p.troupes))
+      ) {
         jeu.cause = 'siege';
         for (const i of x.l) {
           prendre(i, x.e);
