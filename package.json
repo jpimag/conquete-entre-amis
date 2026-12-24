@@ -1,0 +1,14 @@
+{
+  "name": "conquete-entre-amis",
+  "private": true,
+  "description": "OPEN ~what? : jeu de conquête multijoueur entre amis, dans le navigateur",
+  "scripts": {
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
+  }
+}

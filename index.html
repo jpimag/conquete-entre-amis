@@ -1,75 +1,242 @@
-<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
-<title>OPEN ~what?</title>
-<meta name="claude:search" content="Jeu de stratégie en temps réel sur une carte réaliste de l'Europe, jouable seul contre des bots ou à 4 dans un salon privé avec un code. On choisit son point de départ, on s'étend, on construit villes, usines, ports, forts et silos, on fait des alliances et on trahit. Panneaux bleu nuit sur carte en relief. Territory conquest strategy game in the style of OpenFront and Territorial.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&display=swap">
-<link rel="stylesheet" href="style.css"></head><body>
-<canvas id="vue"></canvas>
-<div id="blanc" aria-hidden="true"></div>
-<div id="tete">
-<div id="haut" class="jeu" hidden>
- <button id="rang" class="pan" title="Ma place, toucher pour voir le classement" aria-expanded="false"><b id="rangN"></b><small id="rangT"></small></button>
- <section id="classement" class="pan" aria-label="Classement"><table><thead><tr><th>#</th><th>Joueur</th><th>Terres</th><th>Or</th><th>Max</th></tr></thead><tbody></tbody></table></section>
- <div id="milieu"><section id="couronne" class="pan" aria-label="Couronne" hidden></section><section id="res" class="pan" aria-label="Mes ressources" hidden></section><section id="info" class="pan" hidden></section></div>
- <section id="chrono" class="pan"><b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button><button id="pause" title="Pause">Pause</button><button id="btest" title="Ouvrir ou fermer le panneau testeur" hidden>Test</button><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button><button id="bplein" title="Plein écran" hidden>Plein écran</button><button id="btchat" title="Écrire dans le tchat (T)">Tchat</button><button id="quitter" title="Quitter la partie">Quitter</button><button id="bmenu" aria-expanded="false">Menu</button></section>
-</div>
-<div id="annonce" class="pan" role="status" hidden></div>
-<div id="coin"><div id="journal" aria-live="polite"></div><div id="effetT" class="pan effet" role="status" hidden></div><div id="effets" class="pan effet" role="group" aria-label="Effets en cours" hidden></div></div>
-</div>
-<div id="pile">
-<div id="bas" class="jeu" hidden>
- <section id="maudit" class="pan" aria-label="Autel maudit" hidden></section>
- <div id="attaques"></div>
- <section id="barre" class="pan">
-  <div class="l1"><span id="gain">+0/s</span><div id="jauge"><i></i><b id="tr">0 / 0</b></div><button id="or" title="Voir d'où vient ton or"><b id="orT">0</b><small id="orS">+0/s</small></button></div>
-  <label class="l2"><span id="env">20 %</span><input type="range" id="pct" min="5" max="100" step="5" value="20" aria-label="Part des troupes envoyée"></label>
-  <div id="bats"></div>
-  <div id="magies" role="group" aria-label="Achats avec de la magie"></div>
-  <div id="pose" hidden><b id="poseT"></b><button id="annuler">Annuler</button></div>
-  <nav id="onglets" aria-label="Panneaux"><button data-f="bats"><span>Bâtir</span><small></small></button><button data-f="magies"><span>Magie</span><small></small></button><button data-f="actions"><span>Actions</span><small></small></button><button data-f="jouer"><span>Jouer</span><small></small></button><button data-f="tchat"><span>Tchat</span><small></small></button></nav>
- </section>
-</div>
-<div id="mini" class="jeu" hidden><section id="mjeu" class="pan" aria-label="Mini-jeu" hidden></section><button id="jouer" title="Chaque mini-jeu fini rend ton pays plus dur à attaquer"><span>Joue pour de la résistance</span><b id="boost">×1,0</b></button></div>
-<button id="fantome" class="fantome" hidden></button>
-<aside id="actions" class="jeu" hidden>
- <button id="tiroir" aria-controls="apan" title="Ouvrir ou fermer les actions (A)"></button>
- <section id="apan" class="pan" aria-label="Actions"><h3>Actions</h3><p id="aetat">Prêt</p><div id="ajauge"><i></i></div><div id="cases"></div><div id="cibles" hidden></div></section>
-</aside>
-<section id="tchat" class="jeu" aria-label="Tchat" hidden><div id="tlignes" aria-live="polite"></div><form id="tform" hidden><input type="text" id="tmsg" maxlength="100" aria-label="Message" autocomplete="off"></form></section>
-</div>
-<section id="ptest" class="pan" aria-label="Mode testeur" hidden></section>
-<div id="roue" hidden></div>
-<section class="ecran" id="accueil"><div class="carte pan">
- <h1>OPEN ~what?</h1>
- <p>Choisis ton point de départ en Europe, étends-toi, construis, allie-toi. Prends 70 % des terres pour devenir Roi, puis garde ta couronne 3 minutes pour gagner.</p>
- <label>Ton pseudo<input type="text" id="nom" maxlength="14" autocomplete="nickname"></label>
- <button class="fort" id="reprendre" hidden>Reprendre la partie en cours</button>
- <button class="fort" id="creer">Créer une partie privée</button>
- <div class="rang"><input type="text" id="code" maxlength="4" placeholder="Code du salon" aria-label="Code du salon" autocapitalize="characters" autocomplete="off"><button id="rejoindre">Rejoindre</button></div>
- <button id="solo">Jouer seul contre des bots</button>
- <p id="etat" class="petit">Chargement de la carte…</p><p id="erreur" role="alert" hidden></p>
- <p class="petit" id="credits">Screamer Foxy : modèle <a href="https://sketchfab.com/3d-models/gen-1-foxy-1987-fnaf-rewritten-87-68c22a607eea4b2e986abc9187267763" target="_blank" rel="noopener">Gen 1 Foxy (FNAF Rewritten 87)</a> de Dot-e, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, réanimé pour ce jeu. Bruit de la tempête : <a href="https://freesound.org/people/J3TTF/sounds/651941/" target="_blank" rel="noopener">aspirateur</a> de J3TTF, CC0.</p>
- <div class="rang part"><claude-people></claude-people><claude-share></claude-share></div>
-</div></section>
-<section class="ecran" id="salon" hidden><div class="carte pan">
- <h2 id="stitre">Salon privé</h2>
- <div id="scode"><b id="lecode"></b><p class="petit">Tes amis ouvrent cette page et tapent ce code.</p><button id="copier" hidden>Copier le lien d'invitation</button></div>
- <ul id="places"></ul>
- <div class="grille"><label>Niveau des bots<select id="niveau"></select></label>
- <label>Pays<select id="nations"><option value="39">Les 39 pays</option><option value="20">20 pays</option><option value="0">Aucun</option></select></label>
- <label>Petites tribus<select id="tribus"><option>0</option><option>50</option><option selected>100</option><option>150</option></select></label>
- <label>Mode<select id="mode"><option value="0">Chacun pour soi</option><option value="1">Amis contre bots</option></select></label></div>
- <p id="testeur" role="status" hidden>Mode testeur activé : or illimité, actions sans attente, et un panneau « Test » pour tout modifier pendant la partie</p>
- <p class="petit" id="avis">Attention : un joueur peut t'envoyer un screamer (monstre et cri soudains). Baisse le son si tu joues au casque.</p>
- <button class="fort" id="lancer">Lancer la partie</button><button id="retour">Quitter</button><p id="attente" class="petit"></p>
-</div></section>
-<section class="ecran" id="mort" role="dialog" aria-labelledby="mtitre" hidden><div class="mcarte">
- <h2 id="mtitre">Vous êtes mort·e.</h2>
- <div class="mchips"><span id="mtemps"></span><span id="mrang"></span></div>
- <button id="mfantome" class="fantome" hidden></button>
- <div class="mbas"><button id="mquit">Quitter la partie</button><button id="mvoir">Regarder</button><button id="mpart" aria-label="Partager" title="Copier mon score et le lien du jeu"></button></div>
-</div></section>
-<section class="ecran" id="fin" hidden><div class="carte pan"><h2 id="ftitre"></h2><p id="ftexte"></p><button class="fort" id="encore">Nouvelle partie</button><button id="regarder">Regarder la carte</button><button id="sortir">Quitter</button></div></section>
-<script src="carte.js"></script><script src="regles.js"></script><script src="moteur.js"></script><script src="pair.js"></script><script src="reseau.js"></script><script src="screamer.js"></script><script src="jeux.js"></script><script src="testeur.js"></script><script src="telephone.js"></script><script src="pub.js"></script><script src="interface.js"></script>
-</body></html>
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>OPEN ~what?</title>
+    <meta
+      name="claude:search"
+      content="Jeu de stratégie en temps réel sur une carte réaliste de l'Europe, jouable seul contre des bots ou à 4 dans un salon privé avec un code. On choisit son point de départ, on s'étend, on construit villes, usines, ports, forts et silos, on fait des alliances et on trahit. Panneaux bleu nuit sur carte en relief. Territory conquest strategy game in the style of OpenFront and Territorial."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="vue"></canvas>
+    <div id="blanc" aria-hidden="true"></div>
+    <div id="tete">
+      <div id="haut" class="jeu" hidden>
+        <button id="rang" class="pan" title="Ma place, toucher pour voir le classement" aria-expanded="false">
+          <b id="rangN"></b><small id="rangT"></small>
+        </button>
+        <section id="classement" class="pan" aria-label="Classement">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Joueur</th>
+                <th>Terres</th>
+                <th>Or</th>
+                <th>Max</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+        <div id="milieu">
+          <section id="couronne" class="pan" aria-label="Couronne" hidden></section>
+          <section id="res" class="pan" aria-label="Mes ressources" hidden></section>
+          <section id="info" class="pan" hidden></section>
+        </div>
+        <section id="chrono" class="pan">
+          <b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button
+          ><button id="pause" title="Pause">Pause</button
+          ><button id="btest" title="Ouvrir ou fermer le panneau testeur" hidden>Test</button
+          ><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button
+          ><button id="bplein" title="Plein écran" hidden>Plein écran</button
+          ><button id="btchat" title="Écrire dans le tchat (T)">Tchat</button
+          ><button id="quitter" title="Quitter la partie">Quitter</button
+          ><button id="bmenu" aria-expanded="false">Menu</button>
+        </section>
+      </div>
+      <div id="annonce" class="pan" role="status" hidden></div>
+      <div id="coin">
+        <div id="journal" aria-live="polite"></div>
+        <div id="effetT" class="pan effet" role="status" hidden></div>
+        <div id="effets" class="pan effet" role="group" aria-label="Effets en cours" hidden></div>
+      </div>
+    </div>
+    <div id="pile">
+      <div id="bas" class="jeu" hidden>
+        <section id="maudit" class="pan" aria-label="Autel maudit" hidden></section>
+        <div id="attaques"></div>
+        <section id="barre" class="pan">
+          <div class="l1">
+            <span id="gain">+0/s</span>
+            <div id="jauge"><i></i><b id="tr">0 / 0</b></div>
+            <button id="or" title="Voir d'où vient ton or">
+              <b id="orT">0</b><small id="orS">+0/s</small>
+            </button>
+          </div>
+          <label class="l2"
+            ><span id="env">20 %</span
+            ><input
+              type="range"
+              id="pct"
+              min="5"
+              max="100"
+              step="5"
+              value="20"
+              aria-label="Part des troupes envoyée"
+          /></label>
+          <div id="bats"></div>
+          <div id="magies" role="group" aria-label="Achats avec de la magie"></div>
+          <div id="pose" hidden><b id="poseT"></b><button id="annuler">Annuler</button></div>
+          <nav id="onglets" aria-label="Panneaux">
+            <button data-f="bats"><span>Bâtir</span><small></small></button
+            ><button data-f="magies"><span>Magie</span><small></small></button
+            ><button data-f="actions"><span>Actions</span><small></small></button
+            ><button data-f="jouer"><span>Jouer</span><small></small></button
+            ><button data-f="tchat"><span>Tchat</span><small></small></button>
+          </nav>
+        </section>
+      </div>
+      <div id="mini" class="jeu" hidden>
+        <section id="mjeu" class="pan" aria-label="Mini-jeu" hidden></section>
+        <button id="jouer" title="Chaque mini-jeu fini rend ton pays plus dur à attaquer">
+          <span>Joue pour de la résistance</span><b id="boost">×1,0</b>
+        </button>
+      </div>
+      <button id="fantome" class="fantome" hidden></button>
+      <aside id="actions" class="jeu" hidden>
+        <button id="tiroir" aria-controls="apan" title="Ouvrir ou fermer les actions (A)"></button>
+        <section id="apan" class="pan" aria-label="Actions">
+          <h3>Actions</h3>
+          <p id="aetat">Prêt</p>
+          <div id="ajauge"><i></i></div>
+          <div id="cases"></div>
+          <div id="cibles" hidden></div>
+        </section>
+      </aside>
+      <section id="tchat" class="jeu" aria-label="Tchat" hidden>
+        <div id="tlignes" aria-live="polite"></div>
+        <form id="tform" hidden>
+          <input type="text" id="tmsg" maxlength="100" aria-label="Message" autocomplete="off" />
+        </form>
+      </section>
+    </div>
+    <section id="ptest" class="pan" aria-label="Mode testeur" hidden></section>
+    <div id="roue" hidden></div>
+    <section class="ecran" id="accueil">
+      <div class="carte pan">
+        <h1>OPEN ~what?</h1>
+        <p>
+          Choisis ton point de départ en Europe, étends-toi, construis, allie-toi. Prends 70 % des terres pour
+          devenir Roi, puis garde ta couronne 3 minutes pour gagner.
+        </p>
+        <label>Ton pseudo<input type="text" id="nom" maxlength="14" autocomplete="nickname" /></label>
+        <button class="fort" id="reprendre" hidden>Reprendre la partie en cours</button>
+        <button class="fort" id="creer">Créer une partie privée</button>
+        <div class="rang">
+          <input
+            type="text"
+            id="code"
+            maxlength="4"
+            placeholder="Code du salon"
+            aria-label="Code du salon"
+            autocapitalize="characters"
+            autocomplete="off"
+          /><button id="rejoindre">Rejoindre</button>
+        </div>
+        <button id="solo">Jouer seul contre des bots</button>
+        <p id="etat" class="petit">Chargement de la carte…</p>
+        <p id="erreur" role="alert" hidden></p>
+        <p class="petit" id="credits">
+          Screamer Foxy : modèle
+          <a
+            href="https://sketchfab.com/3d-models/gen-1-foxy-1987-fnaf-rewritten-87-68c22a607eea4b2e986abc9187267763"
+            target="_blank"
+            rel="noopener"
+            >Gen 1 Foxy (FNAF Rewritten 87)</a
+          >
+          de Dot-e,
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>,
+          réanimé pour ce jeu. Bruit de la tempête :
+          <a href="https://freesound.org/people/J3TTF/sounds/651941/" target="_blank" rel="noopener"
+            >aspirateur</a
+          >
+          de J3TTF, CC0.
+        </p>
+        <div class="rang part"><claude-people></claude-people><claude-share></claude-share></div>
+      </div>
+    </section>
+    <section class="ecran" id="salon" hidden>
+      <div class="carte pan">
+        <h2 id="stitre">Salon privé</h2>
+        <div id="scode">
+          <b id="lecode"></b>
+          <p class="petit">Tes amis ouvrent cette page et tapent ce code.</p>
+          <button id="copier" hidden>Copier le lien d'invitation</button>
+        </div>
+        <ul id="places"></ul>
+        <div class="grille">
+          <label>Niveau des bots<select id="niveau"></select></label>
+          <label
+            >Pays<select id="nations">
+              <option value="39">Les 39 pays</option>
+              <option value="20">20 pays</option>
+              <option value="0">Aucun</option>
+            </select></label
+          >
+          <label
+            >Petites tribus<select id="tribus">
+              <option>0</option>
+              <option>50</option>
+              <option selected>100</option>
+              <option>150</option>
+            </select></label
+          >
+          <label
+            >Mode<select id="mode">
+              <option value="0">Chacun pour soi</option>
+              <option value="1">Amis contre bots</option>
+            </select></label
+          >
+        </div>
+        <p id="testeur" role="status" hidden>
+          Mode testeur activé : or illimité, actions sans attente, et un panneau « Test » pour tout modifier
+          pendant la partie
+        </p>
+        <p class="petit" id="avis">
+          Attention : un joueur peut t'envoyer un screamer (monstre et cri soudains). Baisse le son si tu
+          joues au casque.
+        </p>
+        <button class="fort" id="lancer">Lancer la partie</button><button id="retour">Quitter</button>
+        <p id="attente" class="petit"></p>
+      </div>
+    </section>
+    <section class="ecran" id="mort" role="dialog" aria-labelledby="mtitre" hidden>
+      <div class="mcarte">
+        <h2 id="mtitre">Vous êtes mort·e.</h2>
+        <div class="mchips"><span id="mtemps"></span><span id="mrang"></span></div>
+        <button id="mfantome" class="fantome" hidden></button>
+        <div class="mbas">
+          <button id="mquit">Quitter la partie</button><button id="mvoir">Regarder</button
+          ><button id="mpart" aria-label="Partager" title="Copier mon score et le lien du jeu"></button>
+        </div>
+      </div>
+    </section>
+    <section class="ecran" id="fin" hidden>
+      <div class="carte pan">
+        <h2 id="ftitre"></h2>
+        <p id="ftexte"></p>
+        <button class="fort" id="encore">Nouvelle partie</button
+        ><button id="regarder">Regarder la carte</button><button id="sortir">Quitter</button>
+      </div>
+    </section>
+    <script src="carte.js"></script>
+    <script src="regles.js"></script>
+    <script src="moteur.js"></script>
+    <script src="pair.js"></script>
+    <script src="reseau.js"></script>
+    <script src="screamer.js"></script>
+    <script src="jeux.js"></script>
+    <script src="testeur.js"></script>
+    <script src="telephone.js"></script>
+    <script src="pub.js"></script>
+    <script src="interface.js"></script>
+  </body>
+</html>

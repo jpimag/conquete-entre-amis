@@ -1,0 +1,7 @@
+node_modules/
+peerjs.min.js
+carte.js
+tests/
+outils/
+*.md
+package-lock.json
