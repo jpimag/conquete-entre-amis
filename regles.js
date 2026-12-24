@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:36,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:37,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -35,6 +35,8 @@ const R={
  mauditMin:10,               // une malédiction ne descend jamais un pays sous 10 % de son maximum de troupes
  autelOr:50,                 // % d'or gagné en moins, de toutes les sources, pour qui possède un autel maudit
  dimension:{prix:100,duree:60,attaquants:3,renforts:6,mini:.05}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), bots qui attaquent au début et au plus, part du pays qu'ils laissent
+ poison:{prix:200,duree:300},   // empoisonner un pays : prix exact en magie, 30 s sans gagner de troupes
+ laser:{prix:20,largeur:24,duree:20}, // rayon laser : prix en diamants, largeur de la bande en cases, 2 s pour descendre toute la carte
  orDouble:40e6,              // prix en or pour doubler tout son or, une seule fois
  echange:120e6,              // prix en or pour échanger son territoire avec un adversaire
  // Tempête : sa force va de 10 à 100 % en « monte » tours (2 min), puis reste au maximum. Les paires sont [à 0 %, à 100 %]
@@ -129,6 +131,9 @@ const SORTS=[
  {nom:'Hâte',icone:'sablier',prix:p=>R.hate[p.hate],texte:p=>(R.attenteAction/10-Math.min(p.hate+1,R.hate.length))+' s',info:p=>`Réduit l'attente entre deux actions. Actuellement ${attente(p)/10} s`,
   effet:(S,p)=>{p.hate++;p.action=Math.max(S.tour,p.action-10)},fait:p=>`Hâte : plus que ${attente(p)/10} s d'attente entre deux actions`},
  {nom:'Tempête géante',icone:'tempete',prix:p=>p.geante?undefined:R.geante.prix,texte:()=>'×'+R.geante.taille,fini:'Fait',info:p=>p.geante?'Déjà utilisée : une seule fois par partie':`La tempête devient ${R.geante.taille} fois plus large pendant ${R.geante.duree/10} s. Une seule fois par partie`,
-  effet:(S,p)=>{p.geante=1;S.temp.gros=S.tour+R.geante.duree+5},fait:()=>'La tempête devient géante !'}];
+  effet:(S,p)=>{p.geante=1;S.temp.gros=S.tour+R.geante.duree+5},fait:()=>'La tempête devient géante !'},
+ // Avec « pays », on clique sur un pays. Avec « laser », on clique à l'endroit où passe le rayon. « res » : payé avec cette ressource au lieu de la magie
+ {nom:'Empoisonner',icone:'poison',pays:true,prix:()=>R.poison.prix,texte:()=>R.poison.duree/10+' s',info:()=>`Un pays ne gagne plus aucune troupe pendant ${R.poison.duree/10} s`},
+ {nom:'Rayon laser',icone:'laser',laser:true,res:1,prix:()=>R.laser.prix,texte:()=>'',info:()=>`Un rayon rase toute la carte de haut en bas. Tout ce qu'il touche devient de l'eau pour toujours, tes terres aussi`}];
 const COULEURS=['#f07a2e','#3f7bea','#d8344a','#19a77c','#9156e0','#e2b100'];
 if(typeof module!=='undefined')module.exports={R,NIVEAU,BAT,NATIONS,TRIBU1,TRIBU2,VILLE,USINE,PORT,FORT,SILO,SAM,NAVIRE,ATOME,HYDRO,MIRV,AUTEL,orNet,attente,ACTIONS,OUTIL,RESSOURCES,MONSTRES,SORTS};
