@@ -8,7 +8,7 @@
 <canvas id="vue"></canvas>
 <div id="haut" class="jeu" hidden>
  <section id="classement" class="pan" aria-label="Classement"><table><thead><tr><th>#</th><th>Joueur</th><th>Terres</th><th>Or</th><th>Max</th></tr></thead><tbody></tbody></table></section>
- <div id="milieu"><section id="res" class="pan" aria-label="Mes ressources" hidden></section><section id="info" class="pan" hidden></section></div>
+ <div id="milieu"><section id="couronne" class="pan" aria-label="Couronne" hidden></section><section id="res" class="pan" aria-label="Mes ressources" hidden></section><section id="info" class="pan" hidden></section></div>
  <section id="chrono" class="pan"><b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button><button id="pause" title="Pause">Pause</button><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button><button id="btchat" title="Écrire dans le tchat (T)">Tchat</button><button id="quitter" title="Quitter la partie">Quitter</button></section>
 </div>
 <div id="blanc" aria-hidden="true"></div>
@@ -34,7 +34,7 @@
 <section id="tchat" class="jeu" aria-label="Tchat" hidden><div id="tlignes" aria-live="polite"></div><form id="tform" hidden><input type="text" id="tmsg" maxlength="100" aria-label="Message" autocomplete="off"></form></section>
 <section class="ecran" id="accueil"><div class="carte pan">
  <h1>OPEN ~what?</h1>
- <p>Choisis ton point de départ en Europe, étends-toi, construis, allie-toi. Tiens 70 % des terres pour gagner.</p>
+ <p>Choisis ton point de départ en Europe, étends-toi, construis, allie-toi. Prends 70 % des terres pour devenir Roi, puis garde ta couronne 3 minutes pour gagner.</p>
  <label>Ton pseudo<input type="text" id="nom" maxlength="14" autocomplete="nickname"></label>
  <button class="fort" id="reprendre" hidden>Reprendre la partie en cours</button>
  <button class="fort" id="creer">Créer une partie privée</button>

@@ -1,7 +1,7 @@
 // ===== RÈGLES : tout ce qui se règle pour équilibrer le jeu =====
 // Les troupes sont comptées ×10 en interne (25 000 = 2,5K affichés). 10 tours = 1 seconde.
 const R={
- version:33,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
+ version:34,                  // à augmenter quand on change les règles (les vieilles parties ne sont plus reprises)
  maxHumains:4, victoire:.70,
  choixDepart:300,            // tours pour choisir son départ à plusieurs (30 s)
  troupesDepart:25000,
@@ -44,6 +44,7 @@ const R={
   malus:50,                     // % de défense en moins, à pleine force, pour le pays le plus couvert
   casse:80},                    // chances sur 1000, chaque seconde et à pleine force, de casser un bâtiment qui est dessous
  jeu:{gain:20,attente:60}, // mini-jeu fini : +20 % de résistance, au plus un toutes les 6 s
+ couronne:{duree:1800,moins:150,min:600,repit:3}, // Roi à R.victoire des terres, gagne s'il tient 3 min ; perdue après 3 s sous le seuil. Chaque couronne perdue raccourcit le règne suivant de 15 s, jusqu'à 1 min
  fantome:{limite:3000,gratuites:10,mini:100}, // un joueur mort peut revenir pendant 5 min, avec 10 actions gratuites, dans un pays d'au moins 100 cases si possible
  geante:{prix:20,taille:5,duree:30}, // tempête géante : prix exact en magie, diamètre ×5, 3 s à pleine taille, une fois par joueur
  bateaux:3,                  // débarquements simultanés

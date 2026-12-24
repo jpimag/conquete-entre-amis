@@ -17,7 +17,7 @@ const borne=(v,a,b)=>v<a?a:v>b?b:v;
 // photo : état d'une partie en cours, pour en faire une copie indépendante (voir S.copie)
 function creer(cfg,photo){
 const{graine,niveau=1,tribus=100,nations=NATIONS.length,equipe=false,joueurs}=cfg;
-const S=photo?photo.S:{tour:0,phase:0,gagnant:0,niveau,equipe,o:new Uint8Array(N),radio:new Uint8Array(N),mele:new Uint8Array(N),nets:[],P:[null],att:[],bat:[],bato:[],com:[],nav:[],mis:[],trains:[],coulees:[],roc:new Uint8Array(N),nRoc:0,ev:[],sale:[],mirvs:0,finChoix:joueurs.length>1?R.choixDepart:joueurs.length?3000:1,vide:nbTerre,nRadio:0};
+const S=photo?photo.S:{tour:0,phase:0,gagnant:0,niveau,equipe,o:new Uint8Array(N),radio:new Uint8Array(N),mele:new Uint8Array(N),nets:[],P:[null],att:[],bat:[],bato:[],com:[],nav:[],mis:[],trains:[],coulees:[],roc:new Uint8Array(N),nRoc:0,ev:[],sale:[],mirvs:0,roi:0,roiT:0,roiBas:0,chutes:0,finChoix:joueurs.length>1?R.choixDepart:joueurs.length?3000:1,vide:nbTerre,nRadio:0};
 let g=photo?photo.g:graine|0,ids=photo?photo.ids:1;const o=S.o,P=S.P,L=NIVEAU[niveau];
 const alea=()=>{g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},de=n=>Math.floor(alea()*n);
 const pos=photo?photo.pos:new Int32Array(N).fill(-1),batA=photo?photo.batA:new Map(),ev=(t,d)=>S.ev.push({t,...d});
@@ -169,6 +169,22 @@ function veut(q,a){ // un bot accepte-t-il l'alliance de a ?
  const p=P[a];if(estTraitre(p)||q.rel[a]<0)return false;if(q.sorte===TRI)return p.tr>q.tr*.6;
  if(q.ally.size>=3+(3-niveau))return false;return p.tr>q.tr*(.35+niveau*.15)||q.rel[a]>40}
 
+/* --- couronne : tenir assez de terres pendant R.couronne.duree. Tous les bots se retournent contre le Roi (ou contre l'équipe) --- */
+const estRoi=a=>S.roi>0&&(a===S.roi||!!equipe&&a>0&&P[a].sorte===HUM&&P[S.roi].sorte===HUM);
+const contre=p=>S.roi>0&&!estRoi(p.id); // ce bot fait partie de la coalition
+const regne=()=>Math.max(R.couronne.min,R.couronne.duree-R.couronne.moins*S.chutes);
+function sacrer(r){S.roi=r;S.roiT=S.tour;S.roiBas=0;
+ for(const p of P)if(p&&p.vivant&&p.sorte!==HUM&&contre(p))for(const q of P)if(q&&q.vivant&&estRoi(q.id)){p.ally.delete(q.id);q.ally.delete(p.id);p.renouv.delete(q.id);q.renouv.delete(p.id);p.dem.delete(q.id);q.dem.delete(p.id);p.rel[q.id]=-100}
+ for(const x of S.att)if(!x.fin&&x.to&&!estRoi(x.to)&&!estRoi(x.f)&&P[x.f].sorte!==HUM){P[x.f].tr+=x.tr;x.fin=1} // les bots cessent de se battre entre eux
+ for(const x of S.bato)if(x.to&&!estRoi(x.to)&&!estRoi(x.f)&&P[x.f].sorte!==HUM)x.retour=1;
+ ev('roi',{p:r})}
+function regner(){const tot=nbTerre-S.nRadio;let b=0;const v=[];for(let i=1;i<NP;i++)if(P[i].vivant){v.push(i);if(!b||P[i].n>P[b].n)b=i}
+ const eq=equipe?v.filter(i=>P[i].sorte===HUM):[],ne=eq.reduce((s,i)=>s+P[i].n,0),chef=eq.length?eq.reduce((a,c)=>P[c].n>P[a].n?c:a):0,fin=g=>{S.phase=2;S.gagnant=g;ev('fin',{})};
+ if(chef&&eq.length===v.length)return fin(chef);if(v.length===1)return fin(b);
+ const r=chef&&ne>=tot*R.victoire?chef:P[b].n>=tot*R.victoire?b:0;
+ if(r){if(estRoi(r))S.roi=r;else sacrer(r);S.roiBas=0;if(S.tour-S.roiT>=regne())fin(r)}
+ else if(S.roi&&++S.roiBas>=R.couronne.repit){const p=S.roi;S.roi=0;S.chutes++;ev('chute',{p})}}
+
 /* --- terrain renforcé : le minerai s'étale depuis la case cliquée, comme une conquête --- */
 function autourDe(p,c,rang,k){const r=[];if(o[c]!==p)return r;marque++;let q=0,z=0,fin=1,rond=false;file[z++]=c;vu[c]=marque;
  while(q<z){if(q===fin){fin=z;rond=!rond}const i=file[q++];if(S.roc[i]<rang){r.push(i);if(r.length>=k)return r}
@@ -187,25 +203,25 @@ function penser(p){
  const pas=p.bord.length>900?3:1;for(let k=de(pas);k<p.bord.length;k+=pas){const i=p.bord[k];v4(i,n=>{if(terre[n]&&o[n]!==p.id){const e=vois.get(o[n]);if(e)e.k++;else vois.set(o[n],{k:1,c:n})}})}
  for(const[a]of p.dem){if(P[a].vivant&&S.tour>p.dem.get(a)-R.demande+12){if(veut(p,a))allier(a,p.id);else{p.dem.delete(a);ev('refus',{a,b:p.id})}}}
  const libre=vois.has(0)&&!S.att.some(a=>a.f===p.id&&!a.to&&!a.src);
- if(tri){const seuil=.5+(p.id%7)*.02,res=.32;if(libre&&plein>.12)return part(p,0,p.tr*.35);if(plein>seuil){const c=[...vois.keys()].filter(x=>x&&!allies(p.id,x)&&P[x].tr<p.tr*1.3);if(c.length&&alea()<.35)part(p,c[de(c.length)],p.tr-res*m)}return}
+ if(tri){const seuil=.5+(p.id%7)*.02,res=.32;if(libre&&plein>.12)return part(p,0,p.tr*.35);if(plein>seuil){const c=[...vois.keys()].filter(x=>x&&!allies(p.id,x)&&P[x].tr<p.tr*1.3);const r=contre(p)&&[...vois.keys()].find(estRoi);if(r)part(p,r,p.tr-res*m);else if(c.length&&!contre(p)&&alea()<.35)part(p,c[de(c.length)],p.tr-res*m)}return}
  // une nation
  if(libre&&plein>.1)part(p,0,p.tr*(plein>.3?.3:.2));
  const subi=S.att.filter(a=>a.to===p.id&&!a.fin),menace=subi.reduce((s,a)=>s+a.tr,0);
- if(subi.length){const g1=subi.reduce((a,b)=>b.tr>a.tr?b:a);if(vois.has(g1.f)&&p.tr>menace*.5&&alea()<.6)part(p,g1.f,Math.min(p.tr*.4,g1.tr*1.2))}
+ if(subi.length){const g1=subi.reduce((a,b)=>b.tr>a.tr?b:a);if(vois.has(g1.f)&&p.tr>menace*.5&&!(contre(p)&&!estRoi(g1.f)&&P[g1.f].sorte!==HUM)&&alea()<.6)part(p,g1.f,Math.min(p.tr*.4,g1.tr*1.2))}
  const actives=S.att.filter(a=>a.f===p.id&&a.to&&!a.fin).length;
  if(plein>.42&&actives<2&&menace<p.tr*.4){let best=0,go=0;
-  for(const[x,e]of vois){if(!x||allies(p.id,x))continue;const q=P[x];let r=p.tr/(q.tr+2000),s=Math.min(r,6)*20+(q.sorte===TRI?35:0)+(estTraitre(q)?40:0)-p.rel[x]*.3+Math.min(20,e.k*.2)+(q.n>nbTerre*.25?30:0)+(S.att.some(a=>a.to===x)?12:0)+de(12);if(r<1.05&&q.sorte!==TRI)s-=70;if(q.nb[FORT])s-=12;if(q.sorte===HUM)s-=[25,10,0,-8][niveau];if(s>best){best=s;go=x}}
+  for(const[x,e]of vois){if(!x||allies(p.id,x))continue;const q=P[x];let r=p.tr/(q.tr+2000),s=Math.min(r,6)*20+(q.sorte===TRI?35:0)+(estTraitre(q)?40:0)-p.rel[x]*.3+Math.min(20,e.k*.2)+(q.n>nbTerre*.25?30:0)+(S.att.some(a=>a.to===x)?12:0)+de(12);if(r<1.05&&q.sorte!==TRI)s-=70;if(q.nb[FORT])s-=12;if(q.sorte===HUM)s-=[25,10,0,-8][niveau];if(contre(p))s=estRoi(x)?200:-1;if(s>best){best=s;go=x}}
   if(best>45){if(P[go].sorte!==TRI&&part(p,go,p.tr*.45));else if(P[go].sorte===TRI)part(p,go,Math.min(p.tr*.4,Math.max(p.tr*.2,P[go].tr*2.2)))}
-  else if(niveau&&alea()<L.trahison){for(const x of p.ally.keys())if(vois.has(x)&&P[x].sorte!==TRI&&p.tr>P[x].tr*3){trahir(p.id,x);part(p,x,p.tr*.5);break}}
+  else if(niveau&&!S.roi&&alea()<L.trahison){for(const x of p.ally.keys())if(vois.has(x)&&P[x].sorte!==TRI&&p.tr>P[x].tr*3){trahir(p.id,x);part(p,x,p.tr*.5);break}}
   else if(alea()<.35&&p.bord.length)mer_(p)}
  if(!vois.has(0)&&alea()<.05+(vois.size<2?.3:0))mer_(p);
  bati(p,vois);
  if(alea()<.12){let b=0,t=0;for(const x of vois.keys())if(x&&P[x].sorte!==TRI&&!allies(p.id,x)&&P[x].tr>p.tr*.8&&p.rel[x]>-20&&P[x].tr>t){t=P[x].tr;b=x}if(b&&p.ally.size<3)demander(p.id,b)}
  for(const[x,f]of p.ally)if(f-S.tour<250&&p.rel[x]>=0&&!p.renouv.has(x)&&P[x].tr>p.tr*.5)demander(p.id,x);
- if(p.nb[SILO]&&alea()<L.bombes&&p.or>=cout(p,ATOME)*1.2){let b=0,t=0;for(let x=1;x<NP;x++){const q=P[x];if(q.vivant&&x!==p.id&&q.sorte!==TRI&&!allies(p.id,x)){const s=q.n*(p.rel[x]<-10?2:1)*(vois.has(x)?1.5:.6);if(s>t){t=s;b=x}}}
+ if(p.nb[SILO]&&alea()<L.bombes&&p.or>=cout(p,ATOME)*1.2){let b=0,t=0;for(let x=1;x<NP;x++){const q=P[x];if(q.vivant&&x!==p.id&&q.sorte!==TRI&&!allies(p.id,x)){const s=q.n*(p.rel[x]<-10?2:1)*(vois.has(x)?1.5:.6)*(contre(p)&&!estRoi(x)?0:1);if(s>t){t=s;b=x}}}
   if(b){const cib=S.bat.filter(s=>s.o===b&&s.type!==FORT),c=cib.length?cib[de(cib.length)].c:P[b].bord[de(P[b].bord.length)];const gros=p.or>cout(p,HYDRO)*1.1;if(!S.bat.some(s=>s.type===SAM&&s.o===b&&d2(s.c,c)<R.sam.rayon**2)||alea()<.3)construire(p,gros?HYDRO:ATOME,c)}}}
 function mer_(p){const c0=p.bord[de(p.bord.length)];if(S.bato.some(b=>b.f===p.id))return;let bc=-1,bs=0;
- for(let k=0;k<40;k++){const x=borne(c0%W+de(180)-90,0,W-1),y=borne((c0/W|0)+de(180)-90,0,H-1),i=y*W+x;if(!cote[i]||o[i]===p.id||allies(p.id,o[i])&&o[i])continue;const q=P[o[i]],s=(q?Math.min(3,p.tr/(q.tr+1)):4)*100/(30+dist(i,c0));if((!q||p.tr>q.tr*1.3)&&s>bs){bs=s;bc=i}}
+ for(let k=0;k<40;k++){const x=borne(c0%W+de(180)-90,0,W-1),y=borne((c0/W|0)+de(180)-90,0,H-1),i=y*W+x;if(!cote[i]||o[i]===p.id||allies(p.id,o[i])&&o[i])continue;const q=P[o[i]],roi=contre(p)&&o[i]&&estRoi(o[i]),s=(roi?6:q?Math.min(3,p.tr/(q.tr+1)):4)*100/(30+dist(i,c0));if(q&&contre(p)&&!roi)continue;if((!q||roi||p.tr>q.tr*1.3)&&s>bs){bs=s;bc=i}}
  if(bc>=0)debarquer(p.id,bc,25)}
 function bati(p,vois){
  const env=[];const nb=p.nb,v=nb[VILLE];env.push([VILLE,3]);if(p.bord.some(i=>cote[i])&&nb[PORT]<=v)env.push([PORT,nb[PORT]?1.2:4]);if(nb[USINE]<v/2)env.push([USINE,1.2]);
@@ -352,10 +368,7 @@ S.pas=ordres=>{
   if((T+i)%20===0&&p.vivant&&p.bord.length&&(p.perdu||p.n<3000)){p.perdu=0;encercles(p)}
   if((T+i)%100===0)for(let k=1;k<NP;k++)if(p.rel[k])p.rel[k]+=p.rel[k]>0?-1:p.rel[k]<-60?1:2;
   if((T+i)%5===0){for(const[a,f]of p.dem)if(T>f)p.dem.delete(a);for(const[a,f]of p.ally)if(T>f){p.ally.delete(a);P[a].ally.delete(i);p.renouv.delete(a);P[a].renouv.delete(i);ev('fini',{a:i,b:a})}else if(i<a&&f-T<=300&&f-T>295)ev('bientot',{a:i,b:a})}}
- if(T%10===0){const tot=nbTerre-S.nRadio;let b=0;const v=[];for(let i=1;i<NP;i++)if(P[i].vivant){v.push(i);if(!b||P[i].n>P[b].n)b=i}
-  const eq=equipe&&v.filter(i=>P[i].sorte===HUM),ne=equipe?eq.reduce((s,i)=>s+P[i].n,0):0;
-  if(equipe&&eq.length&&(ne>=tot*R.victoire||eq.length===v.length)){S.phase=2;S.gagnant=eq.reduce((a,c)=>P[c].n>P[a].n?c:a);ev('fin',{})}
-  else if(v.length===1||P[b].n>=tot*R.victoire){S.phase=2;S.gagnant=b;ev('fin',{})}}};
+ if(T%10===0)regner()};
 S.de=de;
 /* --- deuxième dimension : une copie de la partie, vue par la seule victime. La vraie partie n'en sait rien --- */
 S.copie=()=>{const d={};for(const k in S)if(typeof S[k]!=='function'&&k!=='source')d[k]=S[k];d.ev=[];
@@ -374,7 +387,7 @@ S.cauchemar=v=>{const q=P[v];S.songe=v;S.songeN=q.n;S.songeT=S.tour;S.mini=30;le
  // pays isolé : les plus proches surgissent sur sa frontière
  if(front<4&&q.bord.length){const c=q.bord[0];for(const p of bots(v).filter(p=>p.bord.length&&!touche(p.id,v)).sort((a,b)=>d2(a.bord[0],c)-d2(b.bord[0],c)||a.id-b.id).slice(0,6)){if(q.n<=S.mini)break;const i=q.bord[de(q.bord.length)];prendre(i,p.id);attaquer(p.id,v,Math.floor(force(p,q)),i)}}};
 function hanter(){const v=S.songe,q=P[v],k=Math.min(1,(S.tour-S.songeT)/R.dimension.duree);S.mini=Math.max(30,S.songeN*(1-(1-R.dimension.mini)*Math.pow(k,.8)));if(!q.vivant||S.tour%8)return;for(const p of bots(v)){p.ally.delete(v);q.ally.delete(p.id);p.rel[v]=-100;if(!S.att.some(a=>a.f===p.id&&a.to===v&&!a.fin)&&touche(p.id,v)){const t=force(p,q);p.tr+=t;attaquer(p.id,v,t)}}}
-S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8^S.nRadio<<4;if(S.temp)h=Math.imul(h^S.temp.x,16777619)^S.temp.y;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,p.hate,p.double,p.geante,p.jeux,p.libre,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
-return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,envoyable,echangeable,peutRevenir,traces,quota,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
+S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8^S.nRadio<<4^Math.imul(S.roi*7919+S.roiT+S.chutes,31);if(S.temp)h=Math.imul(h^S.temp.x,16777619)^S.temp.y;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,p.hate,p.double,p.geante,p.jeux,p.libre,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
+return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,envoyable,echangeable,peutRevenir,estRoi,regne,traces,quota,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
 if(typeof module!=='undefined')module.exports=Moteur;

@@ -112,7 +112,7 @@ function image(){
   c.font=`${p.sorte===2?600:700} ${T}px Overpass,sans-serif`;c.fillStyle=i===moi?'#0b0f16':p.sorte===0?'#10151f':p.sorte===1?'#33373f':'#5f5e60';c.lineWidth=T*.14;c.strokeStyle=p.sorte===2?'#ffffff55':'#ffffff80';c.strokeText(p.nom,x,y);c.fillText(p.nom,x,y);const w=c.measureText(p.nom).width;
   if(p.sorte===1){const h=T*.72;c.drawImage(DR[p.ni],x-w/2-h*1.500-T*.25,y-h*.95,h*1.500,h)}
   c.font=`600 ${T*.62}px Overpass,sans-serif`;c.strokeText(tr(p.tr),x,y+T*.68);c.fillText(tr(p.tr),x,y+T*.68);
-  let X=x;const hy=y-T*1.250,ic=[];if(i===roi&&S.phase)ic.push(['roi','#ffd23f']);if(moi&&i!==moi&&S.allies(moi,i))ic.push(['main','#0d7a35']);if(S.estTraitre(p))ic.push(['traitre','#d8233c']);if(moi&&S.P[moi].dem.has(i))ic.push(['main','#1e62d8']);X-=(ic.length-1)*T*.5;const s=Math.max(12,T*.85);for(const[n,q]of ic){pic(c,n,X,hy,s,q);X+=s*1.100}}
+  let X=x;const hy=y-T*1.250,ic=[];if(i===roi&&S.phase)ic.push(['roi','#ffd23f']);if(moi&&i!==moi&&S.allies(moi,i))ic.push(['main','#0d7a35']);if(S.estTraitre(p))ic.push(['traitre','#d8233c']);if(moi&&S.P[moi].dem.has(i))ic.push(['main','#1e62d8']);X-=(ic.length-1)*T*.5;const s=Math.max(12,T*.85);for(const[n,q]of ic){const g=n==='roi'&&S.roi===i?2.2:1;pic(c,n,X,hy-(g-1)*s*.45,s*g,q);X+=s*1.100}}
  if(chiffre)chiffre(); // par-dessus les noms
  // troupes sur les frontières : bleu = j'attaque, rouge = on m'attaque
  if(now>tLutte){tLutte=now+250;reperer()}
@@ -135,14 +135,20 @@ const orDe=p=>p.testeur&&!p.absent?'∞':nb(p.or);
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const boutons=BAT.slice(0,10).map((b,t)=>{const e=el('button');e.type='button';e.title=`${b.nom} : ${b.info}`;e.setAttribute('aria-label',b.nom);const k=el('kbd','',(t+1)%10),n=el('em','','0'),p=el('span','','');e.append(k,n,svg(b.id),p);e.n=n;e.p=p;e.onclick=()=>poser(pose===t?-1:t);$('bats').append(e);return e});
 function poser(t){pose=t;boutons.forEach((b,i)=>b.classList.toggle('pris',i===t));if(enduit>=0)choisir(-1);if(t>=0){maudire(false);sel=0;dire(`${BAT[t].nom} : ${BAT[t].info}.`,2600)}}
+const duree=r=>`${r/60|0}:${String(r%60).padStart(2,'0')}`;
+// Couronne : qui règne, et combien de temps il reste. Vu par tout le monde
+const kQui=el('span'),kT=el('b'),kQuoi=el('small');{const d=el('div');d.append(kQui,kQuoi);$('couronne').append(svg('roi'),d,kT)}
+function regner(){const v=!!S.roi&&S.phase===1;$('couronne').hidden=!v;document.body.classList.toggle('regne',v);if(!v)return;
+ const r=Math.max(0,Math.ceil((S.regne()-(S.tour-S.roiT))/10)),mien=moi>0&&S.estRoi(moi),eq=S.equipe&&S.P[S.roi].sorte===0;
+ set(kQui,mien?eq?'Votre équipe règne':'Tu es le Roi':`${S.P[S.roi].nom} est le Roi`);set(kQuoi,mien?'Garde ta couronne encore':'Temps pour l\'arrêter');set(kT,duree(r));$('couronne').classList.toggle('mien',mien);$('couronne').classList.toggle('urgent',r<=15)}
 const boost=p=>'×'+(1+p.jeux*R.jeu.gain/100).toFixed(1).replace('.',',');$('jouer').onclick=()=>{const p=moi&&S.P[moi];if(p&&!MiniJeux.ouvert)MiniJeux.ouvrir($('mjeu'),MiniJeux.tirer(),()=>Net.ordre(21))};
 let tDire=0;function dire(t,d=1800){$('annonce').textContent=t;$('annonce').hidden=false;tDire=performance.now()+d}
 function tableau(){
  const now=performance.now(),jeu=Net.mode==='jeu'||Net.mode==='fin',p=moi?S.P[moi]:null;for(const e of document.querySelectorAll('.jeu'))e.hidden=!jeu;
- if(!jeu){$('annonce').hidden=now>tDire;return}
+ if(!jeu){document.body.classList.remove('regne');$('annonce').hidden=now>tDire;return}
  if(Net.rattrape)dire('Rattrapage de la partie… '+Math.floor(S.tour/Math.max(1,Net.cible)*100)+' %',500);
  else if(S.phase===0&&p){const r=Math.ceil((S.finChoix-S.tour)/10);dire(p.depart===undefined?'Choisis ton emplacement de départ'+(Net.net?` (${r} s)`:''):`Départ choisi. Tu peux encore changer (${r} s)`,500)}
- hanter(p);$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
+ hanter(p);regner();$('annonce').hidden=now>tDire;$('bas').hidden=$('actions').hidden=$('res').hidden=!p||!p.vivant||S.phase!==1;{const v=!$('bas').hidden||!!Net.faux&&MiniJeux.ouvert;$('mini').hidden=!v;if(!v)MiniJeux.fermer();if(p)set($('boost'),boost(p));$('jouer').disabled=MiniJeux.ouvert}$('effets').hidden=$('bas').hidden||!p.nb[AUTEL];{const t=S.temp,v=!$('bas').hidden&&t&&t.v===moi;$('effetT').hidden=!v;if(v)set(malusT,`−${Math.round(t.f*R.tempete.malus/100)} % de défense`)}
  const s=S.phase?Math.max(0,(S.tour-S.debut)/10|0):0;set($('temps'),String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));$('vit').hidden=$('pause').hidden=!!Net.net;set($('vit'),'×'+Net.vitesse);set($('pause'),Net.pause?'Reprendre':'Pause');$('moi').hidden=!p;
  // classement
  const tot=S.total(),r=S.P.filter(q=>q&&q.vivant).sort((a,b)=>b.n-a.n),m=p?r.indexOf(p):-1,idx=[0,1,2,3,4];if(m>4)for(const k of[m-1,m,m+1])if(k>4&&k<r.length)idx.push(k);
@@ -226,6 +232,8 @@ function raconter(e,m,P){const N=i=>P[i].sorte===0?violet(P[i].nom):P[i].nom,h=i
  else if(e.t==='action'&&e.r&&e.r[0]==='netherite')ligne([`${N(e.p)} a trouvé de la `,el('span','violet','[Netherite]'),' !']);
  else if(e.t==='bati'&&e.type===AUTEL)ligne([`${N(e.p)} a construit un `,el('span','violet','[Autel maudit]')]);
  else if(e.t==='retour')ligne([`${N(e.p)} a envoyé ${e.p===e.to?'son propre esprit':N(e.to)} dans la `,el('span','violet','[Deuxième dimension]')]);
+ else if(e.t==='roi')ligne([`${N(e.p)} est couronné : `,el('span','violet','[Roi d\'Europe]'),' Tous les bots l\'attaquent !']);
+ else if(e.t==='chute')ligne(`${N(e.p)} a perdu sa couronne`);
  else if(e.t==='fantome')ligne([`${N(e.p)} revient en fantôme et prend possession de : `,el('span','violet',`[${N(e.q)}]`)]);
  else if(e.t==='echange')ligne([`${N(e.p)} a échangé son territoire avec ${N(e.to)} : `,el('span','violet','[Changement de pays]')]);
  else if(e.t==='ravage'&&h(e.p))ligne(`La tempête a détruit un bâtiment de ${N(e.p)} : ${BAT[e.type].nom}`);
@@ -260,6 +268,8 @@ function evenements(evs){if(!S)return;const m=Net.siege,P=S.P,N=i=>P[i].nom;
   if(e.t==='boum'){fx.push({c:e.c,r:e.r,t:performance.now(),d:900,q:'#ffb347'});continue}if(e.t==='tir'||e.t==='coule'){fx.push({a:e.a,c:e.c,t:performance.now(),d:400,r:e.t==='coule'?2:1,q:'#ffb347'})}
   if(e.t==='maudit'){const l=noms[e.to];if(l){const c=borne(Math.floor(l.y),0,H-1)*W+borne(Math.floor(l.x),0,W-1);fx.push({c,r:7,t:performance.now(),d:900,q:'#a04dff'},{c,t:performance.now(),d:1500,x:'−'+tr(e.tr),k:'#e2b8ff'})}maudits(e,m,P)}
   if(e.t==='echange'){noms[e.p]=noms[e.to]=null;if(m&&(e.p===m||e.to===m)){const b=P[m].bb;vers((b[0]+b[2])/2,(b[1]+b[3])/2,Math.max(cam.z,2.5));if(e.to===m)note(`${N(e.p)} a échangé son territoire avec le tien ! Voici ton nouveau pays.`,'mal',10000);else dire(`Tu as pris la place de ${N(e.to)} !`,4000)}}
+  if(e.t==='roi'){const d=duree(S.regne()/10),mien=m&&S.estRoi(m);note(mien?`Tu es le Roi ! Garde ta couronne ${d} pour gagner. Tous les bots se retournent contre toi.`:`${N(e.p)} est le Roi ! Il reste ${d} pour l'arrêter.`,mien?'bon':'mal',9000)}
+  if(e.t==='chute')note(e.p===m?'Tu as perdu ta couronne ! Reprends 70 % des terres.':`${N(e.p)} a perdu sa couronne.`,e.p===m?'mal':'bon',7000);
   if(e.t==='fantome'){noms[e.p]=noms[e.q]=null;if(e.p===m){$('mort').hidden=true;const b=P[m].bb;vers((b[0]+b[2])/2,(b[1]+b[3])/2,Math.max(cam.z,3));dire(`Te revoilà ! ${N(e.q)}, c'est toi maintenant`,4000);note(`Tu as ${R.fantome.gratuites} actions gratuites et sans attente dans le panneau Actions.`,'bon',12000)}}
   if(e.t==='jeu'&&e.p===m)dire(`Bravo ! Résistance ${boost(S.P[m])}`,2500);
   if(e.t==='epuise'&&e.p===m)dire('Il reste des traces : envoie plus de troupes');
@@ -338,7 +348,7 @@ function ecrans(){const m=Net.mode;$('accueil').hidden=m!=='accueil'&&m!=='atten
  if(m==='salon'){const lead=Net.hote||!Net.net,g=Net.net?Net.gens():[];$('scode').hidden=!Net.net;$('stitre').textContent=Net.net?'Salon privé':'Partie en solo';$('lecode').textContent=Net.code;$('copier').hidden=!!window.claude;$('places').hidden=$('avis').hidden=!Net.net;
   $('places').replaceChildren(...Array.from({length:R.maxHumains},(_,i)=>el('li',g[i]?'':'vide',g[i]?g[i].nom+(g[i].k===Net.K?' (toi)':g[i].test?' · testeur':''):'Place libre')));$('niveau').value=Net.cfg.niveau;$('nations').value=Net.cfg.nations;$('tribus').value=Net.cfg.tribus;$('mode').value=Net.cfg.equipe;$('mode').parentElement.hidden=!Net.net;for(const i of['niveau','nations','tribus','mode'])$(i).disabled=!lead;
   $('testeur').hidden=!Net.testeur;$('lancer').hidden=!lead;$('attente').textContent=!lead?'L\'hôte lance la partie quand tout le monde est là.':g.length>R.maxHumains?'Les 4 premiers jouent, les autres regardent.':Net.net?'Garde cette page ouverte pendant la partie.':'Astuce : clic droit (ou appui long) sur la carte pour les alliances et la construction.'}
- if(m==='fin'&&Net.S){const w=Net.S.P[Net.S.gagnant],eq=Net.cfg.equipe&&Net.siege&&w&&w.sorte===0,g=w&&(w.id===Net.siege||eq);$('ftitre').textContent=g?'Victoire !':(w?w.nom:'Personne')+' gagne';$('ftexte').textContent=g?(eq?'Votre équipe domine l\'Europe.':'L\'Europe est à toi.'):'Le vainqueur tient assez de terres pour dominer l\'Europe.';$('encore').hidden=!!Net.net&&!Net.hote}}
+ if(m==='fin'&&Net.S){const w=Net.S.P[Net.S.gagnant],eq=Net.cfg.equipe&&Net.siege&&w&&w.sorte===0,g=w&&(w.id===Net.siege||eq);$('ftitre').textContent=g?'Victoire !':(w?w.nom:'Personne')+' gagne';$('ftexte').textContent=g?(eq?'Votre équipe domine l\'Europe.':'L\'Europe est à toi.'):'Personne n\'a réussi à lui reprendre la couronne.';$('encore').hidden=!!Net.net&&!Net.hote}}
 let vuFin=false;Net.change=ecrans;Net.erreur=err;
 const pseudo=()=>{Net.nom=$('nom').value.trim().slice(0,14)||'Joueur';Net.garde('cq-n',Net.nom);err();$('journal').replaceChildren();$('tlignes').replaceChildren()};
 $('niveau').replaceChildren(...NIVEAU.map((n,i)=>new Option(n.nom,i)));
