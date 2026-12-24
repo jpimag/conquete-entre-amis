@@ -2,26 +2,26 @@
 import * as Moteur from './moteur/index.js';
 import * as Regles from './regles/index.js';
 import { BATIMENTS, RESSOURCES, SORTS, REGLES } from './regles/index.js';
-import { Testeur } from './interface/panneau-testeur.js';
+import { Testeur } from './interface/panneaux/testeur.js';
 import { Telephone } from './interface/telephone.js';
 import { Net } from './reseau/net.js';
-import { Aspirateur, Screamer } from './interface/screamer.js';
-import { Pub } from './interface/pub.js';
-import { MiniJeux } from './interface/mini-jeux.js';
+import { Aspirateur, Screamer } from './interface/panneaux/screamer.js';
+import { Pub } from './interface/panneaux/pub.js';
+import { MiniJeux } from './interface/panneaux/mini-jeux.js';
 import { Pair } from './reseau/pair.js';
 import { MAPGEO } from './donnees/carte-europe.js';
 import { etat } from './interface/etat.js';
 import './interface/gestes.js';
 import { $ } from './interface/dom.js';
-import { LARGEUR, HAUTEUR, cam, taille, vers, tout, ecranX, ecranY } from './interface/camera.js';
-import { partie, fond } from './interface/terrain.js';
-import { image } from './interface/dessin.js';
-import { poser } from './interface/construction.js';
-import { dire } from './interface/messages.js';
-import { OBJET, choisir } from './interface/ressources.js';
-import { vise, troque, lance, maudire } from './interface/magie.js';
-import { ouvert, tiroir } from './interface/actions.js';
-import { ecrans } from './interface/ecrans.js';
+import { LARGEUR, HAUTEUR, cam, taille, vers, tout, ecranX, ecranY } from './interface/carte/camera.js';
+import { partie, fond } from './interface/carte/terrain.js';
+import { image } from './interface/carte/image.js';
+import { poser } from './interface/panneaux/construction.js';
+import { dire } from './interface/panneaux/messages.js';
+import { OBJET, choisir } from './interface/panneaux/ressources.js';
+import { vise, troque, lance, maudire } from './interface/panneaux/magie.js';
+import { ouvert, tiroir } from './interface/panneaux/actions.js';
+import { ecrans } from './interface/panneaux/ecrans.js';
 
 /* --- téléphone --- */
 // ce que j'ai en main ; « ' ' » : l'autel maudit a déjà son propre panneau

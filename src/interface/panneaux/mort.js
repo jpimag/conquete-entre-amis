@@ -1,9 +1,9 @@
 // Écran de mort
-import { Net } from '../reseau/net.js';
-import { REGLES } from '../regles/index.js';
-import { $, el, set } from './dom.js';
-import { svg } from './icones.js';
-import { partie, moi } from './terrain.js';
+import { Net } from '../../reseau/net.js';
+import { REGLES, ORDRE } from '../../regles/index.js';
+import { $, el, set } from '../dom.js';
+import { svg } from '../carte/icones.js';
+import { partie, moi } from '../carte/terrain.js';
 import { fermer } from './roue.js';
 
 /* --- écran de mort --- */
@@ -16,7 +16,7 @@ const revenants = ['mfantome', 'fantome'].map((i) => {
   t.textContent = 'Revenir en fantôme';
   b.onclick = () => {
     if (moi && partie.peutRevenir(partie.pays[moi])) {
-      Net.ordre(22);
+      Net.ordre(ORDRE.REVENIR);
     }
   };
   return { b, s };

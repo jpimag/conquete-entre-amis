@@ -1,6 +1,6 @@
 // ===== PUB ===== de vraies pubs YouTube passent devant l'écran au hasard, chacun les siennes. Plusieurs peuvent se superposer.
 // Les vidéos restent chez YouTube (lecteur officiel, rien n'est copié). Que de l'affichage : la partie n'est pas touchée, Math.random est donc permis.
-import { el } from './dom.js';
+import { el } from '../dom.js';
 // chaîne officielle @vendezvotrevoiturefr. La première passe une fois sur deux
 const VIDEOS = ['aXJ5eTk_FcE', 'HBBkhMRmjaQ', '1DVs7YZQt0M', 'GrxHwjjaHIM', '3__Ai8xUHp0'];
 const CHANCE = 150; // chaque seconde de jeu, une chance sur 150

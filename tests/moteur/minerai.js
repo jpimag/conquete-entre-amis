@@ -197,7 +197,7 @@ const boum = (rang, type) => {
   p.nbBatiments[0]++;
   const n0 = p.cases;
   S.gel = 1;
-  S.missiles.push({ id: 1e6, proprio: 2, type, tirer: b, c: b, t0: S.tour, fin: S.tour + 1, to: 1 });
+  S.missiles.push({ id: 1e6, proprio: 2, type, depart: b, c: b, t0: S.tour, fin: S.tour + 1, to: 1 });
   S.go();
   if (rang === 3) {
     const nu = l.filter((i) => S.radio[i]).length;

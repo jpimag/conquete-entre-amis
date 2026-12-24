@@ -3,7 +3,7 @@
 // un numéro de tour, et chaque joueur rejoue exactement la même partie chez lui.
 import { entierEntre } from '../commun/nombres.js';
 import * as Moteur from '../moteur/index.js';
-import { REGLES } from '../regles/index.js';
+import { REGLES, ORDRE } from '../regles/index.js';
 function garde(k, v, s) {
   try {
     const b = s ? sessionStorage : localStorage;
@@ -223,7 +223,7 @@ Net.ordre = (t, x = 0, y = 0, z = 0) => {
   }
   if (Net.faux) {
     Net.fauxOrdres.push([t, x, y, z]);
-    if (t !== 5 && t !== 21) {
+    if (t !== ORDRE.REPONDRE_ALLIANCE && t !== ORDRE.FINIR_MINI_JEU) {
       return;
     }
   }
@@ -264,14 +264,14 @@ function arbitrer() {
       absents[s] = absents[s] || Date.now();
       if (Date.now() - absents[s] > 10000 && !p.absent && !absents['e' + s]) {
         absents['e' + s] = 1;
-        Net.log.push([Net.partie.tour + 1, s, 0, 12, 1, 0, 0]);
+        Net.log.push([Net.partie.tour + 1, s, 0, ORDRE.ABSENCE, 1, 0, 0]);
       }
       return;
     }
     absents[s] = 0;
     if (p.absent && absents['e' + s] !== 2) {
       absents['e' + s] = 2;
-      Net.log.push([Net.partie.tour + 1, s, 0, 12, 0, 0, 0]);
+      Net.log.push([Net.partie.tour + 1, s, 0, ORDRE.ABSENCE, 0, 0, 0]);
     }
     if (!p.absent) {
       absents['e' + s] = 0;

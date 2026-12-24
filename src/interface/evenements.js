@@ -1,19 +1,19 @@
 // Réactions aux événements du moteur : sons, notes, effets
 import { Net } from '../reseau/net.js';
-import { REGLES, BATIMENTS, HYDRO, ACTIONS, SORTS, MONSTRES, PORT } from '../regles/index.js';
-import { Screamer } from './screamer.js';
+import { REGLES, BATIMENTS, HYDRO, ACTIONS, SORTS, MONSTRES, PORT, ORDRE } from '../regles/index.js';
+import { Screamer } from './panneaux/screamer.js';
 import { $ } from './dom.js';
 import { borne } from '../commun/nombres.js';
-import { LARGEUR, HAUTEUR, cam, vueL, vers } from './camera.js';
+import { LARGEUR, HAUTEUR, cam, vueL, vers } from './carte/camera.js';
 import { nombre, nbTroupes, duree, boost } from './format.js';
-import { partie, noms } from './terrain.js';
-import { effets, rayons } from './dessin.js';
-import { dire, note } from './messages.js';
-import { trouve } from './ressources.js';
-import { maudire } from './magie.js';
-import { viser } from './actions.js';
-import { mourir } from './mort.js';
-import { raconter, maudits } from './tchat.js';
+import { partie, noms } from './carte/terrain.js';
+import { effets, rayons } from './carte/effets.js';
+import { dire, note } from './panneaux/messages.js';
+import { trouve } from './panneaux/ressources.js';
+import { maudire } from './panneaux/magie.js';
+import { viser } from './panneaux/actions.js';
+import { mourir } from './panneaux/mort.js';
+import { raconter, maudits } from './panneaux/tchat.js';
 import { enSonge, partir } from './songe.js';
 
 export function evenements(evs) {
@@ -158,8 +158,8 @@ export function evenements(evs) {
         '',
         ((t - partie.tour) * 100) / Net.vitesse,
         [
-          ['Accepter', () => Net.ordre(5, e.a, 1), 'fort'],
-          ['Refuser', () => Net.ordre(5, e.a, 0)],
+          ['Accepter', () => Net.ordre(ORDRE.REPONDRE_ALLIANCE, e.a, 1), 'fort'],
+          ['Refuser', () => Net.ordre(ORDRE.REPONDRE_ALLIANCE, e.a, 0)],
         ],
       );
     } else if ((e.t === 'bientot' && (e.a === m || e.b === m)) || (e.t === 'renouv' && e.b === m)) {
@@ -170,7 +170,7 @@ export function evenements(evs) {
           : `Ton alliance avec ${N(a)} finit dans 30 s.`,
         '',
         14000,
-        [['Prolonger', () => Net.ordre(4, a), 'fort']],
+        [['Prolonger', () => Net.ordre(ORDRE.DEMANDER_ALLIANCE, a), 'fort']],
       );
     } else if (e.t === 'allies' && e.force && e.b === m) {
       note(

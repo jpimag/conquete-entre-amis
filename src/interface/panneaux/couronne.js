@@ -1,8 +1,8 @@
 // Bandeau de la couronne
-import { $, el, set } from './dom.js';
-import { svg } from './icones.js';
-import { partie, moi } from './terrain.js';
-import { duree } from './format.js';
+import { $, el, set } from '../dom.js';
+import { svg } from '../carte/icones.js';
+import { partie, moi } from '../carte/terrain.js';
+import { duree } from '../format.js';
 
 // Couronne : qui règne, et combien de temps il reste. Vu par tout le monde
 const kQui = el('span');

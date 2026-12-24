@@ -1,18 +1,18 @@
 // Bandeaux et compteurs, mis à jour plusieurs fois par seconde
-import { Net } from '../reseau/net.js';
-import { Telephone } from './telephone.js';
+import { Net } from '../../reseau/net.js';
+import { Telephone } from '../telephone.js';
 import { Pub } from './pub.js';
-import { Testeur } from './panneau-testeur.js';
+import { Testeur } from './testeur.js';
 import { MiniJeux } from './mini-jeux.js';
-import { AUTEL, REGLES, BATIMENTS, NAVIRE } from '../regles/index.js';
-import { etat } from './etat.js';
-import { $, el, set } from './dom.js';
-import { borne } from '../commun/nombres.js';
-import { nombre, nbTroupes, orDe, boost } from './format.js';
-import { svg } from './icones.js';
-import { DRAPEAUX, couleur } from './drapeaux.js';
-import { partie, moi, noms } from './terrain.js';
-import { cam, vers, caseA } from './camera.js';
+import { AUTEL, REGLES, BATIMENTS, NAVIRE, ORDRE, MAGIE } from '../../regles/index.js';
+import { etat } from '../etat.js';
+import { $, el, set } from '../dom.js';
+import { borne } from '../../commun/nombres.js';
+import { nombre, nbTroupes, orDe, boost } from '../format.js';
+import { svg } from '../carte/icones.js';
+import { DRAPEAUX, couleur } from '../carte/drapeaux.js';
+import { partie, moi, noms } from '../carte/terrain.js';
+import { cam, vers, caseA } from '../carte/camera.js';
 import { boutons } from './construction.js';
 import { regner } from './couronne.js';
 import { dire } from './messages.js';
@@ -58,7 +58,7 @@ export function tableau() {
     p
       ? {
           bats: `${boutons.filter((b, t) => p.testeur || p.or >= partie.cout(p, t)).length} dispo`,
-          magies: String(p.ressources[4]),
+          magies: String(p.ressources[MAGIE]),
           actions: p.libre
             ? `${p.libre} gratuites`
             : p.action > partie.tour
@@ -260,7 +260,7 @@ export function tableau() {
       const d = el('div');
       const x = el('button', '', '×');
       x.title = 'Rappeler les troupes';
-      x.onclick = () => Net.ordre(7, a.id);
+      x.onclick = () => Net.ordre(ORDRE.RAPPELER, a.id);
       d.append(
         svg('epee'),
         el('b', '', nbTroupes(a.troupes)),
@@ -277,7 +277,7 @@ export function tableau() {
       const d = el('div');
       const x = el('button', '', '×');
       x.title = 'Faire demi-tour';
-      x.onclick = () => Net.ordre(7, b.id);
+      x.onclick = () => Net.ordre(ORDRE.RAPPELER, b.id);
       d.append(
         svg('bateau'),
         el('b', '', nbTroupes(b.troupes)),

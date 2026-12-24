@@ -1,7 +1,7 @@
 // ===== SCREAMER =====
 // Chaque animatronique est une planche d'images (screamer/<nom>.webp) et un cri (screamer/<nom>.mp3).
 // Tout est chargé au début de la partie, puis décodé au moment du screamer.
-import { MONSTRES } from '../regles/index.js';
+import { MONSTRES } from '../../regles/index.js';
 export const Screamer = (() => {
   const PL = { n: 36, col: 6, w: 960, h: 540, ips: 24 };
   const VOLUME = 0.55;

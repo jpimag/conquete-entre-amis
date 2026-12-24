@@ -1,19 +1,19 @@
 // Panneau Actions
 import { Pub } from './pub.js';
 import { MiniJeux } from './mini-jeux.js';
-import { Net } from '../reseau/net.js';
-import { ACTIONS, attente, REGLES } from '../regles/index.js';
-import { Telephone } from './telephone.js';
-import { etat } from './etat.js';
-import { $, el, set } from './dom.js';
-import { nombre } from './format.js';
-import { ICONES, svg } from './icones.js';
-import { couleur } from './drapeaux.js';
-import { partie, moi } from './terrain.js';
+import { Net } from '../../reseau/net.js';
+import { ACTIONS, attente, REGLES, ORDRE, DIAMANT } from '../../regles/index.js';
+import { Telephone } from '../telephone.js';
+import { etat } from '../etat.js';
+import { $, el, set } from '../dom.js';
+import { nombre } from '../format.js';
+import { ICONES, svg } from '../carte/icones.js';
+import { couleur } from '../carte/drapeaux.js';
+import { partie, moi } from '../carte/terrain.js';
 import { dire } from './messages.js';
 import { resN, choisir, chances } from './ressources.js';
 import { troque, troquer } from './magie.js';
-import { peut } from './commandes.js';
+import { peut } from '../commandes.js';
 
 $('jouer').onclick = () => {
   const p = moi && partie.pays[moi];
@@ -21,7 +21,7 @@ $('jouer').onclick = () => {
     return dire(`Regarde d'abord la pub : encore ${Pub.attente} s`, 1500);
   }
   if (p && !MiniJeux.ouvert) {
-    MiniJeux.ouvrir($('mjeu'), MiniJeux.tirer(), () => Net.ordre(21));
+    MiniJeux.ouvrir($('mjeu'), MiniJeux.tirer(), () => Net.ordre(ORDRE.FINIR_MINI_JEU));
   }
 };
 /* --- panneau Actions --- */
@@ -53,12 +53,12 @@ const cases = ACTIONS.map((a, i) => {
       return troquer(!troque);
     }
     if (a && a.prix) {
-      return Net.ordre(10, i);
+      return Net.ordre(ORDRE.AGIR, i);
     }
     if (a && a.cible) {
       return viser(true);
     }
-    Net.ordre(10, i);
+    Net.ordre(ORDRE.AGIR, i);
     if (!a) {
       dire("Case vide : pas encore d'effet");
     }
@@ -72,7 +72,7 @@ function effrayables() {
     (q) => q && q.sorte === 0 && q.vivant && !q.absent && (q.id !== moi || q.testeur),
   );
 }
-export function viser(v, titre = 'À qui faire peur ?', agir = (q) => Net.ordre(15, q.id)) {
+export function viser(v, titre = 'À qui faire peur ?', agir = (q) => Net.ordre(ORDRE.EFFRAYER, q.id)) {
   const l = v && moi && partie ? effrayables() : [];
   if (v && !l.length) {
     dire('Aucun autre vrai joueur à viser');
@@ -147,7 +147,7 @@ export function recharge(p) {
   cases.forEach((b, i) => {
     const a = ACTIONS[i];
     if (a && a.cible) {
-      const g = p.testeur || p.libre || p.ressources[1] >= REGLES.screamer;
+      const g = p.testeur || p.libre || p.ressources[DIAMANT] >= REGLES.screamer;
       b.disabled = r > 0 || !g;
       set(
         b.lastChild,

@@ -1,6 +1,6 @@
 // Panneau Actions
 import { REGLES } from './reglages.js';
-import { miner } from './ressources.js';
+import { MAGIE, miner } from './ressources.js';
 
 export const attente = (p) => REGLES.attenteAction - 10 * p.hate; // en tours (10 par seconde)
 // Panneau Actions : null = case vide. Pour en remplir une : {nom:'…',info:'…',icone:'ville',effet:(S,p)=>{…}}
@@ -33,7 +33,7 @@ export const ACTIONS = [
     detail: (p) => `+${REGLES.magie[0] * p.multi} à ${REGLES.magie[1] * p.multi}`,
     effet: (partie, p) => {
       const n = (REGLES.magie[0] + partie.tirer(REGLES.magie[1] - REGLES.magie[0] + 1)) * p.multi;
-      p.ressources[4] += n;
+      p.ressources[MAGIE] += n;
       return ['magie', n];
     },
   },

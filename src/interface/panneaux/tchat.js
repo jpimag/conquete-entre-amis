@@ -1,11 +1,11 @@
 // Tchat
-import { Net } from '../reseau/net.js';
-import { AUTEL, OUTIL, BATIMENTS, SORTS, MONSTRES, HYDRO } from '../regles/index.js';
-import { $, el } from './dom.js';
-import { nombre, nbTroupes } from './format.js';
-import { partie } from './terrain.js';
+import { Net } from '../../reseau/net.js';
+import { AUTEL, OUTIL, BATIMENTS, SORTS, MONSTRES, HYDRO, ORDRE } from '../../regles/index.js';
+import { $, el } from '../dom.js';
+import { nombre, nbTroupes } from '../format.js';
+import { partie } from '../carte/terrain.js';
 import { dire, note } from './messages.js';
-import { enSonge } from './songe.js';
+import { enSonge } from '../songe.js';
 
 /* --- tchat --- */
 export const boite = $('tchat');
@@ -188,7 +188,7 @@ export function raconter(e, m, pays) {
   } else if (e.t === 'refus' && e.a === m) {
     ligne(`${N(e.b)} refuse ton alliance`, 'gris');
   } else if (e.t === 'don' && (e.a === m || e.b === m)) {
-    const q = e.k === 8 ? nbTroupes(e.n) + ' troupes' : nombre(e.n) + ' or';
+    const q = e.k === ORDRE.DONNER_TROUPES ? nbTroupes(e.n) + ' troupes' : nombre(e.n) + ' or';
     ligne(e.b === m ? `${N(e.a)} t'a donné ${q}` : `Tu as donné ${q} à ${N(e.b)}`, 'gris');
   } else if (e.t === 'absent') {
     ligne(e.x ? `${N(e.p)} a quitté la partie` : `${N(e.p)} a rejoint la partie`, 'jaune');

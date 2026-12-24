@@ -134,7 +134,7 @@ export function installerBatiments(jeu) {
         id: jeu.ids++,
         proprio: p.id,
         type: t,
-        tirer: s.c,
+        depart: s.c,
         c,
         t0: partie.tour,
         fin: partie.tour + Math.round(30 + D * 0.22),

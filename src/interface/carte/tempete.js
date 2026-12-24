@@ -1,7 +1,7 @@
 // Dessin de la tempête
-import { Net } from '../reseau/net.js';
-import { Aspirateur } from './screamer.js';
-import { borne } from '../commun/nombres.js';
+import { Net } from '../../reseau/net.js';
+import { Aspirateur } from '../panneaux/screamer.js';
+import { borne } from '../../commun/nombres.js';
 import { partie } from './terrain.js';
 import { ctx, cam, vueL, vueH } from './camera.js';
 

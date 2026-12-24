@@ -1,15 +1,15 @@
 // Ressources de la mine
-import { RESSOURCES, REGLES } from '../regles/index.js';
-import { Testeur } from './panneau-testeur.js';
-import { Net } from '../reseau/net.js';
-import { etat } from './etat.js';
-import { $, el } from './dom.js';
-import { nombre } from './format.js';
-import { partie, moi } from './terrain.js';
+import { RESSOURCES, REGLES, ORDRE } from '../../regles/index.js';
+import { Testeur } from './testeur.js';
+import { Net } from '../../reseau/net.js';
+import { etat } from '../etat.js';
+import { $, el } from '../dom.js';
+import { nombre } from '../format.js';
+import { partie, moi } from '../carte/terrain.js';
 import { poser } from './construction.js';
 import { dire } from './messages.js';
 import { maudire } from './magie.js';
-import { peut } from './commandes.js';
+import { peut } from '../commandes.js';
 
 /* --- ressources de la mine --- */
 const LINGOT = [
@@ -148,7 +148,7 @@ export function forcer(to) {
   if (partie.allies(moi, to)) {
     return dire(`${q.nom} est déjà ton allié`);
   }
-  Net.ordre(14, to);
+  Net.ordre(ORDRE.FORCER_ALLIANCE, to);
   choisir(-1);
 }
 export function enduire(i) {
@@ -158,7 +158,7 @@ export function enduire(i) {
   if (!partie.couvrable(moi, etat.enduit, i)) {
     return dire('Tout ce territoire est déjà renforcé');
   }
-  Net.ordre(13, etat.enduit, i);
+  Net.ordre(ORDRE.COUVRIR, etat.enduit, i);
 }
 export function chances(n) {
   return (

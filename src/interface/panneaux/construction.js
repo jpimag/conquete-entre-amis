@@ -1,9 +1,9 @@
 // Barre des bâtiments
-import { BATIMENTS } from '../regles/index.js';
-import { Testeur } from './panneau-testeur.js';
-import { etat } from './etat.js';
-import { $, el } from './dom.js';
-import { svg } from './icones.js';
+import { BATIMENTS } from '../../regles/index.js';
+import { Testeur } from './testeur.js';
+import { etat } from '../etat.js';
+import { $, el } from '../dom.js';
+import { svg } from '../carte/icones.js';
 import { dire } from './messages.js';
 import { choisir } from './ressources.js';
 import { maudire } from './magie.js';

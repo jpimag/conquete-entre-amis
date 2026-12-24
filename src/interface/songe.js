@@ -1,11 +1,11 @@
 // Deuxième dimension, côté affichage
 import { Net } from '../reseau/net.js';
 import { REGLES } from '../regles/index.js';
-import { Screamer } from './screamer.js';
+import { Screamer } from './panneaux/screamer.js';
 import { etat } from './etat.js';
 import { $ } from './dom.js';
-import { partie, adopter } from './terrain.js';
-import { effets } from './dessin.js';
+import { partie, adopter } from './carte/terrain.js';
+import { effets } from './carte/effets.js';
 import { evenements } from './evenements.js';
 
 /* --- deuxième dimension : la victime voit une copie de la partie où tout le monde l'attaque.

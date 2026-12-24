@@ -1,16 +1,16 @@
 // Clics sur la carte
 import { Net } from '../reseau/net.js';
-import { REGLES, AUTEL, prixMagie, SORTS } from '../regles/index.js';
-import { Testeur } from './panneau-testeur.js';
+import { REGLES, AUTEL, prixMagie, SORTS, ORDRE, EMERAUDE, MAGIE } from '../regles/index.js';
+import { Testeur } from './panneaux/testeur.js';
 import { etat } from './etat.js';
 import { $ } from './dom.js';
-import { LARGEUR, NB_CASES, caseA, ecranX, ecranY } from './camera.js';
-import { partie, moi, vueS } from './terrain.js';
-import { poser } from './construction.js';
-import { dire } from './messages.js';
-import { choisir, forcer, enduire } from './ressources.js';
-import { vise, troque, lance, viserSort, proposer, maudire, cibler } from './magie.js';
-import { fermer } from './roue.js';
+import { LARGEUR, NB_CASES, caseA, ecranX, ecranY } from './carte/camera.js';
+import { partie, moi, vueS } from './carte/terrain.js';
+import { poser } from './panneaux/construction.js';
+import { dire } from './panneaux/messages.js';
+import { choisir, forcer, enduire } from './panneaux/ressources.js';
+import { vise, troque, lance, viserSort, proposer, maudire, cibler } from './panneaux/magie.js';
+import { fermer } from './panneaux/roue.js';
 import { maj } from './gestes.js';
 
 /* --- commandes --- */
@@ -29,14 +29,14 @@ function frapper(i) {
     return;
   }
   if (!to && partie.radio[i] && partie.traces(moi, i).length) {
-    Net.ordre(20, pct(), i);
+    Net.ordre(ORDRE.NETTOYER, pct(), i);
     return dire('Ton armée nettoie toutes les traces');
   }
   if (to && partie.allies(moi, to)) {
     return dire(`${partie.pays[to].nom} est ton allié`);
   }
   if (partie.touche(moi, to) && (to || pres(i))) {
-    return Net.ordre(1, to, pct(), i);
+    return Net.ordre(ORDRE.ATTAQUER, to, pct(), i);
   }
   naviguer(i);
 }
@@ -73,7 +73,7 @@ export function naviguer(i) {
       }[r] || 'Impossible',
     );
   }
-  Net.ordre(2, i, pct());
+  Net.ordre(ORDRE.DEBARQUER, i, pct());
   dire('Débarquement en route');
 }
 Testeur.init({
@@ -109,7 +109,7 @@ export function clic(x, y) {
     if (partie.proprio[i] && partie.proprio[i] !== moi) {
       return dire('Cette place est prise');
     }
-    return Net.ordre(0, i);
+    return Net.ordre(ORDRE.DEPART, i);
   }
   if (!peut()) {
     return;
@@ -124,7 +124,7 @@ export function clic(x, y) {
     return cibler(partie.proprio[i]);
   }
   if (etat.enduit >= 0) {
-    return etat.enduit === 2 ? forcer(partie.proprio[i]) : enduire(i);
+    return etat.enduit === EMERAUDE ? forcer(partie.proprio[i]) : enduire(i);
   }
   if (etat.pose >= 0) {
     const v = partie.placer(partie.pays[moi], etat.pose, i);
@@ -132,7 +132,7 @@ export function clic(x, y) {
       return dire(v.non);
     }
     if (etat.pose === AUTEL) {
-      if (partie.pays[moi].ressources[4] < prixMagie(REGLES.autel)) {
+      if (partie.pays[moi].ressources[MAGIE] < prixMagie(REGLES.autel)) {
         return dire('Pas assez de magie');
       }
       Net.ordre(
@@ -146,7 +146,7 @@ export function clic(x, y) {
     if (partie.pays[moi].or < partie.cout(partie.pays[moi], etat.pose)) {
       return dire("Pas assez d'or");
     }
-    Net.ordre(3, etat.pose, i);
+    Net.ordre(ORDRE.CONSTRUIRE, etat.pose, i);
     if (!maj) {
       poser(-1);
     }
@@ -160,7 +160,7 @@ export function clic(x, y) {
     return dire(etat.sel ? 'Navire choisi : clique en mer pour le déplacer' : 'Navire désélectionné');
   }
   if (etat.sel && partie.mer[i]) {
-    Net.ordre(11, etat.sel, i);
+    Net.ordre(ORDRE.DEPLACER_NAVIRE, etat.sel, i);
     etat.sel = 0;
     return dire('Navire en route');
   }

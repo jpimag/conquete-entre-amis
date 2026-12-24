@@ -1,6 +1,7 @@
 // Étage magie, sous les bâtiments
 import { REGLES } from './reglages.js';
 import { AUTEL, BATIMENTS } from './batiments.js';
+import { DIAMANT } from './ressources.js';
 import { attente } from './actions.js';
 
 // Étage magie, sous les bâtiments : s'achète avec de la magie (ordre 16), sans attente. 10 cases au maximum.
@@ -82,7 +83,7 @@ export const SORTS = [
     nom: 'Rayon laser',
     icone: 'laser',
     laser: true,
-    res: 1,
+    res: DIAMANT,
     prix: () => REGLES.laser.prix,
     texte: () => '',
     info: () =>

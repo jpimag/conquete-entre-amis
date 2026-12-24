@@ -1,5 +1,5 @@
 // Outils du mode testeur
-import { OUTIL, REGLES, ATOME, MIRV } from '../regles/index.js';
+import { OUTIL, REGLES, ATOME, MIRV, MAGIE } from '../regles/index.js';
 import { LARGEUR, NB_CASES, HUMAIN, voisines, couvre } from './carte.js';
 import { borne, entierEntre } from '../commun/nombres.js';
 
@@ -103,7 +103,7 @@ export function installerTesteur(jeu) {
     } else if (x === T.MINERAIS && vif && entierEntre(z, 0, 1000)) {
       q.ressources = q.ressources.map((n, i) => (i === 4 ? n : z ? n + z : 0));
     } else if (x === T.MAGIE && vif && entierEntre(z, 0, 1000)) {
-      q.ressources[4] = z ? q.ressources[4] + z : 0;
+      q.ressources[MAGIE] = z ? q.ressources[MAGIE] + z : 0;
     } else if (x === T.MINE && vif && entierEntre(z, 0, REGLES.mine.length)) {
       q.mine = z;
     } else if (x === T.BOOST && vif && entierEntre(z, 0, 100)) {
@@ -161,7 +161,7 @@ export function installerTesteur(jeu) {
         id: jeu.ids++,
         proprio: p.id,
         type: z,
-        tirer: y,
+        depart: y,
         c: y,
         t0: partie.tour,
         fin: partie.tour + 4,

@@ -2,6 +2,12 @@
 import { REGLES } from './reglages.js';
 import { AUTEL } from './batiments.js';
 
+// numéros dans p.ressources, dans l'ordre de RESSOURCES
+export const FER = 0;
+export const DIAMANT = 1;
+export const EMERAUDE = 2;
+export const NETHERITE = 3;
+export const MAGIE = 4;
 export const RESSOURCES = ['fer', 'diamant', 'emeraude', 'netherite', 'magie'];
 // Or réellement gagné : « Or ×2 » le double, l'autel maudit en retire la moitié
 export const orNet = (p, n) => {

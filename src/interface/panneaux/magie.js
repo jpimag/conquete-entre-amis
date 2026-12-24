@@ -1,20 +1,20 @@
 // Étage magie, autel maudit, changement de pays et sorts à viser
-import { SORTS, REGLES } from '../regles/index.js';
-import { Net } from '../reseau/net.js';
-import { Testeur } from './panneau-testeur.js';
-import { Telephone } from './telephone.js';
-import { etat } from './etat.js';
-import { $, el, set } from './dom.js';
-import { LARGEUR } from './camera.js';
-import { nbTroupes } from './format.js';
-import { svg } from './icones.js';
-import { partie, moi } from './terrain.js';
+import { SORTS, REGLES, ORDRE, DIAMANT, MAGIE } from '../../regles/index.js';
+import { Net } from '../../reseau/net.js';
+import { Testeur } from './testeur.js';
+import { Telephone } from '../telephone.js';
+import { etat } from '../etat.js';
+import { $, el, set } from '../dom.js';
+import { LARGEUR } from '../carte/camera.js';
+import { nbTroupes } from '../format.js';
+import { svg } from '../carte/icones.js';
+import { partie, moi } from '../carte/terrain.js';
 import { poser } from './construction.js';
 import { dire } from './messages.js';
 import { dessin, choisir } from './ressources.js';
 import { viser } from './actions.js';
 import { boite } from './tchat.js';
-import { peut } from './commandes.js';
+import { peut } from '../commandes.js';
 
 /* --- étage magie --- */
 const sorts = Array.from({ length: 10 }, (_, i) => {
@@ -45,7 +45,7 @@ const sorts = Array.from({ length: 10 }, (_, i) => {
     if (c === undefined) {
       return dire(`${s.nom} : déjà au maximum`);
     }
-    if (m.ressources[s.res ?? 4] < c) {
+    if (m.ressources[s.res ?? MAGIE] < c) {
       return dire(manque(s, m));
     }
     if (s.pays || s.laser) {
@@ -56,13 +56,13 @@ const sorts = Array.from({ length: 10 }, (_, i) => {
         if ((q.dimFin || 0) > partie.tour) {
           return dire(`${q.nom} y est déjà`);
         }
-        Net.ordre(16, i, q.id);
+        Net.ordre(ORDRE.JETER_SORT, i, q.id);
       });
     }
     if (s.bat) {
       return poser(etat.pose === s.bat ? -1 : s.bat);
     }
-    Net.ordre(16, i);
+    Net.ordre(ORDRE.JETER_SORT, i);
   };
   $('magies').append(e);
   return e;
@@ -85,7 +85,7 @@ export function boutique(p) {
       'aria-label',
       `${s.nom} ${s.texte(p)}, ${c === undefined ? 'maximum atteint' : c + (s.res === 1 ? ' diamants' : ' de magie')}`,
     );
-    e.classList.toggle('cher', pose_ ? !pret : c === undefined || p.ressources[s.res ?? 4] < c);
+    e.classList.toggle('cher', pose_ ? !pret : c === undefined || p.ressources[s.res ?? MAGIE] < c);
   });
   malediction(p);
 }
@@ -119,7 +119,7 @@ export const malusT = el('b');
     clearTimeout(h);
     if (sur) {
       fin();
-      Net.ordre(18);
+      Net.ordre(ORDRE.CASSER_AUTEL);
     } else {
       sur = 1;
       b.textContent = 'Sûr ?';
@@ -141,12 +141,12 @@ const paliers = [1, 5, 10, 0].map((n) => {
     if (!peut() || vise < 1) {
       return;
     }
-    const m = partie.pays[moi].ressources[4];
+    const m = partie.pays[moi].ressources[MAGIE];
     const k = n || m;
     if (!k || m < k) {
       return dire('Pas assez de magie');
     }
-    Net.ordre(17, vise, k);
+    Net.ordre(ORDRE.MAUDIRE, vise, k);
   };
   return b;
 });
@@ -185,7 +185,7 @@ export function viserSort(i) {
   const k = lance;
   const s = SORTS[k];
   const p = partie.pays[moi];
-  const r = s.res ?? 4;
+  const r = s.res ?? MAGIE;
   if (p.ressources[r] < s.prix(p)) {
     maudire(false);
     return dire(manque(s, p));
@@ -199,7 +199,7 @@ export function viserSort(i) {
       bandeX = X;
       return dire('Touche encore la bande rouge pour tirer', 4000);
     }
-    Net.ordre(16, k, bandeX >= 0 ? bandeX : X);
+    Net.ordre(ORDRE.JETER_SORT, k, bandeX >= 0 ? bandeX : X);
     dire('Feu !', 1500);
     return maudire(false);
   }
@@ -216,13 +216,13 @@ export function viserSort(i) {
   if (!partie.empoisonnable(moi, to)) {
     return dire(`${partie.pays[to].nom} est déjà empoisonné`);
   }
-  Net.ordre(16, k, to);
+  Net.ordre(ORDRE.JETER_SORT, k, to);
   maudire(false);
 }
 function manque(s, p) {
   return s.res === 1
-    ? `Il te faut ${s.prix(p)} diamants, tu en as ${p.ressources[1]}`
-    : `Il te faut ${s.prix(p)} de magie, tu en as ${p.ressources[4]}`;
+    ? `Il te faut ${s.prix(p)} diamants, tu en as ${p.ressources[DIAMANT]}`
+    : `Il te faut ${s.prix(p)} de magie, tu en as ${p.ressources[MAGIE]}`;
 }
 export function troquer(v) {
   if (v) {
@@ -261,7 +261,7 @@ export function proposer(to) {
   if (partie.tour < p.action) {
     return dire('Attends la fin du temps de recharge');
   }
-  Net.ordre(19, to);
+  Net.ordre(ORDRE.CHANGER_DE_PAYS, to);
 }
 export function maudire(v) {
   lance = bandeX = -1;
@@ -307,7 +307,7 @@ function malediction(p) {
   }
   const q = partie.pays[vise];
   const K = REGLES.malediction;
-  const m = p.ressources[4];
+  const m = p.ressources[MAGIE];
   const reste = q ? partie.quota(q) : 0;
   const tout = Math.min(m, Math.ceil(reste / K));
   const mini = q ? Math.ceil(((q.cap || partie.max(q)) * REGLES.mauditMin) / 100) : 0;

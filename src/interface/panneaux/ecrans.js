@@ -1,17 +1,17 @@
 // Accueil, salon et fin de partie
-import { Net } from '../reseau/net.js';
+import { Net } from '../../reseau/net.js';
 import { Aspirateur } from './screamer.js';
 import { MiniJeux } from './mini-jeux.js';
-import { REGLES, NIVEAU, orNet, AUTEL } from '../regles/index.js';
-import { Telephone } from './telephone.js';
-import { etat } from './etat.js';
-import { $, el } from './dom.js';
-import { nombre } from './format.js';
-import { partie, moi } from './terrain.js';
-import { tout } from './camera.js';
+import { REGLES, NIVEAU, orNet, AUTEL } from '../../regles/index.js';
+import { Telephone } from '../telephone.js';
+import { etat } from '../etat.js';
+import { $, el } from '../dom.js';
+import { nombre } from '../format.js';
+import { partie, moi } from '../carte/terrain.js';
+import { tout } from '../carte/camera.js';
 import { dire } from './messages.js';
 import { fermer } from './roue.js';
-import { centrer } from './gestes.js';
+import { centrer } from '../gestes.js';
 
 /* --- écrans --- */
 function err(t) {

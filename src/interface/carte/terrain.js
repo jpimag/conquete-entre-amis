@@ -1,14 +1,14 @@
 // La partie affichée et les couleurs de chaque case
-import * as Moteur from '../moteur/index.js';
-import { Net } from '../reseau/net.js';
-import { Testeur } from './panneau-testeur.js';
-import { etat } from './etat.js';
-import { borne } from '../commun/nombres.js';
+import * as Moteur from '../../moteur/index.js';
+import { Net } from '../../reseau/net.js';
+import { Testeur } from '../panneaux/testeur.js';
+import { etat } from '../etat.js';
+import { borne } from '../../commun/nombres.js';
 import { LARGEUR, HAUTEUR, NB_CASES } from './camera.js';
 import { couleur } from './drapeaux.js';
-import { poser } from './construction.js';
-import { vuTest } from './tchat.js';
-import { fermer } from './roue.js';
+import { poser } from '../panneaux/construction.js';
+import { vuTest } from '../panneaux/tchat.js';
+import { fermer } from '../panneaux/roue.js';
 
 /* --- terrain --- */
 

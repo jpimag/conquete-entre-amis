@@ -1,6 +1,6 @@
 // ===== MINI-JEUX ===== chacun fini donne de la résistance (ordre 21). Tout se passe chez le joueur, le hasard ici est donc libre.
 // 0 : appuyer sur les nombres de 1 à 40 dans l'ordre. 1 : relier 16 câbles par couleur. Une erreur et on recommence.
-import { el } from './dom.js';
+import { el } from '../dom.js';
 const NB = 40;
 const COULEURS = [
   '#ff2020',

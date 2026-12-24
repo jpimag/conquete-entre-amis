@@ -1,19 +1,19 @@
 // Souris, doigts et clavier
-import { Testeur } from './panneau-testeur.js';
+import { Testeur } from './panneaux/testeur.js';
 import { Net } from '../reseau/net.js';
-import { Pub } from './pub.js';
+import { Pub } from './panneaux/pub.js';
 import { etat } from './etat.js';
 import { $ } from './dom.js';
 import { borne } from '../commun/nombres.js';
-import { partie, moi, noms } from './terrain.js';
-import { toile, cam, caler, zoomer, vers, caseA } from './camera.js';
-import { poser } from './construction.js';
-import { dire } from './messages.js';
-import { choisir } from './ressources.js';
-import { vise, troque, lance, maudire } from './magie.js';
-import { ecrire } from './tchat.js';
+import { partie, moi, noms } from './carte/terrain.js';
+import { toile, cam, caler, zoomer, vers, caseA } from './carte/camera.js';
+import { poser } from './panneaux/construction.js';
+import { dire } from './panneaux/messages.js';
+import { choisir } from './panneaux/ressources.js';
+import { vise, troque, lance, maudire } from './panneaux/magie.js';
+import { ecrire } from './panneaux/tchat.js';
 import { peut, clic } from './commandes.js';
-import { fermer, roue } from './roue.js';
+import { fermer, roue } from './panneaux/roue.js';
 
 const doigts = new Map();
 let seuil = 7;

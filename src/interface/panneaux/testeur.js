@@ -1,7 +1,7 @@
 // ===== PANNEAU TESTEUR ===== visible seulement en mode testeur (Alt+585 dans le salon). Chaque bouton envoie l'ordre 23 : [outil, pays ou case, valeur]
-// Les outils eux-mêmes sont dans moteur.js (fonction tester), les numéros dans regles.js (OUTIL).
-import { el } from './dom.js';
-import { ATOME, HYDRO, MIRV, OUTIL } from '../regles/index.js';
+// Les outils eux-mêmes sont dans moteur/testeur.js, leurs numéros dans regles/testeur.js (OUTIL).
+import { el } from '../dom.js';
+import { ATOME, HYDRO, MIRV, OUTIL, ORDRE } from '../../regles/index.js';
 import { Pub } from './pub.js';
 const T = [2, 8, 20];
 const BOMBES = { atome: ATOME, hydro: HYDRO, mirv: MIRV };
@@ -15,7 +15,7 @@ let ouvert = true;
 let vise = 0;
 const etats = [];
 function ordre(o, y = 0, z = 0) {
-  return J.Net.ordre(23, o, y, z);
+  return J.Net.ordre(ORDRE.TESTER, o, y, z);
 }
 function partie() {
   return J.partie();

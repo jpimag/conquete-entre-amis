@@ -1,5 +1,5 @@
 // Drapeaux et couleurs des pays
-import { NATIONS, COULEURS } from '../regles/index.js';
+import { NATIONS, COULEURS } from '../../regles/index.js';
 
 /* --- drapeaux --- */
 export const DRAPEAUX = NATIONS.map((n) => {

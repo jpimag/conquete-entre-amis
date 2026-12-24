@@ -1,7 +1,7 @@
 // Caméra : déplacer, zoomer, passer de la carte à l'écran
-import { MAPGEO } from '../donnees/carte-europe.js';
-import { $ } from './dom.js';
-import { borne } from '../commun/nombres.js';
+import { MAPGEO } from '../../donnees/carte-europe.js';
+import { $ } from '../dom.js';
+import { borne } from '../../commun/nombres.js';
 
 export const LARGEUR = MAPGEO.W;
 export const HAUTEUR = MAPGEO.H;

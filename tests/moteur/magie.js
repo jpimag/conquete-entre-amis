@@ -209,7 +209,7 @@ function partie(testeur) {
     id: 1e6,
     proprio: q.id,
     type: 7,
-    tirer: s.c,
+    depart: s.c,
     c: s.c,
     t0: S.tour,
     fin: S.tour + 1,

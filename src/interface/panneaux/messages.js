@@ -1,8 +1,8 @@
 // Annonces en haut et notes dans le journal
-import { Telephone } from './telephone.js';
-import { etat } from './etat.js';
-import { $, el } from './dom.js';
-import { enSonge } from './songe.js';
+import { Telephone } from '../telephone.js';
+import { etat } from '../etat.js';
+import { $, el } from '../dom.js';
+import { enSonge } from '../songe.js';
 
 export function dire(t, d = 1800) {
   $('annonce').textContent = Telephone.texte(t);
