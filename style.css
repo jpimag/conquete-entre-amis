@@ -86,32 +86,36 @@ h1,h2{margin:0;font-weight:900;font-size:36px;line-height:1.05}h2{font-size:28px
 #ptest button{min-height:28px;padding:2px 6px;font-size:14px;border-radius:5px;white-space:nowrap}#ptest button.pris{background:#a8641c;border-color:#ffc98a}.tq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}.tq select{min-height:30px;padding:2px 6px;font-size:14px}
 .tl{display:grid;grid-template-columns:74px minmax(0,1fr);gap:6px;align-items:center;padding:2px 0}.tl>span{font-size:14px;color:var(--texte)}.tb{display:flex;flex-wrap:wrap;gap:4px}
 .teste #tchat{left:calc(min(326px,50vw - 326px) + 18px);bottom:254px;width:min(460px,40vw)}.joue #ptest{display:none}
-#onglets,#pose,#bmenu,.mfermer{display:none}body:not(.tel) .nom{display:none!important}body:not(.tel) #bplein{display:none}
+#onglets,#pose,#bmenu,#rang,.mfermer{display:none}body:not(.tel) .nom{display:none!important}body:not(.tel) #bplein{display:none}
 html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* Pub : la boîte traverse l'écran, le reste de la carte reste cliquable. Rien ne doit couvrir le lecteur YouTube (minimum 200 × 200) */
-#pub{position:fixed;left:0;top:0;width:min(480px,86vw,80vh);z-index:5;visibility:hidden;overflow:hidden;will-change:transform}#pub header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;font-size:14px;color:var(--doux)}#pub header span{flex:1}#pub button{min-height:36px;padding:2px 12px;font-size:14px}
-#pub .video{aspect-ratio:16/9;min-height:200px;width:100%;background:#000}#pub iframe{display:block;width:100%;height:100%;border:0}
+.pub{position:fixed;left:0;top:0;width:min(480px,86vw,80vh);z-index:5;visibility:hidden;overflow:hidden;will-change:transform}.pub header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;font-size:14px;color:var(--doux)}.pub header span{flex:1}.pub button{min-height:36px;padding:2px 12px;font-size:14px}
+.pub .video{aspect-ratio:16/9;min-height:200px;width:100%;background:#000}.pub iframe{display:block;width:100%;height:100%;border:0}
 /* ===== Téléphone et petites fenêtres : .tel est posé par telephone.js, .large quand l'écran est couché =====
    #tete : tout ce qui est en haut, l'un sous l'autre. #pile : tout ce qui est en bas. Rien ne peut donc se chevaucher */
 .tel{--g:max(8px,env(safe-area-inset-left));--d:max(8px,env(safe-area-inset-right))}
 .tel .ecran{padding:max(12px,env(safe-area-inset-top)) var(--d) max(12px,env(safe-area-inset-bottom)) var(--g)}.tel .carte{padding:18px}.tel h1{font-size:30px}
 .tel #tete{position:fixed;left:var(--g);right:var(--d);top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .tel #haut,.tel #coin,.tel #annonce,.tel #bas,.tel #mini,.tel #tchat,.tel #fantome,.tel #actions{position:static;transform:none;inset:auto;width:auto;max-width:none}
-.tel #haut{position:relative;z-index:1;grid-template-columns:minmax(0,1fr) auto;gap:6px}.tel #milieu{grid-column:1/-1;order:3;justify-self:stretch;justify-items:stretch}
-.tel #classement{font-size:13px;max-width:240px}.tel #classement thead,.tel #classement :is(.ex,.vo),.tel #classement td:nth-child(n+4){display:none}.tel #classement td{padding:2px 5px}.tel #classement td:first-child{width:24px}.tel #classement td:nth-child(2){max-width:82px}
-.tel #chrono{grid-column:2;padding:4px 4px 4px 10px;max-width:206px;flex-wrap:wrap}.tel #chrono button{min-height:40px;flex:1 0 auto;padding:4px 10px}.tel #bmenu{display:block}.tel #temps{flex:none}
-.tel #chrono button:not(#btchat,#bmenu){display:none}.tel.menu #chrono button:not(#btchat,#bmenu){display:block;flex:1 1 44%;order:3}
-.tel #res{padding:3px;gap:3px}.tel #res button{flex:1;justify-content:center;padding:0 4px;gap:5px;height:38px;min-height:38px}.tel #res canvas{width:20px}.tel #res b{font-size:15px}
+.tel #haut{position:relative;z-index:1;grid-template-columns:auto minmax(0,1fr) 66px;gap:6px}.tel #milieu{display:contents}.tel #res{grid-area:1/2}.tel #couronne,.tel #info{grid-column:1/-1}
+/* ma place et le chrono ; toucher pour dérouler le classement */
+.tel #rang{display:grid;justify-items:center;align-content:center;grid-area:1/1;min-width:56px;min-height:44px;padding:0 7px;line-height:1.1}.tel #rang b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.tel #rang small{font-size:13px;color:var(--doux);font-variant-numeric:tabular-nums}
+.tel #classement{display:none}.tel.rang #classement{display:block;position:absolute;left:0;top:50px;width:230px;z-index:2;font-size:14px;background:#0f1a2e}.tel #classement thead,.tel #classement :is(.ex,.vo),.tel #classement td:nth-child(n+4){display:none}.tel #classement td{padding:5px 6px}.tel #classement td:first-child{width:30px}.tel #classement td:nth-child(2){max-width:110px}
+.tel #chrono{position:absolute;right:0;top:0;padding:3px;gap:4px;width:66px;flex-wrap:wrap;z-index:3}.tel #temps{display:none}.tel #chrono button{min-height:40px;flex:1 1 44%;padding:4px}.tel #bmenu{display:block;order:-1}.tel #chrono #bmenu{min-height:36px;flex-basis:100%}
+.tel #chrono button:not(#bmenu){display:none}.tel.menu #chrono{width:200px;background:#0f1a2e}.tel.menu #chrono button:not(#bmenu){display:block}
+.tel #res{padding:2px;gap:0;overflow-x:auto;scrollbar-width:none}.tel #res button{flex:1 0 auto;justify-content:center;padding:0 3px;gap:4px;height:38px;min-height:38px}.tel #res canvas{width:18px}.tel #res b{font-size:15px}
 .tel #info{padding:6px 10px;font-size:14px;gap:2px 12px;max-width:none}.tel #couronne{padding:4px 12px}.tel #couronne div{flex:1}.tel #couronne b{font-size:24px}
 .tel #annonce{align-self:center;padding:8px 14px;font-size:16px}
 .tel #coin{display:flex;flex-direction:column}.tel #journal>div:nth-last-child(n+3){display:none}.tel #journal>div{padding:6px 10px}.tel #journal button{min-height:40px}.tel .effet{padding:6px 10px}.tel #effets button{min-height:40px}
 .tel #pile{position:fixed;left:var(--g);right:var(--d);bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--clavier,0px));display:flex;flex-direction:column;gap:6px;z-index:3;pointer-events:none}
-.tel #tchat{order:-3;font-size:16px;line-height:20px;margin-right:0;width:100%;max-width:560px}.tel #tlignes{max-height:80px}.tel .ouvert #tlignes{max-height:200px;user-select:none}.tel #tchat input{height:44px;font-size:17px;background:#000c}
+.tel #tchat{order:-1;margin-bottom:-6px;font-size:16px;line-height:20px;margin-right:0;width:100%;max-width:560px}.tel #tlignes{max-height:80px}.tel .ouvert #tlignes{max-height:200px;user-select:none}.tel #tchat input{height:44px;font-size:17px;background:#000c}
 .tel:has(#tform:not([hidden])) :is(#bas,#actions,#jouer,#ptest){display:none}
-.tel #fantome{order:-2;align-self:center}.tel #bas{display:grid;gap:6px}
+.tel #fantome{order:-3;align-self:center}.tel #bas{display:contents}.tel #maudit,.tel #attaques{order:-2}.tel #maudit,.tel #attaques>div{pointer-events:auto}.tel #attaques{pointer-events:none}.tel #barre{pointer-events:auto}
+/* le tchat est collé à la barre ; les vieilles lignes ne prennent plus de place */
+.tel #tchat:not(.ouvert) .vieux{font-size:0;line-height:0;transition:opacity .6s,font-size 0s .6s,line-height 0s .6s}
 .tel #attaques{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tel #attaques div{flex:none}.tel #attaques button{min-width:38px;min-height:34px}
 .tel #barre{padding:6px}.tel .l1{grid-template-columns:76px minmax(0,1fr) auto;gap:6px;font-size:14px}.tel #or{font-size:14px;gap:6px;min-height:0}.tel .l2{gap:8px}.tel #env{width:auto;min-width:104px;font-size:14px}.tel .l2 input{height:34px}
-.tel #onglets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.tel #onglets button{letter-spacing:-.2px;padding:3px 0;min-height:46px;display:grid;place-content:center;justify-items:center;font-size:14px;line-height:1.15}.tel #onglets small{font-size:13px;color:var(--doux);font-variant-numeric:tabular-nums}.tel #onglets [data-f=jouer] small{color:var(--vert);font-weight:700}.tel #onglets [data-f=magies] small{color:#e2b8ff}
+.tel #onglets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.tel #onglets button{letter-spacing:-.2px;padding:3px 0;min-height:46px;display:grid;place-content:center;justify-items:center;font-size:14px;line-height:1.15}.tel #onglets small{font-size:13px;color:var(--doux);font-variant-numeric:tabular-nums}.tel #onglets [data-f=jouer] small{color:var(--vert);font-weight:700}.tel #onglets [data-f=magies] small{color:#e2b8ff}
 .tel #onglets [aria-expanded=true]{background:var(--bleu);border-color:#8fcbff}.tel #onglets [aria-expanded=true] small{color:#fff}
 .tel #bats,.tel #magies,.tel #apan{display:none}.tel[data-feuille=bats]:not(.outil) #bats,.tel[data-feuille=magies]:not(.outil) #magies{display:grid;order:-1}
 .tel #bats,.tel #magies{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.tel #magies>i{display:none}.tel #bats kbd{display:none}.tel .nom{display:block;font-size:12px;line-height:1.1;font-weight:600;color:var(--texte);text-align:center;overflow-wrap:anywhere}
@@ -127,10 +131,10 @@ html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust
 .tel #ptest{left:var(--g);right:var(--d);top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:auto;height:56%;z-index:4}.tel.outil #ptest{display:none}.tel #ptest button{min-height:36px;padding:2px 10px}.tel .tq select{min-height:40px;font-size:16px}
 .tel.teste:not(.outil) #tchat{display:none}
 .tel:not([data-feuille=""],.outil) #tchat:not(.ouvert){display:none}.tel:not([data-feuille=""],.outil) #journal>div:nth-last-child(n+2){display:none}
-@media(max-width:359px){.tel #classement td:first-child{display:none}.tel #classement td:nth-child(2){max-width:58px;padding-left:8px}.tel #classement td{padding:2px 3px}.tel #barre{padding:4px}.tel #bats{gap:3px}.tel .nom{font-size:11px;letter-spacing:-.6px;white-space:nowrap}.tel #magies .nom{white-space:normal}.tel #chrono{padding-left:7px;gap:4px}.tel #chrono button{padding:4px 7px}}
+@media(max-width:359px){.tel #onglets small{font-size:12px;letter-spacing:-.4px;white-space:nowrap}.tel #res canvas{width:15px}.tel #res b{font-size:14px}.tel #res button{gap:2px;padding:0 2px}.tel #barre{padding:4px}.tel #bats{gap:3px}.tel .nom{font-size:11px;letter-spacing:-.6px;white-space:nowrap}.tel #magies .nom{white-space:normal}}
 /* écran couché */
-.tel.large #haut{grid-template-columns:minmax(0,190px) minmax(0,1fr) auto}.tel.large #milieu{grid-column:2;order:0;justify-items:center}.tel.large #chrono{grid-column:3}.tel.large #couronne{gap:8px}.tel.large #couronne small{display:none}
-.tel.large #coin{position:absolute;right:0;top:56px;width:min(290px,42%)}.tel.large #annonce{max-width:56%}.tel.large #res{padding:2px}.tel.large #res button{flex:1 0 auto;min-height:34px;height:34px}.tel.large .nom{font-size:11px}.tel.large #bats .nom{white-space:nowrap}
+.tel.large #milieu{display:flex;grid-area:1/2;justify-content:center;gap:6px}.tel.large #couronne{gap:8px}.tel.large #couronne small{display:none}
+.tel.large #coin{position:absolute;right:0;top:56px;width:min(290px,42%)}.tel.large #annonce{max-width:40%}.tel.large #res{padding:2px}.tel.large #res button{flex:1 0 auto;min-height:34px;height:34px}.tel.large .nom{font-size:11px}.tel.large #bats .nom{white-space:nowrap}
 .tel.large .carte{width:min(560px,100%)}
 .tel.large #tchat{width:min(420px,56%)}.tel.large #tlignes{max-height:60px}.tel.large .ouvert #tlignes{max-height:110px}
 .tel.large #barre{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:5px 10px}.tel.large #barre>:is(#bats,#magies,#onglets,#pose){grid-column:1/-1}.tel.large .l2 input{height:30px}
@@ -139,4 +143,4 @@ html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust
 .tel.large .mnb{grid-template-columns:repeat(10,minmax(0,1fr))}.tel.large #mjeu{grid-template:auto minmax(0,1fr)/auto minmax(0,1fr) auto}.tel.large .mfermer{grid-area:1/3}
 .tel.large #ptest{right:auto;width:340px;top:max(8px,env(safe-area-inset-top));height:auto}
 .tel.large .mcarte{padding-top:14px;gap:10px}
-.tel.large #info{position:absolute;left:0;top:106px;width:min(300px,46%)}.tel.large #annonce{position:absolute;left:50%;top:46px;transform:translateX(-50%);z-index:2}.tel.large.regne #annonce{top:92px}
+.tel.large #info{position:absolute;left:0;top:52px;width:min(300px,46%)}.tel.large #annonce{position:absolute;left:36%;top:52px;transform:translateX(-50%);z-index:2}.tel.large.regne #annonce{top:52px}

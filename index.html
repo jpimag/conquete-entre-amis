@@ -9,6 +9,7 @@
 <div id="blanc" aria-hidden="true"></div>
 <div id="tete">
 <div id="haut" class="jeu" hidden>
+ <button id="rang" class="pan" title="Ma place, toucher pour voir le classement" aria-expanded="false"><b id="rangN"></b><small id="rangT"></small></button>
  <section id="classement" class="pan" aria-label="Classement"><table><thead><tr><th>#</th><th>Joueur</th><th>Terres</th><th>Or</th><th>Max</th></tr></thead><tbody></tbody></table></section>
  <div id="milieu"><section id="couronne" class="pan" aria-label="Couronne" hidden></section><section id="res" class="pan" aria-label="Mes ressources" hidden></section><section id="info" class="pan" hidden></section></div>
  <section id="chrono" class="pan"><b id="temps">00:00</b><button id="vit" title="Vitesse">×1</button><button id="pause" title="Pause">Pause</button><button id="btest" title="Ouvrir ou fermer le panneau testeur" hidden>Test</button><button id="moi" title="Revenir sur mon pays (Espace)">Centrer</button><button id="bplein" title="Plein écran" hidden>Plein écran</button><button id="btchat" title="Écrire dans le tchat (T)">Tchat</button><button id="quitter" title="Quitter la partie">Quitter</button><button id="bmenu" aria-expanded="false">Menu</button></section>
@@ -26,7 +27,7 @@
   <div id="bats"></div>
   <div id="magies" role="group" aria-label="Achats avec de la magie"></div>
   <div id="pose" hidden><b id="poseT"></b><button id="annuler">Annuler</button></div>
-  <nav id="onglets" aria-label="Panneaux"><button data-f="bats"><span>Construire</span><small></small></button><button data-f="magies"><span>Magie</span><small></small></button><button data-f="actions"><span>Actions</span><small></small></button><button data-f="jouer"><span>Jouer</span><small></small></button></nav>
+  <nav id="onglets" aria-label="Panneaux"><button data-f="bats"><span>Bâtir</span><small></small></button><button data-f="magies"><span>Magie</span><small></small></button><button data-f="actions"><span>Actions</span><small></small></button><button data-f="jouer"><span>Jouer</span><small></small></button><button data-f="tchat"><span>Tchat</span><small></small></button></nav>
  </section>
 </div>
 <div id="mini" class="jeu" hidden><section id="mjeu" class="pan" aria-label="Mini-jeu" hidden></section><button id="jouer" title="Chaque mini-jeu fini rend ton pays plus dur à attaquer"><span>Joue pour de la résistance</span><b id="boost">×1,0</b></button></div>
