@@ -34,7 +34,7 @@ const R={
  malediction:10000,          // troupes tuées par 1 de magie (10 000 = 1K affichés)
  mauditMin:10,               // une malédiction ne descend jamais un pays sous 10 % de son maximum de troupes
  autelOr:50,                 // % d'or gagné en moins, de toutes les sources, pour qui possède un autel maudit
- dimension:{prix:100,duree:60,bateaux:10,mini:.15}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), débarquements, part du pays que les bots laissent
+ dimension:{prix:100,duree:60,attaquants:3,renforts:6,mini:.05}, // deuxième dimension : prix exact en magie (sans magieCher), durée (6 s), bots qui attaquent au début et au plus, part du pays qu'ils laissent
  orDouble:40e6,              // prix en or pour doubler tout son or, une seule fois
  echange:120e6,              // prix en or pour échanger son territoire avec un adversaire
  // Tempête : sa force va de 10 à 100 % en « monte » tours (2 min), puis reste au maximum. Les paires sont [à 0 %, à 100 %]
@@ -125,7 +125,7 @@ const SORTS=[
  // Avec « bat », on pose un bâtiment sur la carte (un seul par joueur), puis la case sert à l'utiliser
  {nom:'Autel maudit',icone:'autel',bat:AUTEL,prix:p=>p.nb[AUTEL]?undefined:prixMagie(R.autel),texte:()=>'',info:p=>p.nb[AUTEL]?`Choisis un pays : 1 de magie tue ${R.malediction/1e4}K de ses troupes, sans descendre sous ${R.mauditMin} % de son maximum`:BAT[AUTEL].info},
  // Avec « cible », on choisit un vrai joueur
- {nom:'Deuxième dimension',icone:'portail',cible:'Qui envoyer dans la deuxième dimension ?',prix:()=>R.dimension.prix,texte:()=>'',info:()=>`Pendant ${R.dimension.duree/10} s, un joueur croit que tous les bots l'attaquent. Tout est faux`},
+ {nom:'Deuxième dimension',icone:'portail',cible:'Qui envoyer dans la deuxième dimension ?',prix:()=>R.dimension.prix,texte:()=>'',info:()=>`Pendant ${R.dimension.duree/10} s, un joueur croit que ses voisins l'envahissent et qu'il est perdu. Tout est faux`},
  {nom:'Hâte',icone:'sablier',prix:p=>R.hate[p.hate],texte:p=>(R.attenteAction/10-Math.min(p.hate+1,R.hate.length))+' s',info:p=>`Réduit l'attente entre deux actions. Actuellement ${attente(p)/10} s`,
   effet:(S,p)=>{p.hate++;p.action=Math.max(S.tour,p.action-10)},fait:p=>`Hâte : plus que ${attente(p)/10} s d'attente entre deux actions`},
  {nom:'Tempête géante',icone:'tempete',prix:p=>p.geante?undefined:R.geante.prix,texte:()=>'×'+R.geante.taille,fini:'Fait',info:p=>p.geante?'Déjà utilisée : une seule fois par partie':`La tempête devient ${R.geante.taille} fois plus large pendant ${R.geante.duree/10} s. Une seule fois par partie`,

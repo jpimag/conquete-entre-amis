@@ -413,13 +413,18 @@ const force=(p,q)=>Math.max(p.tr*.7,Math.min(q.tr*.5,max(p)));
 function approches(v,nb){marque++;let q=0,z=0;const r=[],deja=new Set();for(const i of P[v].bord)if(cote[i])v4(i,n=>{if(mer[n]&&vu[n]!==marque){vu[n]=marque;par[n]=-1;file[z++]=n}});
  while(q<z&&q<250000&&r.length<nb){const i=file[q++];v4(i,n=>{if(mer[n]){if(vu[n]!==marque){vu[n]=marque;par[n]=i;file[z++]=n}return}const b=o[n];if(!b||b===v||deja.has(b)||P[b].sorte===HUM||r.length>=nb)return;deja.add(b);const ch=[];for(let k=i;k>=0;k=par[k])ch.push(k);let dst=-1;v4(ch[ch.length-1],m=>{if(o[m]===v)dst=m});if(dst>=0)r.push([b,ch,dst])})}
  return r}
-// à n'appeler que sur une copie : tous les bots se retournent contre v
-S.cauchemar=v=>{const q=P[v];S.songe=v;S.songeN=q.n;S.songeT=S.tour;S.mini=30;let front=0;
- for(const p of bots(v)){if(allies(p.id,v))trahir(p.id,v);p.traitre=0;p.rel[v]=-100;p.dem.delete(v);q.dem.delete(p.id);if(touche(p.id,v)){front++;p.tr+=force(p,q);attaquer(p.id,v,force(p,q))}}
- for(const[f,ch,dst]of approches(v,R.dimension.bateaux)){front++;const t=Math.floor(force(P[f],q));S.bato.push({id:ids++,f,to:v,tr:t,ch,k:Math.max(0,ch.length-10-de(22)),dst});ev('bateau',{f,to:v,tr:t})}
+// à n'appeler que sur une copie : quelques bots, juste assez pour que v se croie perdu. Des voisins si possible, les plus forts d'abord et ses alliés en dernier
+const hante=(p,t)=>{const v=S.songe,q=P[v];if(allies(p.id,v))trahir(p.id,v);p.traitre=0;p.rel[v]=-100;p.dem.delete(v);q.dem.delete(p.id);const a=S.att.find(a=>a.f===p.id&&a.to===v&&!a.fin&&!a.src);if(a)a.tr+=t;else{p.tr+=t;attaquer(p.id,v,t)}}; // renfort discret si l'attaque est déjà lancée
+const voisins=v=>bots(v).filter(p=>!S.hantent.includes(p.id)&&touche(p.id,v)).sort((a,b)=>allies(a.id,v)-allies(b.id,v)||b.tr-a.tr||a.id-b.id);
+S.cauchemar=v=>{const q=P[v],n=R.dimension.attaquants;S.songe=v;S.songeN=q.n;S.songeT=S.tour;S.mini=30;S.hantent=[];
+ for(const p of voisins(v).slice(0,n)){S.hantent.push(p.id);hante(p,force(p,q))}
+ if(S.hantent.length<n)for(const[f,ch,dst]of approches(v,n)){if(S.hantent.length>=n)break;if(S.hantent.includes(f))continue;S.hantent.push(f);const t=Math.floor(force(P[f],q));S.bato.push({id:ids++,f,to:v,tr:t,ch,k:Math.max(0,ch.length-10-de(12)),dst});ev('bateau',{f,to:v,tr:t})}
  // pays isolé : les plus proches surgissent sur sa frontière
- if(front<4&&q.bord.length){const c=q.bord[0];for(const p of bots(v).filter(p=>p.bord.length&&!touche(p.id,v)).sort((a,b)=>d2(a.bord[0],c)-d2(b.bord[0],c)||a.id-b.id).slice(0,6)){if(q.n<=S.mini)break;const i=q.bord[de(q.bord.length)];prendre(i,p.id);attaquer(p.id,v,Math.floor(force(p,q)),i)}}};
-function hanter(){const v=S.songe,q=P[v],k=Math.min(1,(S.tour-S.songeT)/R.dimension.duree);S.mini=Math.max(30,S.songeN*(1-(1-R.dimension.mini)*Math.pow(k,.8)));if(!q.vivant||S.tour%8)return;for(const p of bots(v)){p.ally.delete(v);q.ally.delete(p.id);p.rel[v]=-100;if(!S.att.some(a=>a.f===p.id&&a.to===v&&!a.fin)&&touche(p.id,v)){const t=force(p,q);p.tr+=t;attaquer(p.id,v,t)}}}
+ if(S.hantent.length<n&&q.bord.length){const c=q.bord[0];for(const p of bots(v).filter(p=>p.bord.length&&!S.hantent.includes(p.id)).sort((a,b)=>d2(a.bord[0],c)-d2(b.bord[0],c)||a.id-b.id).slice(0,n-S.hantent.length)){if(q.n<=S.mini)break;S.hantent.push(p.id);const i=q.bord[de(q.bord.length)];prendre(i,p.id);attaquer(p.id,v,Math.floor(force(p,q)),i)}}};
+// le pays doit fondre à un rythme donné : en retard, les mêmes insistent, puis un seul voisin de plus s'y met
+function hanter(){const v=S.songe,q=P[v],t=S.tour-S.songeT,k=Math.min(1,t/R.dimension.duree);S.mini=Math.max(30,S.songeN*(1-(1-R.dimension.mini)*Math.pow(k,.8)));if(!q.vivant||S.tour%5)return;
+ const retard=q.n>S.mini*1.15+20;if(retard&&t>=10&&t%10<5&&S.hantent.length<R.dimension.renforts){const p=voisins(v)[0];if(p){S.hantent.push(p.id);hante(p,force(p,q));return}}
+ for(const i of S.hantent){const p=P[i];if(p.vivant&&touche(i,v)&&(retard||!S.att.some(a=>a.f===i&&a.to===v&&!a.fin)))hante(p,force(p,q))}}
 S.empreinte=()=>{let h=g^S.tour^S.nRoc<<8^S.nRadio<<4^Math.imul(S.roi*7919+S.roiT+S.chutes,31);if(S.temp)h=Math.imul(h^S.temp.x,16777619)^S.temp.y;for(let i=1;i<NP;i++){const p=P[i];h=Math.imul(h^p.n,16777619);h=Math.imul(h^(p.tr|0),16777619);h=Math.imul(h^(p.or|0),16777619);if(p.sorte===HUM)for(const k of[p.mine,p.multi,p.hate,p.double,p.geante,p.jeux,p.libre,...p.res])h=Math.imul(h^k,16777619)}return(h>>>0)%1e9};
 return Object.assign(S,{max,cout,placer,allies,touche,estTraitre,veut,rive,trajet,autel,maudissable,envoyable,echangeable,peutRevenir,estRoi,regne,traces,quota,essaiAttaque:attaquer,avance:avancer,mienne:id=>P[id],couvrable,total:()=>nbTerre-S.nRadio})}
 return{charger,creer,get W(){return W},get H(){return H},get N(){return N},get terre(){return terre},get mer(){return mer},get relief(){return relief},get fleuve(){return fleuve},get cote(){return cote},HUM,NAT,TRI}})();
